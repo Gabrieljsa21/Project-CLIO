@@ -18,14 +18,10 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 - **Prioridade:** Média · **Complexidade:** Média
 - Agrupar por dias seguidos e lugar em álbuns ("Praia, jan 2025"), além das categorias.
 
-## Integração com a GAIA
-- **Prioridade:** Média · **Complexidade:** Baixa
-- Registrar o CLIO nas integrações opcionais da GAIA (subir junto, bandeja, comando de voz).
+## Comando de voz na GAIA
+- **Prioridade:** Baixa · **Complexidade:** Baixa
+- "Gala, abre o Clio" e "quantas fotos novas?" (a bandeja e a vigia diária já existem).
 
 ## Lado do Google Fotos
 - **Prioridade:** Baixa · **Complexidade:** Média
 - Exportar a lista do que apagar ou agrupar no Google Fotos (a API não permite ler a biblioteca toda; Takeout continua sendo a entrada).
-
-## Importar o ZIP do Takeout
-- **Prioridade:** Baixa · **Complexidade:** Baixa
-- Extrair os ZIPs do Takeout direto pelo app.

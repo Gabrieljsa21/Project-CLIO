@@ -4,9 +4,12 @@
   o motor do Edge, via pywebview). Fechar a janela encerra o CLIO.
 - `--navegador`: só o servidor, com a página aberta no navegador padrão.
 - `--sem-janela`: só o servidor (testes, integração).
+- `--vigiar`: importa ZIPs novos do Takeout, analisa o que mudou na biblioteca,
+  escreve o resumo em JSON na saída e sai. Com o CLIO aberto, pede a ele.
 """
 
 import ctypes
+import json
 import logging
 import sys
 import threading
@@ -122,8 +125,51 @@ def _abrir_janela(servidor: uvicorn.Server) -> None:
                   storage_path=str(PASTA_DADOS / "janela"))
 
 
+def _vigiar() -> int:
+    """Modo da GAIA (agendador diário). Devolve o código de saída."""
+    from pathlib import Path
+
+    from clio import preferencias
+
+    biblioteca = preferencias.carregar()["biblioteca"]
+    if not biblioteca or not Path(biblioteca).is_dir():
+        print(json.dumps({"erro": "sem_biblioteca"}), file=sys.__stdout__ or sys.stdout)
+        return 2
+    base = f"http://127.0.0.1:{PORTA}/api"
+    if _ja_rodando():
+        resposta = httpx.post(f"{base}/vigiar", timeout=10)
+        if resposta.status_code != 200:   # CLIO aberto é de uma versão sem /vigiar
+            print(json.dumps({"erro": f"clio_aberto_{resposta.status_code}"}), file=sys.__stdout__ or sys.stdout)
+            return 1
+        limite = time.time() + 6 * 3600
+        while time.time() < limite:
+            time.sleep(2)
+            estado = httpx.get(f"{base}/estado", timeout=10).json()["analise"]
+            if estado["fase"] in ("pronta", "erro"):
+                break
+        else:
+            print(json.dumps({"erro": "tempo_esgotado"}), file=sys.__stdout__ or sys.stdout)
+            return 1
+    else:
+        from clio.analise import Analise
+        from clio.banco import Banco
+        from clio.config import CAMINHO_BANCO
+        from clio.ia import Clip
+
+        analise = Analise(Banco(CAMINHO_BANCO), Clip())
+        analise.iniciar(Path(biblioteca).resolve())
+        while analise.rodando:
+            time.sleep(1)
+        estado = analise.estado()
+    resultado = estado.get("resumo") or {"erro": estado.get("detalhe") or estado["fase"]}
+    print(json.dumps(resultado, ensure_ascii=False), file=sys.__stdout__ or sys.stdout)
+    return 0 if estado["fase"] == "pronta" else 1
+
+
 def main() -> None:
     _garantir_saida()
+    if "--vigiar" in sys.argv:
+        sys.exit(_vigiar())
     if _ja_rodando():
         # Já aberto: não sobe um segundo servidor; traz a janela para a frente.
         if "--navegador" in sys.argv:

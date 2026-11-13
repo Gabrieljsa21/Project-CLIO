@@ -46,6 +46,15 @@ CREATE TABLE IF NOT EXISTS operacoes (
     desfeita INTEGER NOT NULL DEFAULT 0,
     criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS importacoes (   -- ZIPs do Google Takeout já extraídos
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    tamanho INTEGER NOT NULL,
+    arquivos INTEGER NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (nome, tamanho)
+);
 """
 
 

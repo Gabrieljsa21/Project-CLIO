@@ -10,7 +10,8 @@ O nome vem de Clio, a musa da história, filha de Mnemosyne (a memória).
 ## Como usar
 
 1. Dê dois cliques em `iniciar_clio.vbs` (ou ligue pela bandeja da GAIA). O CLIO abre na janela dele; fechar a janela encerra o CLIO.
-2. **Escolher pasta**: a análise roda com barra de andamento. Na primeira vez a IA (~420 MB) é baixada.
+2. **Escolher pasta**: escolha a pasta da biblioteca (ex.: `E:\Fotos`); ela fica salva e o CLIO reabre direto nela. Na primeira vez a IA (~420 MB) é baixada.
+   ZIPs do Google Takeout (`takeout-*.zip`) baixados na pasta de downloads são importados sozinhos para `Biblioteca\Google Fotos`.
 3. **Separar** (ou `Espaço`): as miniaturas voam da pilha para os cards. `R` repete.
 4. Clique num card para revisar e mover fotos que caíram no lugar errado.
 5. **Organizar**: escolha Copiar ou Mover. Os arquivos vão para `<pasta>/Clio/<Grupo>/<Categoria>/`.

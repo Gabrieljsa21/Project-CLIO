@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-13
+
+### Adicionado
+- **Biblioteca fixa**: a pasta escolhida fica salva (`data/config.json`) e o CLIO abre direto nela, analisando só o que mudou.
+- **Importação automática do Google Takeout**: ZIPs `takeout-*.zip` que chegam na pasta de downloads (a do Windows, ou a escolhida) são extraídos para `<biblioteca>/Google Fotos`, com as subpastas e a data original; nunca sobrescreve, nunca apaga o ZIP e não reimporta o mesmo ZIP. Uma exportação nova só acrescenta as fotos que faltam.
+- **Modo `--vigiar`**: importa ZIPs novos, analisa o que mudou, imprime o resumo em JSON e sai (feito para o agendador da GAIA). Com o CLIO aberto, pede a ele.
+- **Tela de início** com os 3 passos do Takeout (detalhes no ⓘ) e o botão "Abrir Takeout"; ao terminar uma análise, aviso de quantas fotos são novas ou vieram do Takeout.
+
 ## [0.2.0] - 2026-11-13
 
 ### Alterado

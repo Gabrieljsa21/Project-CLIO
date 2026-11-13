@@ -127,7 +127,14 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
   position: absolute; width: min(360px, 90%); background: var(--superficie); border: 1px solid var(--borda);
   border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; z-index: 5;
 }
-.andamento[hidden], .dica[hidden], .aviso[hidden] { display: none; }
+.andamento[hidden], .dica[hidden], .aviso[hidden], .inicio[hidden] { display: none; }
+.inicio {
+  position: absolute; width: min(380px, 92%); background: var(--superficie); border: 1px solid var(--borda);
+  border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; z-index: 4;
+}
+.inicio h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+.inicio ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--prata); font-size: 14px; }
+.inicio .bt { align-self: flex-start; }
 .andamento-texto { font-weight: 600; }
 .andamento-trilho { height: 6px; background: var(--destaque); border-radius: 3px; overflow: hidden; }
 .andamento-barra { height: 100%; width: 0; background: var(--ouro); transition: width .3s; }

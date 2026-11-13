@@ -1,5 +1,6 @@
 """API HTTP e a interface web (servida em http://127.0.0.1:8795)."""
 
+import webbrowser
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -7,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__
+from clio import __version__, preferencias
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -68,8 +69,30 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         pasta = _validar_pasta(pedido.caminho)
         if analise.rodando or organizador.rodando:
             raise HTTPException(409, "Aguarde a operação atual terminar")
+        preferencias.salvar(biblioteca=str(pasta))   # a pasta escolhida vira a biblioteca
         analise.iniciar(pasta)
         return {"raiz": str(pasta)}
+
+    @app.get("/api/preferencias")
+    def ler_preferencias():
+        return preferencias.carregar()
+
+    @app.post("/api/vigiar")
+    def vigiar():
+        """Importa ZIPs novos do Takeout e analisa só o que mudou na
+        biblioteca (chamado pela GAIA uma vez por dia, ou ao abrir o CLIO)."""
+        biblioteca = preferencias.carregar()["biblioteca"]
+        if not biblioteca or not Path(biblioteca).is_dir():
+            raise HTTPException(409, "Nenhuma biblioteca escolhida")
+        if analise.rodando or organizador.rodando:
+            return {"raiz": biblioteca, "ja_rodando": True}
+        analise.iniciar(Path(biblioteca).resolve())
+        return {"raiz": biblioteca}
+
+    @app.post("/api/abrir-takeout")
+    def abrir_takeout():
+        webbrowser.open("https://takeout.google.com/")
+        return {"ok": True}
 
     @app.get("/api/resultado")
     def resultado():

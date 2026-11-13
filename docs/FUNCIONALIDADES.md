@@ -1,6 +1,6 @@
 # Funcionalidades do CLIO
 
-Estado atual do app (0.2.0).
+Estado atual do app (0.3.0).
 
 O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -33,6 +33,11 @@ correção fica no banco e vale nas próximas análises.
 - **Limpeza:** Duplicatas (SHA-256), Quase iguais (rajadas), Borradas (nitidez), Outros arquivos.
 
 ## Google Takeout
+
+- A pasta escolhida vira a **biblioteca** e fica salva; ao abrir, o CLIO importa ZIPs novos e analisa só o que mudou.
+- ZIPs `takeout-*.zip` na pasta de downloads são extraídos sozinhos para `Biblioteca\Google Fotos` (sem sobrescrever nem apagar o ZIP).
+- Sem biblioteca, a tela mostra os 3 passos do Takeout e o botão "Abrir Takeout".
+- `--vigiar` faz a mesma importação e análise sem janela (usado pela GAIA uma vez por dia).
 
 O `.json` ao lado de cada foto completa data e GPS quando o EXIF não tem, e
 acompanha a foto ao Copiar ou Mover.

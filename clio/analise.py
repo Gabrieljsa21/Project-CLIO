@@ -8,12 +8,13 @@ import logging
 import os
 import threading
 import time
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
-from clio import classificacao
+from clio import classificacao, preferencias, takeout as takeout_zip
 from clio.banco import Banco
 from clio.config import (
     ARQUIVOS_SISTEMA,
@@ -52,7 +53,7 @@ def varrer(raiz: Path) -> tuple[list[Path], dict[str, dict]]:
             subpastas[:] = [s for s in subpastas if s != NOME_PASTA_SAIDA]
         subpastas[:] = [s for s in subpastas if not s.startswith(".")]
         for nome in nomes:
-            if nome.lower() in ARQUIVOS_SISTEMA or nome.startswith("."):
+            if nome.lower() in ARQUIVOS_SISTEMA or nome.startswith(".") or nome.endswith(".parcial"):
                 continue
             caminho = Path(pasta) / nome
             if nome.lower().endswith(".json"):
@@ -70,11 +71,13 @@ class Analise:
         self.banco = banco
         self.clip = clip
         self.raiz: Path | None = None
-        self.fase = "parada"        # parada | lendo | analisando | classificando | pronta | erro
+        self.fase = "parada"        # parada | importando | lendo | analisando | classificando | pronta | erro
         self.feito = 0
         self.total = 0
         self.detalhe = ""
         self.iniciada_em = 0.0
+        self.resumo: dict | None = None   # última análise: novos, importados, total
+        self._novos = 0
         self._thread: threading.Thread | None = None
 
     @property
@@ -85,6 +88,7 @@ class Analise:
         return {
             "fase": self.fase, "feito": self.feito, "total": self.total, "detalhe": self.detalhe,
             "raiz": str(self.raiz) if self.raiz else None,
+            "resumo": self.resumo,
             "ia": {"estado": self.clip.estado, "dispositivo": self.clip.dispositivo, "detalhe": self.clip.detalhe},
         }
 
@@ -100,6 +104,7 @@ class Analise:
     def _executar(self, raiz: Path) -> None:
         self.iniciada_em = time.time()
         try:
+            importados = self._importar_takeout(raiz)
             self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
             arquivos, takeout = varrer(raiz)
             self._esquecer_removidos(raiz, arquivos)
@@ -118,11 +123,34 @@ class Analise:
                         self.banco.salvar_arquivo(dados)
             self.fase, self.detalhe = "classificando", ""
             self.reclassificar(raiz)
+            self.resumo = {"quando": time.strftime("%Y-%m-%d %H:%M"), "novos": self._novos,
+                           "importados": importados, "total": len(arquivos)}
             self.fase = "pronta"
             log.info("Análise de %s concluída em %.1fs", raiz, time.time() - self.iniciada_em)
         except Exception as erro:
             log.exception("Falha na análise")
             self.fase, self.detalhe = "erro", str(erro)[:300]
+
+    def _importar_takeout(self, raiz: Path) -> int:
+        """ZIPs novos do Takeout na pasta de downloads vão para a biblioteca
+        antes da varredura. Só vale quando a pasta analisada é a biblioteca."""
+        prefs = preferencias.carregar()
+        if not prefs["biblioteca"] or Path(prefs["biblioteca"]).resolve() != raiz.resolve():
+            return 0
+        zips = takeout_zip.zips_pendentes(Path(prefs["pasta_takeout"]), self.banco)
+        if not zips:
+            return 0
+        total = 0
+        for z in zips:
+            with zipfile.ZipFile(z) as arquivo_zip:
+                total += len(takeout_zip.membros_de_fotos(arquivo_zip))
+        self.fase, self.feito, self.total = "importando", 0, total
+        self.detalhe = f"{len(zips)} ZIP(s) do Takeout"
+
+        def avancar():
+            self.feito += 1
+
+        return sum(takeout_zip.importar(z, raiz, self.banco, avancar) for z in zips)
 
     def _esquecer_removidos(self, raiz: Path, arquivos: list[Path]) -> None:
         existentes = {str(c) for c in arquivos}
@@ -137,9 +165,12 @@ class Analise:
             for l in self.banco.consultar("SELECT caminho, tamanho, mtime, erro, embedding, tipo FROM arquivos")
         }
         pendentes = []
+        self._novos = 0
         for caminho in arquivos:
             info = caminho.stat()
             atual = conhecidos.get(str(caminho))
+            if atual is None:
+                self._novos += 1
             ia_pendente = atual is not None and not atual[3] and self.clip.estado != "erro"
             if atual is None or atual[0] != info.st_size or atual[1] != info.st_mtime or atual[2] or ia_pendente:
                 pendentes.append(caminho)

@@ -9,6 +9,7 @@ Clio.app = {
     Clio.$('bt-replay').addEventListener('click', () => this.replay());
     Clio.$('bt-organizar').addEventListener('click', () => this.organizar());
     Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
+    Clio.$('bt-takeout').addEventListener('click', () => Clio.api('/api/abrir-takeout', { method: 'POST' }));
     Clio.$('modal-fundo').addEventListener('click', (e) => { if (e.target.id === 'modal-fundo') Clio.modal.fechar(); });
     document.addEventListener('keydown', (e) => this.teclado(e));
 
@@ -18,10 +19,27 @@ Clio.app = {
     if (estado.analise.fase === 'pronta') await this.carregarResultado();
     else if (['lendo', 'analisando', 'classificando'].includes(estado.analise.fase)) this.acompanharAnalise();
     else {
-      const ultima = this.lembrar();
-      if (ultima) Clio.$('nome-pasta').textContent = this.nomeDaPasta(ultima);
+      // Tesler: com a biblioteca já escolhida, abre direto nela (importa ZIPs
+      // novos do Takeout e analisa só o que mudou); sem ela, o guia de início.
+      const prefs = await Clio.api('/api/preferencias');
+      Clio.$('info-downloads').title = `O Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinho.`;
+      if (prefs.biblioteca) {
+        try {
+          await Clio.api('/api/vigiar', { method: 'POST' });
+          this.acompanharAnalise();
+        } catch (erro) {
+          this.mostrarInicio(true);
+        }
+      } else {
+        this.mostrarInicio(true);
+      }
     }
     this.atualizarDesfazer(estado.organizar.lote_desfazivel);
+  },
+
+  mostrarInicio(sim) {
+    Clio.$('inicio').hidden = !sim;
+    Clio.$('dica').hidden = sim;
   },
 
   lembrar(caminho) {
@@ -70,7 +88,8 @@ Clio.app = {
     Clio.pilha.limpar();
     Clio.cards.zerar();
     this.travar(true);
-    const textos = { lendo: 'Lendo a pasta', analisando: 'Analisando', classificando: 'Separando categorias' };
+    const textos = { importando: 'Importando Takeout', lendo: 'Lendo a pasta', analisando: 'Analisando', classificando: 'Separando categorias' };
+    this.mostrarInicio(false);
     for (;;) {
       const { analise } = await Clio.api('/api/estado');
       this.mostrarIa(analise.ia);
@@ -87,6 +106,14 @@ Clio.app = {
     }
     this.andamento(null);
     await this.carregarResultado();
+    const { analise: final } = await Clio.api('/api/estado');
+    const r = final.resumo;
+    if (r && (r.novos || r.importados)) {
+      const partes = [];
+      if (r.importados) partes.push(`${Clio.formatarNumero(r.importados)} importadas do Takeout`);
+      if (r.novos) partes.push(`${Clio.formatarNumero(r.novos)} novas`);
+      Clio.aviso(partes.join(' · '), 'ok');
+    }
   },
 
   async carregarResultado() {
@@ -124,6 +151,7 @@ Clio.app = {
 
   // --- demo -------------------------------------------------------------
   abrirDemo() {
+    this.mostrarInicio(false);
     Clio.demo = true;
     Clio.raiz = null;
     Clio.itens = Clio.gerarDemo();
