@@ -15,6 +15,13 @@
         <span class="info" title="O Clio lê a pasta escolhida (com subpastas e o Google Takeout), classifica cada arquivo com IA local e só mexe nos arquivos quando você confirmar. Nunca apaga nem sobrescreve.">ⓘ</span>
       </div>
       <div class="barra">
+        <div class="filtro">
+          <input id="filtro-pessoa" list="lista-pessoas" placeholder="Pessoa" autocomplete="off" disabled
+                 title="Mostra só as fotos de uma pessoa (marcações do Google Fotos). Aceita parte do nome, sem acento.">
+          <button class="limpar" id="limpar-pessoa" hidden title="Todas as pessoas">×</button>
+          <datalist id="lista-pessoas"></datalist>
+        </div>
+        <button id="bt-colecoes" class="bt">Coleções</button>
         <button id="bt-pasta" class="bt principal">Escolher pasta</button>
         <button id="bt-demo" class="bt">Demo</button>
         <button id="bt-replay" class="bt" disabled title="Atalho: R">Replay</button>
@@ -67,6 +74,7 @@
   <script src="js/pilha.js"></script>
   <script src="js/revisao.js"></script>
   <script src="js/comparar.js"></script>
+  <script src="js/colecoes.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/app.js"></script>
 </body>

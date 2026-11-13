@@ -62,6 +62,19 @@ CREATE TABLE IF NOT EXISTS albuns (        -- álbuns do Google Fotos (a cópia 
     PRIMARY KEY (arquivo_id, nome)
 );
 
+CREATE TABLE IF NOT EXISTS pessoas (       -- pessoas marcadas no Google Fotos (.json do Takeout)
+    arquivo_id INTEGER NOT NULL,
+    nome TEXT NOT NULL,
+    PRIMARY KEY (arquivo_id, nome)
+);
+
+CREATE TABLE IF NOT EXISTS colecao_dias (  -- dias que o usuário confirmou (ou recusou) numa coleção
+    colecao TEXT NOT NULL,
+    dia TEXT NOT NULL,                     -- AAAA-MM-DD
+    incluir INTEGER NOT NULL,              -- 1 = "É <coleção>", 0 = "Não é"
+    PRIMARY KEY (colecao, dia)
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

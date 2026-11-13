@@ -1,6 +1,6 @@
 # Funcionalidades do CLIO
 
-Estado atual do app (0.4.0).
+Estado atual do app (0.5.0).
 
 O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -31,6 +31,16 @@ correção fica no banco e vale nas próximas análises.
 - **Utilitários:** Prints (nome, PNG sem câmera no formato de tela, ou IA), Documentos, Memes (IA).
 - **Vídeos:** Curtos (até 10 s), Médios (10 a 60 s), Longos (mais de 60 s).
 - **Limpeza:** Duplicatas (SHA-256), Quase iguais (rajadas), Borradas (nitidez), Outros arquivos.
+
+## Pessoas
+
+- Campo **Pessoa** no topo: lista as pessoas marcadas no Google Fotos (as mais fotografadas primeiro). Aceita parte do nome, sem acento. Com uma pessoa escolhida, a pilha, os cards, os números e as coleções mostram só as fotos dela; o × volta para todas.
+
+## Coleções
+
+- Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Ano → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
+- Coleção concentrada num lugar longe de casa (mais de 5 km) puxa as outras fotos tiradas ali (ⓘ no título mostra quantas).
+- Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
 
 ## Revisão de duplicatas e quase iguais
 

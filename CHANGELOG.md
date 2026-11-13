@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-13
+
+### Adicionado
+- **Filtro por pessoa** (pedido do usuário: "filtrar so por fotos de uma pessoa especifica"): campo "Pessoa" no topo com as pessoas marcadas no Google Fotos (lidas do .json do Takeout), as mais fotografadas primeiro. Aceita parte do nome, sem acento nem maiúsculas. Escolhida a pessoa, a pilha, os cards, os números e as coleções mostram só as fotos dela (e a pilha já separa sozinha). A cópia do celular herda as marcações da cópia do Google.
+- **Coleções** (botão "Coleções"): os álbuns do Google viram coleções, com o ano tirado do nome ("RDPA 2025" vira "RDPA"). Navegação Coleções → Coleção → Ano → fotos, com foto ampliada (← → navegam).
+- **Coleção de lugar**: se as fotos com GPS de uma coleção se concentram num lugar a mais de 5 km de casa (o sítio), as outras fotos tiradas ali entram também.
+- **Sugestões pela turma** (pedido do usuário: RDPA "todo ano"): em coleção de evento que se repete, os dias de outros anos com 3 ou mais pessoas da turma juntas aparecem como "Talvez seja RDPA"; "É RDPA" põe os dias inteiros na coleção e "Não é" esconde a sugestão.
+
+### Corrigido
+- A interface (HTML/JS/CSS) é servida com `Cache-Control: no-cache`: depois de atualizar o CLIO, a janela não fica mais com o JavaScript antigo do cache.
+
 ## [0.4.0] - 2026-11-13
 
 ### Adicionado

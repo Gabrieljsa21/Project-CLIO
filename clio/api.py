@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, preferencias, revisao
+from clio import __version__, colecoes, preferencias, revisao
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -29,6 +29,11 @@ class PedidoOrganizar(BaseModel):
 class PedidoDecisao(BaseModel):
     chave: str
     manter: list[int]
+
+
+class PedidoDias(BaseModel):
+    dias: list[str]
+    incluir: bool
 
 
 class PedidoCategoria(BaseModel):
@@ -107,13 +112,41 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             "SELECT id, nome, caminho, tipo, tamanho, categoria, categoria_ia, confianca, categoria_manual, "
             "grupo_rajada, nitidez, duracao, data_foto, sha256, erro FROM arquivos WHERE raiz = ? "
             "AND categoria != 'copia_album' ORDER BY data_foto, caminho", (str(analise.raiz),))
+        # Pessoas por SHA: a cópia do celular herda as marcações da do Google.
+        pessoas_por_sha: dict[str, set[str]] = {}
+        for p in banco.consultar(
+                "SELECT f.sha256, p.nome FROM pessoas p JOIN arquivos f ON f.id = p.arquivo_id WHERE f.raiz = ?",
+                (str(analise.raiz),)):
+            pessoas_por_sha.setdefault(p["sha256"], set()).add(p["nome"])
+        colecoes_por_id, _ = colecoes.calcular(banco, str(analise.raiz))
         itens = []
         for l in linhas:
             item = dict(l)
             item["miniatura"] = bool(l["sha256"]) and caminho_miniatura(l["sha256"]).exists()
+            item["pessoas"] = sorted(pessoas_por_sha.get(l["sha256"], ()))
+            item["colecoes"] = sorted(colecoes_por_id.get(l["id"], ()))
             item.pop("sha256")
             itens.append(item)
         return {"raiz": str(analise.raiz), "itens": itens}
+
+    @app.get("/api/colecoes")
+    def info_colecoes():
+        """Coleções e quais crescem pelo lugar (para a dica do navegador)."""
+        if analise.raiz is None:
+            return {"colecoes": {}}
+        _, info = colecoes.calcular(banco, str(analise.raiz))
+        return {"colecoes": {nome: {"de_lugar": dados["lugar"] is not None, "pelo_lugar": dados["pelo_lugar"],
+                                    "recorrente": dados["recorrente"]}
+                             for nome, dados in info.items()}}
+
+    @app.get("/api/colecoes/{nome}/sugestoes")
+    def sugestoes_colecao(nome: str):
+        return {"eventos": colecoes.sugestoes(banco, str(_raiz_pronta()), nome)}
+
+    @app.post("/api/colecoes/{nome}/dias")
+    def dias_colecao(nome: str, pedido: PedidoDias):
+        colecoes.decidir_dias(banco, nome, pedido.dias, pedido.incluir)
+        return {"ok": True}
 
     @app.get("/api/miniatura/{arquivo_id}")
     def miniatura(arquivo_id: int):
@@ -230,6 +263,15 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/")
     def inicio():
         return RedirectResponse("/app/")
+
+    @app.middleware("http")
+    async def interface_sempre_atual(request, chamar_proximo):
+        """A interface (HTML/JS/CSS) sempre revalida: depois de atualizar o CLIO,
+        a janela não pode ficar com um JS antigo do cache."""
+        resposta = await chamar_proximo(request)
+        if request.url.path.startswith("/app"):
+            resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
 
     app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")
     return app

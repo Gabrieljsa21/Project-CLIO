@@ -54,6 +54,20 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .bt.perigo { color: var(--perigo); background: var(--perigo-fundo); border-color: #4a2a30; }
 .bt.perigo:hover:not(:disabled) { background: #3a1f26; border-color: var(--perigo); }
 
+.filtro { position: relative; display: flex; align-items: center; }
+.filtro input {
+  font: inherit; font-size: 14px; width: 170px; color: var(--texto); background: var(--superficie);
+  border: 1px solid var(--borda); border-radius: 8px; padding: 7px 28px 7px 12px;
+}
+.filtro input:focus { outline: none; border-color: var(--prata); }
+.filtro input.ativo { border-color: var(--ouro); color: var(--ouro); }
+.filtro input:disabled { opacity: .4; }
+.filtro .limpar {
+  position: absolute; right: 6px; background: none; border: none; color: var(--texto-fraco); cursor: pointer; font-size: 16px;
+}
+.filtro .limpar:hover { color: var(--texto); }
+.filtro .limpar[hidden] { display: none; }
+
 /* ---- números -------------------------------------------------------- */
 .numeros { display: flex; gap: 10px; flex-wrap: wrap; }
 .numero {
@@ -155,6 +169,38 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .modal.grande { width: 96vw; height: 92vh; max-height: 92vh; }
 .modal.grande .modal-corpo { flex: 1; min-height: 0; }
 .modal-topo .andamento-pct { margin-left: auto; margin-right: 14px; }
+
+/* ---- coleções -------------------------------------------------------- */
+.col-migalhas a { cursor: pointer; color: var(--texto-fraco); }
+.col-migalhas a:hover { color: var(--texto); }
+.col-migalhas i { font-style: normal; color: var(--texto-fraco); margin: 0 6px; }
+.col-pessoa { color: var(--ouro); font-weight: 400; margin-left: 6px; }
+.col-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.col-ladrilho {
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; cursor: pointer;
+  transition: border-color .12s;
+}
+.col-ladrilho:hover { border-color: var(--ouro); }
+.col-capa { aspect-ratio: 4 / 3; background: var(--destaque); }
+.col-capa img, .col-capa .falso { width: 100%; height: 100%; object-fit: cover; display: block; }
+.col-texto { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.col-texto strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-texto small { color: var(--texto-fraco); font-size: 12px; }
+.col-vazio { color: var(--texto-fraco); }
+.col-sub { font-size: 14px; margin: 22px 0 10px; display: flex; align-items: center; gap: 6px; color: var(--prata); }
+.col-evento { background: var(--superficie); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.col-evento.decidido { opacity: .5; pointer-events: none; }
+.col-evento-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.col-evento-topo small { color: var(--texto-fraco); }
+.col-evento-topo .espaco { flex: 1; }
+.col-evento-fotos { display: flex; gap: 6px; overflow: hidden; }
+.col-evento-fotos img { width: 96px; height: 72px; object-fit: cover; border-radius: 4px; }
+
+.ampliada { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .92); display: flex; align-items: center; justify-content: center; }
+.ampliada[hidden] { display: none; }
+.ampliada img { max-width: 94vw; max-height: 86vh; object-fit: contain; }
+.ampliada-legenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: var(--prata); font-size: 13px; }
+.ampliada .fechar { position: absolute; top: 14px; right: 20px; font-size: 28px; }
 
 /* ---- revisão: comparação lado a lado --------------------------------- */
 .comp-grade { display: grid; gap: 12px; height: 100%; }

@@ -80,6 +80,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **`Organizador.descartar`**: move para `Clio/Descartadas/<subpasta de origem>` pelo mesmo `_transferir_lote` do Organizar (o .json do Takeout vai junto; Desfazer volta). Depois de aplicadas, as decisões ficam `aplicada = 1`.
 - **`/api/previa/{id}`**: foto em até 1600 px para comparar, com cache em `data/previas/<sha>.jpg`; a tela pré-carrega o próximo grupo.
 
+## Pessoas e coleções (0.5.0, 2026-11-13)
+
+- **Pessoas**: `ler_json_takeout` lê o campo `people` (só nomes dados pelo usuário no Google). A varredura já lê todos os .json; `Analise._gravar_pessoas` refaz a tabela `pessoas` a cada análise. `/api/resultado` devolve `pessoas` por item agrupando por SHA (a cópia do celular herda as marcações) e o filtro é todo no navegador (`Clio.visiveis`), instantâneo.
+- **`colecoes.py`**: coleções calculadas na hora a partir de `albuns` (nome sem o ano no fim; "recorrente" se o álbum tinha ano), de `colecao_dias` (dias confirmados) e do lugar. Lugar: ≥5 fotos com GPS e 80% num raio de 1 km da mediana, a mais de 5 km de casa (`calcular_casa`): perto de casa, álbuns de tema (jogos, pet) puxavam a casa inteira. Na biblioteca real: "Virtual Realms" e "Doggie Days" cresciam centenas de fotos antes da trava.
+- **Sugestões pela turma**: turma = pessoas com ≥3 fotos na coleção; dia candidato = 3+ da turma no mesmo dia (não a soma de dias seguidos: alguém que aparece todo dia encadearia semanas); dias candidatos com até 1 dia de intervalo viram um evento. Na biblioteca real o RDPA (só o álbum de 2025, 3 a 6/out) sugeriu 27 a 29/mai/2023 com 146 fotos e 7 da turma.
+- **Cache**: middleware põe `Cache-Control: no-cache` em `/app/*`; antes o WebView/Chrome reaproveitava o JS antigo depois de uma atualização.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

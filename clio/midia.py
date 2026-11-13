@@ -164,6 +164,10 @@ def ler_json_takeout(caminho: Path) -> tuple[str, dict] | None:
     info = {"data_foto": float(tirada) if tirada else None}
     if lat and lng:
         info["lat"], info["lng"] = float(lat), float(lng)
+    # Pessoas marcadas no Google Fotos (só as que o usuário deu nome).
+    nomes = [str(p.get("name")).strip() for p in dados.get("people") or [] if isinstance(p, dict) and p.get("name")]
+    if nomes:
+        info["pessoas"] = sorted(set(nomes))
     return str(dados["title"]).lower(), info
 
 

@@ -20,7 +20,7 @@ Clio.revisao = {
       return;
     }
     const cat = Clio.categoria(categoriaId);
-    const itens = Clio.itens.filter((i) => i.categoria === categoriaId);
+    const itens = Clio.visiveis().filter((i) => i.categoria === categoriaId);
     if (!itens.length) return;
     const opcoes = Clio.catalogo.categorias
       .filter((c) => c.id !== categoriaId)

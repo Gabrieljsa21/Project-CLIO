@@ -10,6 +10,10 @@ Clio.app = {
     Clio.$('bt-organizar').addEventListener('click', () => this.organizar());
     Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
     Clio.$('bt-takeout').addEventListener('click', () => Clio.api('/api/abrir-takeout', { method: 'POST' }));
+    Clio.$('bt-colecoes').addEventListener('click', () => Clio.colecoes.abrir());
+    Clio.$('filtro-pessoa').addEventListener('change', (e) => this.escolherPessoa(e.target.value));
+    Clio.$('filtro-pessoa').addEventListener('input', (e) => this.escolherPessoa(e.target.value));
+    Clio.$('limpar-pessoa').addEventListener('click', () => this.escolherPessoa(''));
     Clio.$('modal-fundo').addEventListener('click', (e) => {
       if (e.target.id !== 'modal-fundo') return;
       if (Clio.comparar.ativo) Clio.comparar.fechar(); else Clio.modal.fechar();
@@ -55,12 +59,14 @@ Clio.app = {
   nomeDaPasta: (caminho) => caminho.split(/[\\/]/).filter(Boolean).pop() || caminho,
 
   teclado(e) {
+    if (Clio.colecoes.teclado(e)) return;
     if (Clio.comparar.teclado(e)) return;
     if (e.key === 'Escape' && Clio.modal.aberto()) {
       if (Clio.comparar.ativo) Clio.comparar.fechar(); else Clio.modal.fechar();
       return;
     }
     if (Clio.modal.aberto() || e.target.tagName === 'SELECT') return;
+    if (e.target.tagName === 'INPUT') return;
     if (e.code === 'Space' && !Clio.$('bt-separar').disabled) { e.preventDefault(); this.separar(); }
     if (e.key.toLowerCase() === 'r' && !Clio.$('bt-replay').disabled) this.replay();
   },
@@ -123,11 +129,39 @@ Clio.app = {
     }
   },
 
+  /* Lista de pessoas (as mais fotografadas primeiro) no campo do topo. */
+  atualizarPessoas() {
+    const contagem = {};
+    for (const item of Clio.itens) for (const nome of item.pessoas || []) contagem[nome] = (contagem[nome] || 0) + 1;
+    const nomes = Object.keys(contagem).sort((a, b) => contagem[b] - contagem[a] || a.localeCompare(b));
+    Clio.$('lista-pessoas').innerHTML = nomes.map((n) => `<option value="${n}">${contagem[n]} fotos</option>`).join('');
+    Clio.$('filtro-pessoa').disabled = !nomes.length;
+    Clio.$('filtro-pessoa').placeholder = nomes.length ? 'Pessoa' : 'Sem pessoas';
+    this._nomesPessoas = nomes;
+  },
+
+  escolherPessoa(texto) {
+    const alvo = Clio.normalizar(texto);
+    const nomes = this._nomesPessoas || [];
+    const nome = alvo ? (nomes.find((n) => Clio.normalizar(n) === alvo)
+      || (nomes.filter((n) => Clio.normalizar(n).includes(alvo)).length === 1
+        ? nomes.find((n) => Clio.normalizar(n).includes(alvo)) : null)) : null;
+    if (alvo && !nome) return;   // ainda digitando
+    if (nome === Clio.filtro.pessoa) return;
+    Clio.filtro.pessoa = nome;
+    Clio.$('filtro-pessoa').value = nome || '';
+    Clio.$('limpar-pessoa').hidden = !nome;
+    Clio.$('filtro-pessoa').classList.toggle('ativo', !!nome);
+    this.prepararPilha();
+    setTimeout(() => this.separar(), 500);   // o filtro já mostra as fotos da pessoa voando para os cards
+  },
+
   async carregarResultado() {
     const { raiz, itens } = await Clio.api('/api/resultado');
     Clio.demo = false;
     Clio.raiz = raiz;
     Clio.itens = itens;
+    this.atualizarPessoas();
     if (raiz) Clio.$('nome-pasta').textContent = this.nomeDaPasta(raiz);
     this.prepararPilha();
   },
@@ -161,6 +195,7 @@ Clio.app = {
   // --- demo -------------------------------------------------------------
   abrirDemo() {
     this.mostrarInicio(false);
+    Clio.filtro.pessoa = null;
     Clio.demo = true;
     Clio.raiz = null;
     Clio.itens = Clio.gerarDemo();
@@ -170,7 +205,7 @@ Clio.app = {
 
   // --- pilha e separação ------------------------------------------------
   numeros() {
-    const itens = Clio.itens;
+    const itens = Clio.visiveis();
     const conta = (f) => itens.filter(f).length;
     const liberavel = itens.filter((i) => ['duplicatas', 'quase_iguais', 'borradas'].includes(i.categoria))
       .reduce((s, i) => s + (i.tamanho || 0), 0);
@@ -186,7 +221,7 @@ Clio.app = {
     this.numeros();
     Clio.separado = false;
     Clio.cards.zerar();
-    if (!Clio.itens.length) {
+    if (!Clio.visiveis().length) {
       Clio.pilha.limpar();
       Clio.$('dica').hidden = false;
       Clio.$('dica').textContent = 'Nenhum arquivo nesta pasta';
@@ -194,7 +229,7 @@ Clio.app = {
       this.destacar('bt-pasta');
       return;
     }
-    Clio.pilha.montar(Clio.itens);
+    Clio.pilha.montar(Clio.visiveis());
     Clio.$('dica').hidden = false;
     Clio.$('dica').innerHTML = 'Aperte <kbd>Espaço</kbd> para separar';
     Clio.$('bt-replay').disabled = true;
@@ -206,7 +241,7 @@ Clio.app = {
   separar() {
     if (Clio.pilha.separando || Clio.separado) return;
     const totais = {};
-    for (const item of Clio.itens) totais[item.categoria] = (totais[item.categoria] || 0) + 1;
+    for (const item of Clio.visiveis()) totais[item.categoria] = (totais[item.categoria] || 0) + 1;
     const amostra = {};
     for (const p of Clio.pilha.polaroids) amostra[p.item.categoria] = (amostra[p.item.categoria] || 0) + 1;
     Clio.cards.preparar(totais, amostra);
@@ -217,7 +252,7 @@ Clio.app = {
       aoPousar: (item) => Clio.cards.pousar(item),
       aoTerminar: () => {
         Clio.separado = true;
-        Clio.cards.preencher(Clio.itens);
+        Clio.cards.preencher(Clio.visiveis());
         Clio.$('bt-replay').disabled = false;
         Clio.$('bt-organizar').disabled = Clio.demo;
         Clio.$('bt-organizar').title = Clio.demo ? 'A Demo não mexe em arquivos' : '';
@@ -239,8 +274,9 @@ Clio.app = {
     if (Clio.demo) return;
     Clio.itens = (await Clio.api('/api/resultado')).itens;
     this.numeros();
-    if (Clio.separado) Clio.cards.preencher(Clio.itens);
-    else Clio.pilha.montar(Clio.itens);
+    this.atualizarPessoas();
+    if (Clio.separado) Clio.cards.preencher(Clio.visiveis());
+    else Clio.pilha.montar(Clio.visiveis());
   },
 
   async corrigirCategoria(ids, categoria) {
@@ -251,7 +287,7 @@ Clio.app = {
       Clio.itens = (await Clio.api('/api/resultado')).itens;
     }
     this.numeros();
-    Clio.cards.preencher(Clio.itens);
+    Clio.cards.preencher(Clio.visiveis());
   },
 
   // --- organizar e desfazer ---------------------------------------------

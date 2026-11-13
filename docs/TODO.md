@@ -6,15 +6,13 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 - **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** aguardando o Takeout do usuário
 - Os limiares (`LIMIAR_CONFIANCA_IA`, `LIMIAR_NITIDEZ`) e os prompts foram ajustados com uma pasta de teste quase sem fotos reais.
 
-## Pessoas e coleções (0.5.0)
-- **Prioridade:** Alta · **Complexidade:** Média · **Status:** próxima entrega
-- Filtro **Pessoa** no topo a partir das marcações do Google (campo `people` do .json do Takeout: 3.016 fotos, 59 nomes): a pilha e os cards mostram só as fotos da pessoa.
-- Grupo **Coleções** a partir dos álbuns (tabela `albuns`), com navegação Coleção → Ano.
-- RDPA dos outros anos: aprender o local do sítio pelo GPS das fotos do álbum "RDPA 2025" e achar as fotos tiradas lá em outros anos.
-
 ## Aniversários (0.6.0)
-- **Prioridade:** Média · **Complexidade:** Média
+- **Prioridade:** Alta · **Complexidade:** Média · **Status:** próxima entrega
 - Detectar festas com bolo por dia; navegação Ano → Aniversariante, com o aniversariante sugerido pelas pessoas marcadas naquele dia e confirmado uma vez.
+
+## Esconder ou renomear coleções
+- **Prioridade:** Baixa · **Complexidade:** Baixa
+- Álbuns automáticos do Google ("Shots on Shots", "Virtual Realms") aparecem como coleções; permitir esconder ou renomear.
 
 ## Nota de qualidade além da nitidez
 - **Prioridade:** Baixa · **Complexidade:** Média

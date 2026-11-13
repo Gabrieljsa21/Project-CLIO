@@ -126,6 +126,7 @@ class Analise:
                         dados.pop("_miniatura", None)
                         self.banco.salvar_arquivo(dados)
             self.fase, self.detalhe = "classificando", ""
+            self._gravar_pessoas(raiz, takeout)
             self.reclassificar(raiz)
             self.resumo = {"quando": time.strftime("%Y-%m-%d %H:%M"), "novos": self._novos,
                            "importados": importados, "total": len(arquivos)}
@@ -134,6 +135,25 @@ class Analise:
         except Exception as erro:
             log.exception("Falha na análise")
             self.fase, self.detalhe = "erro", str(erro)[:300]
+
+    def _gravar_pessoas(self, raiz: Path, takeout: dict) -> None:
+        """Pessoas marcadas no Google (lidas dos .json a cada varredura, que já
+        lê todos) vão para a tabela `pessoas`, refeita por inteiro."""
+        linhas = self.banco.consultar("SELECT id, caminho, nome FROM arquivos WHERE raiz = ?", (str(raiz),))
+        registros = []
+        for linha in linhas:
+            caminho = Path(linha["caminho"])
+            info = takeout.get(str(caminho.parent / chave_takeout(caminho.name)).lower())
+            for nome in (info or {}).get("pessoas", []):
+                registros.append((linha["id"], nome))
+        ids = [l["id"] for l in linhas]
+        with self.banco.lock:
+            for inicio in range(0, len(ids), 500):
+                parte = ids[inicio:inicio + 500]
+                self.banco.conexao.execute(
+                    f"DELETE FROM pessoas WHERE arquivo_id IN ({','.join('?' * len(parte))})", parte)
+            self.banco.conexao.executemany("INSERT OR IGNORE INTO pessoas (arquivo_id, nome) VALUES (?, ?)", registros)
+            self.banco.conexao.commit()
 
     def _arrumar_especiais(self, raiz: Path) -> None:
         """Lixeira e Pasta trancada já extraídas saem de `Google Fotos/`
@@ -213,9 +233,9 @@ class Analise:
             dados["erro"] = f"{type(erro).__name__}: {erro}"[:200]
         extra = takeout.get(str(caminho.parent / chave_takeout(caminho.name)).lower())
         if extra:
-            for chave, valor in extra.items():
-                if dados.get(chave) is None:
-                    dados[chave] = valor
+            for chave in ("data_foto", "lat", "lng"):   # pessoas vão para a tabela própria
+                if dados.get(chave) is None and extra.get(chave) is not None:
+                    dados[chave] = extra[chave]
         if dados["data_foto"] is None:
             dados["data_foto"] = info.st_mtime
         self.feito += 1   # por arquivo, para a barra andar sem esperar o lote

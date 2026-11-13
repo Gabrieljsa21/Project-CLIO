@@ -5,6 +5,16 @@ window.Clio = {
   demo: false,
   raiz: null,
   separado: false,
+  filtro: { pessoa: null },   // filtro por pessoa (marcações do Google)
+};
+
+/* Postel: compara nomes sem acento e sem diferença de maiúsculas. */
+Clio.normalizar = (texto) => (texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/* Itens que a tela mostra (com o filtro de pessoa aplicado). */
+Clio.visiveis = function () {
+  const pessoa = Clio.filtro.pessoa;
+  return pessoa ? Clio.itens.filter((i) => (i.pessoas || []).includes(pessoa)) : Clio.itens;
 };
 
 Clio.$ = (id) => document.getElementById(id);
