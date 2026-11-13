@@ -75,6 +75,13 @@ CREATE TABLE IF NOT EXISTS colecao_dias (  -- dias que o usuário confirmou (ou 
     PRIMARY KEY (colecao, dia)
 );
 
+CREATE TABLE IF NOT EXISTS aniversarios (  -- aniversários confirmados ou recusados
+    chave TEXT PRIMARY KEY,                -- primeiro dia do evento (AAAA-MM-DD)
+    dias TEXT NOT NULL,                    -- JSON: dias do evento
+    pessoa TEXT,                           -- aniversariante
+    status TEXT NOT NULL                   -- confirmado | nao_e
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

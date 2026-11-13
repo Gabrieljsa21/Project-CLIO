@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-13
+
+### Adicionado
+- **Aniversários** (pedido do usuário: "q qnd entrasse escolhia o ano, e depois aniversariante"): primeira coleção do navegador, com Aniversários → Ano → Aniversariante → fotos.
+  - Detecção pela IA: fotos de bolo com velas e parabéns, comparadas com festa, refeição, sobremesa e grupo; dias seguidos viram um evento só (festa que passa da meia-noite). Na biblioteca real: 21 aniversários.
+  - Aniversariante sugerido pelas pessoas marcadas: quem aparece nas fotos do bolo e tem festas na mesma época em outros anos (especificidade: quanto das festas da pessoa cai naquela data). O dono da biblioteca, que está em quase toda festa, não domina as sugestões.
+  - "Para confirmar" em cada ano: nome sugerido editável (lista com todas as pessoas), "Confirmar" ou "Não é".
+  - Confirmar ensina a data: os outros anos perto dela, com a pessoa presente, passam a sugerir essa pessoa, inclusive dias sem foto de bolo ("perto da data de um aniversário").
+
 ## [0.5.0] - 2026-11-13
 
 ### Adicionado

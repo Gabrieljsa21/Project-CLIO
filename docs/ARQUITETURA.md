@@ -87,6 +87,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **Sugestões pela turma**: turma = pessoas com ≥3 fotos na coleção; dia candidato = 3+ da turma no mesmo dia (não a soma de dias seguidos: alguém que aparece todo dia encadearia semanas); dias candidatos com até 1 dia de intervalo viram um evento. Na biblioteca real o RDPA (só o álbum de 2025, 3 a 6/out) sugeriu 27 a 29/mai/2023 com 146 fotos e 7 da turma.
 - **Cache**: middleware põe `Cache-Control: no-cache` em `/app/*`; antes o WebView/Chrome reaproveitava o JS antigo depois de uma atualização.
 
+## Aniversários (0.6.0, 2026-11-13)
+
+- **`aniversarios.py`**: nota de "bolo" por foto a partir dos embeddings já salvos (softmax entre a média dos prompts de aniversário e 8 cenas de contraste, escala 100, limiar 0,5); `Clip.vetor_texto` passou a ser público para isso. Dias com bolo são agrupados (até 1 dia de intervalo) antes da regra: evento com 2+ fotos de bolo ou 5+ fotos.
+- **Sugestão**: nota = fração das fotos de bolo em que a pessoa aparece + presença no dia + 2 × (festas da pessoa na mesma época de outros anos) × especificidade (essas festas / todas as festas da pessoa) + 5 se já confirmada perto dessa data. O dono (mais marcado no álbum "Eu", senão o mais marcado) perde 0,5. Na biblioteca real, sem especificidade o dono era sugerido em quase todas.
+- **Aprendizado**: dias de outros anos a ±10 dias de um aniversário confirmado, com a pessoa em 3+ fotos, viram eventos "data".
+- **Tabela `aniversarios`** (chave = primeiro dia, dias, pessoa, status). `/api/aniversarios` carrega a IA se preciso (primeira chamada ~8 s; a tela mostra "Procurando..." no ladrilho) e devolve também o dono.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

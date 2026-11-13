@@ -1,10 +1,14 @@
 /* Navegador de coleções: Coleções → Coleção → Ano → fotos, com o filtro de
-   pessoa valendo em todos os níveis. Coleção de evento que se repete (RDPA)
+   pessoa valendo em todos os níveis. "Aniversários" é a primeira coleção:
+   Aniversários → Ano → Aniversariante → fotos, com os aniversários sugeridos
+   para confirmar em cada ano. Coleção de evento que se repete (RDPA)
    mostra os eventos sugeridos pela turma para confirmar. Clicar numa foto
    abre a visualização ampliada (← → navegam, Esc fecha). */
 Clio.colecoes = {
-  caminho: [],        // [] | [coleção] | [coleção, ano]
+  caminho: [],        // [] | [coleção] | [coleção, ano] | ["Aniversários", ano, pessoa]
   info: {},
+  ANIV: 'Aniversários',
+  aniv: null,         // {eventos, dono} de /api/aniversarios
   ampliada: null,     // {lista, indice} enquanto a foto ampliada está aberta
 
   ano: (item) => (item.data_foto ? new Date(item.data_foto * 1000).getFullYear() : null),
@@ -19,9 +23,29 @@ Clio.colecoes = {
   async abrir() {
     if (Clio.demo || !Clio.itens.length) { Clio.aviso('Escolha a biblioteca primeiro'); return; }
     try { this.info = (await Clio.api('/api/colecoes')).colecoes; } catch { this.info = {}; }
+    this.aniv = null;
     this.caminho = [];
     this.desenhar();
+    this.carregarAniversarios();
   },
+
+  async carregarAniversarios() {
+    try { this.aniv = await Clio.api('/api/aniversarios'); } catch { this.aniv = { eventos: [] }; }
+    if (Clio.modal.aberto() && (!this.caminho.length || this.caminho[0] === this.ANIV)) this.desenhar();
+  },
+
+  diaLocal: (item) => {
+    const d = new Date(item.data_foto * 1000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
+  /* Fotos de um evento (dias inteiros), com o filtro de pessoa. */
+  fotosDoEvento(evento) {
+    const dias = new Set(evento.dias);
+    return Clio.visiveis().filter((i) => i.data_foto && dias.has(this.diaLocal(i)));
+  },
+
+  dataCurta: (dia) => new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
 
   ir(caminho) { this.caminho = caminho; this.desenhar(); },
 
@@ -40,8 +64,8 @@ Clio.colecoes = {
 
   migalhas() {
     const partes = [`<a data-nivel="0">Coleções</a>`];
-    if (this.caminho[0]) partes.push(`<a data-nivel="1">${this.caminho[0]}</a>`);
-    if (this.caminho[1]) partes.push(`<span>${this.caminho[1]}</span>`);
+    this.caminho.forEach((parte, n) => partes.push(n === this.caminho.length - 1
+      ? `<span>${parte}</span>` : `<a data-nivel="${n + 1}">${parte}</a>`));
     const pessoa = Clio.filtro.pessoa ? `<span class="col-pessoa">· ${Clio.filtro.pessoa}</span>` : '';
     return partes.join('<i>›</i>') + pessoa;
   },
@@ -50,11 +74,12 @@ Clio.colecoes = {
     const grupos = this.agrupar();
     let corpo = '';
     const [colecao, ano] = this.caminho;
-    if (!colecao) {
+    if (colecao === this.ANIV) {
+      corpo = this.corpoAniversarios();
+    } else if (!colecao) {
       const nomes = Object.keys(grupos).sort((a, b) => grupos[b].length - grupos[a].length);
-      corpo = nomes.length ? `<div class="col-grade">${nomes.map((n) => this.ladrilho(n, grupos[n],
-        `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`
-        : '<p class="col-vazio">Nenhuma coleção com fotos desta pessoa.</p>';
+      corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${nomes.map((n) => this.ladrilho(n, grupos[n],
+        `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
     } else if (!ano) {
       const itens = grupos[colecao] || [];
       const porAno = {};
@@ -83,7 +108,101 @@ Clio.colecoes = {
       this.ir([...this.caminho, l.dataset.chave])));
     modal.querySelectorAll('.grade .miniatura').forEach((m) => m.addEventListener('click', () =>
       this.ampliar(this.listaAtual, Number(m.dataset.n))));
-    if (colecao && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
+    if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
+    if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
+  },
+
+  // --- aniversários -------------------------------------------------------
+  eventosVisiveis() {
+    const pessoa = Clio.filtro.pessoa;
+    return ((this.aniv || {}).eventos || []).filter((e) => e.status !== 'nao_e'
+      && (!pessoa || e.pessoa === pessoa || this.fotosDoEvento(e).length));
+  },
+
+  ladrilhoAniversarios() {
+    if (!this.aniv) return `<div class="col-ladrilho aniv carregando"><div class="col-capa"><div class="falso"></div></div>
+      <div class="col-texto"><strong>${this.ANIV}</strong><small>Procurando...</small></div></div>`;
+    const eventos = this.eventosVisiveis();
+    if (!eventos.length) return '';
+    const confirmados = eventos.filter((e) => e.status === 'confirmado').length;
+    const pendentes = eventos.length - confirmados;
+    const capa = eventos.find((e) => e.amostra.length);
+    return `<div class="col-ladrilho aniv" data-chave="${this.ANIV}">
+      <div class="col-capa">${capa ? `<img src="/api/miniatura/${capa.amostra[0]}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>
+      <div class="col-texto"><strong>${this.ANIV}</strong><small>${confirmados} confirmados${pendentes ? ` · ${pendentes} para confirmar` : ''}</small></div></div>`;
+  },
+
+  corpoAniversarios() {
+    const [, ano, pessoa] = this.caminho;
+    const eventos = this.eventosVisiveis();
+    if (!this.aniv) return '<p class="col-vazio">Procurando aniversários...</p>';
+    if (!ano) {
+      const porAno = {};
+      for (const e of eventos) (porAno[e.ano] ||= []).push(e);
+      return `<div class="col-grade">${Object.keys(porAno).sort().reverse().map((a) => {
+        const lista = porAno[a];
+        const conf = lista.filter((e) => e.status === 'confirmado').length;
+        const capa = lista.find((e) => e.amostra.length);
+        return `<div class="col-ladrilho ano" data-chave="${a}">
+          <div class="col-capa">${capa ? `<img src="/api/miniatura/${capa.amostra[0]}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>
+          <div class="col-texto"><strong>${a}</strong><small>${conf} confirmados${lista.length - conf ? ` · ${lista.length - conf} para confirmar` : ''}</small></div></div>`;
+      }).join('')}</div>`;
+    }
+    const doAno = eventos.filter((e) => String(e.ano) === String(ano));
+    if (pessoa) {
+      const itens = doAno.filter((e) => e.status === 'confirmado' && e.pessoa === pessoa).flatMap((e) => this.fotosDoEvento(e));
+      this.listaAtual = itens;
+      return `<div class="grade">${itens.map((i, n) => `
+        <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
+    }
+    const confirmados = doAno.filter((e) => e.status === 'confirmado');
+    const pendentes = doAno.filter((e) => e.status !== 'confirmado');
+    let html = confirmados.length ? `<div class="col-grade">${confirmados.map((e) => {
+      const fotos = this.fotosDoEvento(e);
+      return `<div class="col-ladrilho pessoa" data-chave="${e.pessoa}">
+        <div class="col-capa">${this.capa(fotos)}</div>
+        <div class="col-texto"><strong>${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${fotos.length} fotos</small></div></div>`;
+    }).join('')}</div>` : '';
+    if (pendentes.length) {
+      const nomes = [...new Set(Clio.itens.flatMap((i) => i.pessoas || []))].sort();
+      html += `<h3 class="col-sub">Para confirmar
+          <span class="info" title="Dias com bolo de aniversário nas fotos (ou perto da data de um aniversário já confirmado, com a pessoa presente). O nome sugerido vem das pessoas marcadas no dia: quem aparece nas fotos do bolo e em festas na mesma época de outros anos.">ⓘ</span></h3>
+        <datalist id="lista-aniversariantes">${nomes.map((n) => `<option value="${n}">`).join('')}</datalist>
+        ${pendentes.map((e) => `
+        <div class="col-evento aniv-evento" data-chave="${e.chave}">
+          <div class="col-evento-topo">
+            <strong>${e.dias.length > 1 ? `${this.dataCurta(e.dias[0])} a ${this.dataCurta(e.dias[e.dias.length - 1])}` : this.dataCurta(e.dias[0])}</strong>
+            <small>${e.fotos} fotos${e.motivo === 'bolo' ? ` · ${e.bolo} com bolo` : ' · perto da data de um aniversário'}</small>
+            <span class="espaco"></span>
+            <input class="aniv-nome" list="lista-aniversariantes" value="${e.sugestao || ''}" placeholder="Aniversariante">
+            <button class="bt" data-status="nao_e">Não é</button>
+            <button class="bt principal" data-status="confirmado">Confirmar</button>
+          </div>
+          <div class="col-evento-fotos">${e.amostra.map((id) => `<img src="/api/miniatura/${id}" loading="lazy" alt="">`).join('')}</div>
+        </div>`).join('')}`;
+    }
+    return html || '<p class="col-vazio">Nenhum aniversário neste ano.</p>';
+  },
+
+  ligarConfirmacoes(modal) {
+    modal.querySelectorAll('.aniv-evento').forEach((bloco) => {
+      const evento = this.aniv.eventos.find((e) => e.chave === bloco.dataset.chave);
+      bloco.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
+        const status = b.dataset.status;
+        const pessoa = bloco.querySelector('.aniv-nome').value.trim();
+        if (status === 'confirmado' && !pessoa) { Clio.aviso('Diga de quem é o aniversário'); return; }
+        bloco.classList.add('decidido');
+        try {
+          await Clio.api(`/api/aniversarios/${evento.chave}`, { method: 'POST', body: { dias: evento.dias, pessoa, status } });
+          // Confirmar ensina a data da pessoa: os outros anos são recalculados.
+          this.aniv = await Clio.api('/api/aniversarios');
+          this.desenhar();
+        } catch (erro) {
+          bloco.classList.remove('decidido');
+          Clio.aviso(erro.message, 'erro');
+        }
+      }));
+    });
   },
 
   ladrilho(chave, itens, legenda, tipo) {

@@ -3,12 +3,8 @@
 Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 
 ## Calibrar a IA com fotos reais
-- **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** aguardando o Takeout do usuário
+- **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** Takeout importado (E:\Fotos); falta conferir as categorias com o usuário
 - Os limiares (`LIMIAR_CONFIANCA_IA`, `LIMIAR_NITIDEZ`) e os prompts foram ajustados com uma pasta de teste quase sem fotos reais.
-
-## Aniversários (0.6.0)
-- **Prioridade:** Alta · **Complexidade:** Média · **Status:** próxima entrega
-- Detectar festas com bolo por dia; navegação Ano → Aniversariante, com o aniversariante sugerido pelas pessoas marcadas naquele dia e confirmado uma vez.
 
 ## Esconder ou renomear coleções
 - **Prioridade:** Baixa · **Complexidade:** Baixa

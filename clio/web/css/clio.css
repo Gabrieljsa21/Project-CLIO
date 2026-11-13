@@ -188,6 +188,13 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .col-texto small { color: var(--texto-fraco); font-size: 12px; }
 .col-vazio { color: var(--texto-fraco); }
 .col-sub { font-size: 14px; margin: 22px 0 10px; display: flex; align-items: center; gap: 6px; color: var(--prata); }
+.col-ladrilho.aniv { border-color: color-mix(in srgb, var(--ouro) 45%, var(--borda)); }
+.col-ladrilho.aniv.carregando { opacity: .6; cursor: default; }
+.aniv-nome {
+  font: inherit; font-size: 14px; width: 190px; color: var(--texto); background: var(--fundo);
+  border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px;
+}
+.aniv-nome:focus { outline: none; border-color: var(--ouro); }
 .col-evento { background: var(--superficie); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
 .col-evento.decidido { opacity: .5; pointer-events: none; }
 .col-evento-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }

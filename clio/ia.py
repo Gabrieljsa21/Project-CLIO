@@ -62,6 +62,8 @@ class Clip:
         self._lock = threading.Lock()
         self._visao = None
         self._textos = None          # [n_categorias_com_prompt, 512]
+        self._sessao_texto = None
+        self._tokenizer = None
         self._categorias: list[str] = []
 
     # --- download -------------------------------------------------------
@@ -107,10 +109,10 @@ class Clip:
                 opcoes.log_severity_level = 3
                 self._visao = ort.InferenceSession(str(self.pasta / "vision_model.onnx"), opcoes, providers=provedores)
                 self.dispositivo = "GPU" if self._visao.get_providers()[0] == "DmlExecutionProvider" else "CPU"
-                texto = ort.InferenceSession(str(self.pasta / "text_model_quantized.onnx"), opcoes,
-                                             providers=["CPUExecutionProvider"])
-                tokenizer = Tokenizer.from_file(str(self.pasta / "tokenizer.json"))
-                self._textos = self._codificar_textos(texto, tokenizer)
+                self._sessao_texto = ort.InferenceSession(str(self.pasta / "text_model_quantized.onnx"), opcoes,
+                                                          providers=["CPUExecutionProvider"])
+                self._tokenizer = Tokenizer.from_file(str(self.pasta / "tokenizer.json"))
+                self._textos = self._codificar_textos()
                 self.estado = "pronta"
                 return True
             except Exception as erro:  # sem internet, modelo corrompido, GPU recusada...
@@ -120,26 +122,25 @@ class Clip:
                 self.detalhe = str(erro)[:200]
                 return False
 
-    def _codificar_textos(self, sessao, tokenizer) -> np.ndarray:
-        """Um vetor por categoria: média normalizada dos prompts dela
-        ("prompt ensembling", o método do artigo do CLIP)."""
+    def vetor_texto(self, prompts: list[str]) -> np.ndarray:
+        """Média normalizada dos prompts ("prompt ensembling", o método do
+        artigo do CLIP). Precisa da IA carregada (`carregar`)."""
+        sessao = self._sessao_texto
         nomes = {e.name for e in sessao.get_inputs()}
         vetores = []
-        self._categorias = []
-        for categoria in CATEGORIAS:
-            if not categoria["prompts"]:
-                continue
-            dela = []
-            for prompt in categoria["prompts"]:
-                ids = np.array([tokenizer.encode(prompt).ids], dtype=np.int64)
-                entradas = {"input_ids": ids}
-                if "attention_mask" in nomes:
-                    entradas["attention_mask"] = np.ones_like(ids)
-                saida = dict(zip([o.name for o in sessao.get_outputs()], sessao.run(None, entradas)))
-                dela.append(saida["text_embeds"][0])
-            vetores.append(_normalizar(np.array(dela, dtype=np.float32)).mean(axis=0))
-            self._categorias.append(categoria["id"])
-        return _normalizar(np.array(vetores, dtype=np.float32))
+        for prompt in prompts:
+            ids = np.array([self._tokenizer.encode(prompt).ids], dtype=np.int64)
+            entradas = {"input_ids": ids}
+            if "attention_mask" in nomes:
+                entradas["attention_mask"] = np.ones_like(ids)
+            saida = dict(zip([o.name for o in sessao.get_outputs()], sessao.run(None, entradas)))
+            vetores.append(saida["text_embeds"][0])
+        return _normalizar(_normalizar(np.array(vetores, dtype=np.float32)).mean(axis=0))
+
+    def _codificar_textos(self) -> np.ndarray:
+        """Um vetor por categoria (média dos prompts dela)."""
+        self._categorias = [c["id"] for c in CATEGORIAS if c["prompts"]]
+        return np.array([self.vetor_texto(c["prompts"]) for c in CATEGORIAS if c["prompts"]], dtype=np.float32)
 
     # --- uso ------------------------------------------------------------
     def embeddings(self, imagens: list[Image.Image]) -> np.ndarray:

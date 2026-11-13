@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, colecoes, preferencias, revisao
+from clio import __version__, aniversarios, colecoes, preferencias, revisao
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -34,6 +34,12 @@ class PedidoDecisao(BaseModel):
 class PedidoDias(BaseModel):
     dias: list[str]
     incluir: bool
+
+
+class PedidoAniversario(BaseModel):
+    dias: list[str]
+    pessoa: str | None = None
+    status: str
 
 
 class PedidoCategoria(BaseModel):
@@ -138,6 +144,22 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         return {"colecoes": {nome: {"de_lugar": dados["lugar"] is not None, "pelo_lugar": dados["pelo_lugar"],
                                     "recorrente": dados["recorrente"]}
                              for nome, dados in info.items()}}
+
+    @app.get("/api/aniversarios")
+    def lista_aniversarios():
+        """Aniversários detectados (bolo), aprendidos (data) e confirmados.
+        Carrega a IA se preciso (para a nota de "bolo com velas")."""
+        raiz = str(_raiz_pronta())
+        clip = analise.clip if analise.clip.carregar() else None
+        return {"eventos": aniversarios.eventos(banco, raiz, clip), "dono": aniversarios.dono(banco, raiz)}
+
+    @app.post("/api/aniversarios/{chave}")
+    def decidir_aniversario(chave: str, pedido: PedidoAniversario):
+        try:
+            aniversarios.decidir(banco, chave, pedido.dias, pedido.pessoa, pedido.status)
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return {"ok": True}
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
