@@ -5,6 +5,9 @@ Cada ZIP (`takeout-AAAAMMDDTHHMMSSZ-NNN.zip`) traz `Takeout/Google Fotos/...`
 para `<biblioteca>/Google Fotos/...`, mantendo as subpastas e a data de cada
 arquivo (assim a análise incremental reconhece o que já viu).
 
+A Lixeira do Google Fotos não é importada e a Pasta trancada vai para a pasta
+oculta `<biblioteca>/.privado` (ver `biblioteca.py`).
+
 Regras: nunca sobrescreve (arquivo igual, mesmo tamanho, é pulado; diferente
 ganha " (2)"), nunca apaga o ZIP, e cada ZIP importado fica registrado no
 banco para não ser lido de novo.
@@ -16,12 +19,13 @@ import time
 import zipfile
 from pathlib import Path
 
+from clio import biblioteca as estrutura
 from clio.banco import Banco
 from clio.organizar import nome_livre
 
 log = logging.getLogger("clio.takeout")
 
-PASTA_DESTINO = "Google Fotos"
+PASTA_DESTINO = estrutura.PASTA_GOOGLE
 _RAIZES = ("takeout/google fotos/", "takeout/google photos/")
 
 
@@ -53,9 +57,20 @@ def importar(zip_caminho: Path, biblioteca: Path, banco: Banco, ao_avancar=None)
     novos foram gravados. `ao_avancar()` é chamado a cada arquivo lido."""
     destino_base = biblioteca / PASTA_DESTINO
     novos = 0
+    privada_usada = False
     with zipfile.ZipFile(zip_caminho) as arquivo_zip:
         for info, relativo in membros_de_fotos(arquivo_zip):
-            destino = destino_base / relativo
+            primeira, _, resto = relativo.partition("/")
+            tipo = estrutura.destino_takeout(primeira)
+            if tipo == "lixeira" or not resto and tipo != "normal":
+                if ao_avancar:
+                    ao_avancar()
+                continue   # fotos já apagadas no Google Fotos
+            if tipo == "privado":
+                destino = biblioteca / estrutura.PASTA_PRIVADA / resto
+                privada_usada = True
+            else:
+                destino = destino_base / relativo
             if destino.exists() and destino.stat().st_size == info.file_size:
                 if ao_avancar:
                     ao_avancar()
@@ -73,6 +88,8 @@ def importar(zip_caminho: Path, biblioteca: Path, banco: Banco, ao_avancar=None)
                 novos += 1
             if ao_avancar:
                 ao_avancar()
+    if privada_usada:
+        estrutura.ocultar(biblioteca / estrutura.PASTA_PRIVADA)
     banco.executar("INSERT OR IGNORE INTO importacoes (nome, tamanho, arquivos) VALUES (?, ?, ?)",
                    (zip_caminho.name, zip_caminho.stat().st_size, novos))
     log.info("Takeout %s: %d arquivos novos", zip_caminho.name, novos)

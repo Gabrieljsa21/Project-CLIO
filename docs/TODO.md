@@ -6,17 +6,23 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 - **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** aguardando o Takeout do usuário
 - Os limiares (`LIMIAR_CONFIANCA_IA`, `LIMIAR_NITIDEZ`) e os prompts foram ajustados com uma pasta de teste quase sem fotos reais.
 
-## Escolher a melhor de cada rajada
-- **Prioridade:** Alta · **Complexidade:** Média
-- Tela que mostra cada grupo de "Quase iguais" lado a lado, com a sugestão destacada, e decide com uma tecla. Nota de qualidade além da nitidez (olhos abertos, exposição).
+## Pessoas e coleções (0.5.0)
+- **Prioridade:** Alta · **Complexidade:** Média · **Status:** próxima entrega
+- Filtro **Pessoa** no topo a partir das marcações do Google (campo `people` do .json do Takeout: 3.016 fotos, 59 nomes): a pilha e os cards mostram só as fotos da pessoa.
+- Grupo **Coleções** a partir dos álbuns (tabela `albuns`), com navegação Coleção → Ano.
+- RDPA dos outros anos: aprender o local do sítio pelo GPS das fotos do álbum "RDPA 2025" e achar as fotos tiradas lá em outros anos.
 
-## Pessoas por rosto
-- **Prioridade:** Média · **Complexidade:** Alta
-- Detecção e agrupamento de rostos (InsightFace em ONNX, mesmo runtime) para álbuns por pessoa.
-
-## Eventos por data e lugar
+## Aniversários (0.6.0)
 - **Prioridade:** Média · **Complexidade:** Média
-- Agrupar por dias seguidos e lugar em álbuns ("Praia, jan 2025"), além das categorias.
+- Detectar festas com bolo por dia; navegação Ano → Aniversariante, com o aniversariante sugerido pelas pessoas marcadas naquele dia e confirmado uma vez.
+
+## Nota de qualidade além da nitidez
+- **Prioridade:** Baixa · **Complexidade:** Média
+- Na sugestão de "Quase iguais", considerar olhos abertos e exposição, não só a nitidez.
+
+## Pessoas por rosto (sem marcação do Google)
+- **Prioridade:** Baixa · **Complexidade:** Alta
+- Para fotos que nunca passaram pelo Google (só celular): detecção e agrupamento de rostos (InsightFace em ONNX, mesmo runtime).
 
 ## Comando de voz na GAIA
 - **Prioridade:** Baixa · **Complexidade:** Baixa

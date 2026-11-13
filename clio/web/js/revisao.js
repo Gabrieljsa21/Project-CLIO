@@ -14,6 +14,11 @@ Clio.modal = {
 
 Clio.revisao = {
   abrir(categoriaId) {
+    // Duplicatas e quase iguais: revisão grupo a grupo (ficar com o melhor).
+    if (['duplicatas', 'quase_iguais'].includes(categoriaId) && !Clio.demo) {
+      Clio.comparar.abrir(categoriaId);
+      return;
+    }
     const cat = Clio.categoria(categoriaId);
     const itens = Clio.itens.filter((i) => i.categoria === categoriaId);
     if (!itens.length) return;

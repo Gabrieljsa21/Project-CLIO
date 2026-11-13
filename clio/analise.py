@@ -4,8 +4,10 @@ Fases: ler a pasta > analisar arquivos novos ou alterados (hash, metadados,
 miniatura, nitidez, CLIP) > aplicar as regras e gravar a categoria final.
 """
 
+import json
 import logging
 import os
+from collections import defaultdict
 import threading
 import time
 import zipfile
@@ -14,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from clio import classificacao, preferencias, takeout as takeout_zip
+from clio import biblioteca as estrutura, classificacao, preferencias, takeout as takeout_zip
 from clio.banco import Banco
 from clio.config import (
     ARQUIVOS_SISTEMA,
@@ -29,6 +31,7 @@ from clio.midia import analisar_foto, analisar_video, chave_takeout, ler_json_ta
 log = logging.getLogger("clio.analise")
 
 LOTE = 32
+COPIA_ALBUM = "copia_album"   # categoria oculta: cópia que o Takeout põe na pasta do álbum
 
 
 def caminho_miniatura(sha: str) -> Path:
@@ -105,6 +108,7 @@ class Analise:
         self.iniciada_em = time.time()
         try:
             importados = self._importar_takeout(raiz)
+            self._arrumar_especiais(raiz)
             self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
             arquivos, takeout = varrer(raiz)
             self._esquecer_removidos(raiz, arquivos)
@@ -130,6 +134,15 @@ class Analise:
         except Exception as erro:
             log.exception("Falha na análise")
             self.fase, self.detalhe = "erro", str(erro)[:300]
+
+    def _arrumar_especiais(self, raiz: Path) -> None:
+        """Lixeira e Pasta trancada já extraídas saem de `Google Fotos/`
+        (só na biblioteca)."""
+        prefs = preferencias.carregar()
+        if prefs["biblioteca"] and Path(prefs["biblioteca"]).resolve() == raiz.resolve():
+            movidos = estrutura.arrumar_pastas_especiais(raiz, self.banco)
+            if any(movidos.values()):
+                log.info("Pastas especiais: %s", movidos)
 
     def _importar_takeout(self, raiz: Path) -> int:
         """ZIPs novos do Takeout na pasta de downloads vão para a biblioteca
@@ -223,6 +236,40 @@ class Analise:
             log.exception("Falha no CLIP; lote segue sem IA")
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def resolver_copias(linhas: list[dict], raiz: Path, decisoes: dict) -> tuple[set, set, list]:
+        """Arquivos idênticos (mesmo SHA-256): um fica como "oficial" e os
+        outros são cópia de álbum (oculta, vira etiqueta) ou duplicata.
+
+        Oficial: o que o usuário manteve na revisão; senão o da pasta "Fotos de
+        AAAA", depois álbum, outra pasta e por último o do celular (o do Google
+        traz o .json com data, GPS e pessoas). Devolve (duplicatas,
+        cópias de álbum, [(id oficial, nome do álbum)])."""
+        prioridade = {"ano": 0, "album": 1, "outro": 2, "celular": 3}
+        por_sha: dict[str, list[dict]] = defaultdict(list)
+        for linha in linhas:
+            if linha["sha256"] and not linha["erro"]:
+                por_sha[linha["sha256"]].append(linha)
+        duplicatas: set[int] = set()
+        copias_album: set[int] = set()
+        albuns: list[tuple[int, str]] = []
+        for sha, grupo in por_sha.items():
+            origens = {l["id"]: estrutura.origem(Path(l["caminho"]), raiz) for l in grupo}
+            mantidos = decisoes.get(("duplicatas", sha), set()) & set(origens)
+            candidatos = [l for l in grupo if l["id"] in mantidos] or grupo
+            oficial = min(candidatos, key=lambda l: (prioridade[origens[l["id"]][0]], l["caminho"]))
+            for linha in grupo:
+                tipo, album = origens[linha["id"]]
+                if album:
+                    albuns.append((oficial["id"], album))
+                if linha["id"] == oficial["id"] or linha["id"] in mantidos:
+                    continue
+                if tipo == "album":
+                    copias_album.add(linha["id"])
+                else:
+                    duplicatas.add(linha["id"])
+        return duplicatas, copias_album, albuns
+
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
         Também roda depois de uma correção manual."""
@@ -232,27 +279,41 @@ class Analise:
             if linha["embedding"] is not None:
                 linha["embedding"] = np.frombuffer(linha["embedding"], dtype=np.float32)
 
-        vistos: set[str] = set()
-        duplicatas: set[int] = set()
-        for linha in linhas:
-            if linha["sha256"] and not linha["erro"]:
-                if linha["sha256"] in vistos:
-                    duplicatas.add(linha["id"])
-                vistos.add(linha["sha256"])
+        decisoes = {
+            (r["tipo"], r["chave"]): set(json.loads(r["manter"]))
+            for r in self.banco.consultar("SELECT tipo, chave, manter FROM revisoes WHERE aplicada = 0")
+        }
+        duplicatas, copias_album, albuns = self.resolver_copias(linhas, raiz, decisoes)
 
-        fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"] and l["id"] not in duplicatas]
+        fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
+                 and l["id"] not in duplicatas and l["id"] not in copias_album]
         grupos = classificacao.agrupar_rajadas(fotos)
         melhores = classificacao.melhores_das_rajadas(fotos, grupos)
+        # Rajada já revisada: valem as fotos que o usuário escolheu manter.
+        for grupo in set(grupos.values()):
+            mantidas = decisoes.get(("quase_iguais", str(grupo)))
+            if mantidas:
+                membros = {i for i, g in grupos.items() if g == grupo}
+                melhores = (melhores - membros) | (mantidas & membros)
         casa = classificacao.calcular_casa([(l["lat"], l["lng"]) for l in fotos if l["lat"] is not None])
 
         with self.banco.lock:
+            ids_raiz = [l["id"] for l in linhas]
+            for inicio in range(0, len(ids_raiz), 500):
+                parte = ids_raiz[inicio:inicio + 500]
+                self.banco.conexao.execute(
+                    f"DELETE FROM albuns WHERE arquivo_id IN ({','.join('?' * len(parte))})", parte)
+            self.banco.conexao.executemany("INSERT OR IGNORE INTO albuns (arquivo_id, nome) VALUES (?, ?)", albuns)
             for linha in linhas:
-                categoria = classificacao.categoria_final(
-                    linha,
-                    duplicata=linha["id"] in duplicatas,
-                    rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
-                    casa=casa,
-                )
+                if linha["id"] in copias_album:
+                    categoria = COPIA_ALBUM
+                else:
+                    categoria = classificacao.categoria_final(
+                        linha,
+                        duplicata=linha["id"] in duplicatas,
+                        rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
+                        casa=casa,
+                    )
                 self.banco.conexao.execute(
                     "UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?",
                     (categoria, grupos.get(linha["id"]), linha["id"]))

@@ -10,7 +10,10 @@ Clio.app = {
     Clio.$('bt-organizar').addEventListener('click', () => this.organizar());
     Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
     Clio.$('bt-takeout').addEventListener('click', () => Clio.api('/api/abrir-takeout', { method: 'POST' }));
-    Clio.$('modal-fundo').addEventListener('click', (e) => { if (e.target.id === 'modal-fundo') Clio.modal.fechar(); });
+    Clio.$('modal-fundo').addEventListener('click', (e) => {
+      if (e.target.id !== 'modal-fundo') return;
+      if (Clio.comparar.ativo) Clio.comparar.fechar(); else Clio.modal.fechar();
+    });
     document.addEventListener('keydown', (e) => this.teclado(e));
 
     // Retoma a última análise (servidor já aberto ou pasta lembrada).
@@ -52,7 +55,11 @@ Clio.app = {
   nomeDaPasta: (caminho) => caminho.split(/[\\/]/).filter(Boolean).pop() || caminho,
 
   teclado(e) {
-    if (e.key === 'Escape' && Clio.modal.aberto()) { Clio.modal.fechar(); return; }
+    if (Clio.comparar.teclado(e)) return;
+    if (e.key === 'Escape' && Clio.modal.aberto()) {
+      if (Clio.comparar.ativo) Clio.comparar.fechar(); else Clio.modal.fechar();
+      return;
+    }
     if (Clio.modal.aberto() || e.target.tagName === 'SELECT') return;
     if (e.code === 'Space' && !Clio.$('bt-separar').disabled) { e.preventDefault(); this.separar(); }
     if (e.key.toLowerCase() === 'r' && !Clio.$('bt-replay').disabled) this.replay();
@@ -225,6 +232,15 @@ Clio.app = {
     if (Clio.pilha.separando) return;
     this.prepararPilha();
     setTimeout(() => this.separar(), 900);
+  },
+
+  /* Recarrega os itens sem animação (depois da revisão ou de uma correção). */
+  async recarregarItens() {
+    if (Clio.demo) return;
+    Clio.itens = (await Clio.api('/api/resultado')).itens;
+    this.numeros();
+    if (Clio.separado) Clio.cards.preencher(Clio.itens);
+    else Clio.pilha.montar(Clio.itens);
   },
 
   async corrigirCategoria(ids, categoria) {

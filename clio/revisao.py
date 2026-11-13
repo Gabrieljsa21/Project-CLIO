@@ -1,0 +1,148 @@
+"""Revisão de duplicatas e quase iguais: um grupo por vez, ficar com o melhor.
+
+- Duplicatas: arquivos idênticos (mesmo SHA-256). A sugestão é a cópia
+  "oficial" (`Analise.resolver_copias`); as cópias que o Takeout põe nos
+  álbuns nem aparecem aqui (viram etiqueta).
+- Quase iguais: rajadas e fotos parecidas (`grupo_rajada`). A sugestão é a
+  mais nítida.
+
+Cada decisão fica em `revisoes` (manter / descartar) e vale na hora para a
+classificação. "Aplicar" move as descartadas para `Clio/Descartadas`, num lote
+que o Desfazer volta; nada é apagado.
+"""
+
+import json
+from collections import defaultdict
+from pathlib import Path
+
+from clio import biblioteca as estrutura
+from clio.analise import caminho_miniatura
+from clio.banco import Banco
+
+TIPOS = ("duplicatas", "quase_iguais")
+_CAMPOS = ("id, nome, caminho, tipo, tamanho, largura, altura, data_foto, nitidez, duracao, "
+           "categoria, sha256, grupo_rajada")
+
+
+def _rotulo_origem(caminho: str, raiz: Path) -> str:
+    tipo, album = estrutura.origem(Path(caminho), raiz)
+    if tipo == "album":
+        return f"Álbum {album}"
+    if tipo == "ano":
+        return "Google Fotos"
+    if tipo == "celular":
+        return "Celular"
+    try:
+        return str(Path(caminho).parent.relative_to(raiz)) or "Biblioteca"
+    except ValueError:
+        return str(Path(caminho).parent)
+
+
+def _item(linha, raiz: Path) -> dict:
+    item = {k: linha[k] for k in ("id", "nome", "tipo", "tamanho", "largura", "altura", "data_foto", "nitidez", "duracao")}
+    item["origem"] = _rotulo_origem(linha["caminho"], raiz)
+    item["miniatura"] = bool(linha["sha256"]) and caminho_miniatura(linha["sha256"]).exists()
+    return item
+
+
+def grupos(banco: Banco, raiz: Path, tipo: str) -> list[dict]:
+    """Grupos a revisar, em ordem de data, com a sugestão e a decisão salva."""
+    if tipo == "duplicatas":
+        linhas = banco.consultar(
+            f"SELECT {_CAMPOS} FROM arquivos WHERE raiz = ? AND categoria != 'copia_album' AND sha256 IN "
+            "(SELECT sha256 FROM arquivos WHERE raiz = ? AND categoria = 'duplicatas')", (str(raiz), str(raiz)))
+        chave_de = lambda l: l["sha256"]  # noqa: E731
+        sugerida = lambda l: l["categoria"] != "duplicatas"  # noqa: E731
+    elif tipo == "quase_iguais":
+        linhas = banco.consultar(
+            f"SELECT {_CAMPOS} FROM arquivos WHERE raiz = ? AND grupo_rajada IN "
+            "(SELECT grupo_rajada FROM arquivos WHERE raiz = ? AND categoria = 'quase_iguais')", (str(raiz), str(raiz)))
+        chave_de = lambda l: str(l["grupo_rajada"])  # noqa: E731
+        sugerida = lambda l: l["categoria"] != "quase_iguais"  # noqa: E731
+    else:
+        raise ValueError("tipo inválido")
+    decisoes = {r["chave"]: json.loads(r["manter"]) for r in banco.consultar(
+        "SELECT chave, manter FROM revisoes WHERE tipo = ? AND aplicada = 0", (tipo,))}
+    por_chave: dict[str, list] = defaultdict(list)
+    for linha in linhas:
+        por_chave[chave_de(linha)].append(linha)
+    resultado = []
+    for chave, membros in por_chave.items():
+        if len(membros) < 2:
+            continue
+        membros.sort(key=lambda l: (l["data_foto"] or 0, l["nome"]))
+        sugeridas = [l["id"] for l in membros if sugerida(l)] or [max(membros, key=lambda l: l["nitidez"] or 0)["id"]]
+        resultado.append({
+            "chave": chave,
+            "itens": [_item(l, raiz) for l in membros],
+            "sugeridas": sugeridas,
+            "manter": decisoes.get(chave),
+        })
+    resultado.sort(key=lambda g: g["itens"][0]["data_foto"] or 0)
+    return resultado
+
+
+def _ids_do_grupo(banco: Banco, raiz: Path, tipo: str, chave: str) -> list[int]:
+    """Membros de um grupo só (consulta direta: decidir precisa ser instantâneo)."""
+    if tipo == "duplicatas":
+        sql = "SELECT id FROM arquivos WHERE raiz = ? AND sha256 = ? AND categoria != 'copia_album'"
+    elif tipo == "quase_iguais":
+        sql = "SELECT id FROM arquivos WHERE raiz = ? AND grupo_rajada = ?"
+        chave = int(chave) if str(chave).isdigit() else -1
+    else:
+        raise ValueError("tipo inválido")
+    return [l["id"] for l in banco.consultar(sql, (str(raiz), chave))]
+
+
+def decidir(banco: Banco, raiz: Path, tipo: str, chave: str, manter: list[int]) -> None:
+    ids = _ids_do_grupo(banco, raiz, tipo, chave)
+    if len(ids) < 2:
+        raise ValueError("Grupo não encontrado")
+    manter_set = set(manter) & set(ids)
+    if not manter_set:
+        raise ValueError("Mantenha ao menos uma")
+    banco.executar(_SQL_DECISAO, _linha_decisao(tipo, chave, ids, manter_set))
+
+
+_SQL_DECISAO = (
+    "INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES (?, ?, ?, ?, 0) "
+    "ON CONFLICT(tipo, chave) DO UPDATE SET manter = excluded.manter, descartar = excluded.descartar, "
+    "aplicada = 0, atualizado_em = datetime('now', 'localtime')")
+
+
+def _linha_decisao(tipo: str, chave: str, ids: list[int], manter: set[int]) -> tuple:
+    return (tipo, chave, json.dumps(sorted(manter)), json.dumps([i for i in ids if i not in manter]))
+
+
+def aceitar_sugestoes(banco: Banco, raiz: Path, tipo: str) -> int:
+    """Decide todos os grupos ainda sem decisão pela sugestão, numa transação
+    só (uma gravação por grupo levava mais de 10 s com ~200 grupos)."""
+    pendentes = [g for g in grupos(banco, raiz, tipo) if g["manter"] is None]
+    linhas = [_linha_decisao(tipo, g["chave"], [i["id"] for i in g["itens"]], set(g["sugeridas"])) for g in pendentes]
+    with banco.lock:
+        banco.conexao.executemany(_SQL_DECISAO, linhas)
+        banco.conexao.commit()
+    return len(pendentes)
+
+
+def ids_para_descartar(banco: Banco) -> list[int]:
+    ids: set[int] = set()
+    for linha in banco.consultar("SELECT descartar FROM revisoes WHERE aplicada = 0"):
+        ids.update(json.loads(linha["descartar"]))
+    return sorted(ids)
+
+
+def resumo(banco: Banco, raiz: Path) -> dict:
+    """Andamento da revisão e o que "Aplicar" vai mover."""
+    descartar = ids_para_descartar(banco)
+    tamanho = 0
+    for inicio in range(0, len(descartar), 500):
+        parte = descartar[inicio:inicio + 500]
+        tamanho += banco.consultar(
+            f"SELECT COALESCE(SUM(tamanho), 0) AS t FROM arquivos WHERE id IN ({','.join('?' * len(parte))})",
+            parte)[0]["t"]
+    por_tipo = {}
+    for tipo in TIPOS:
+        lista = grupos(banco, raiz, tipo)
+        por_tipo[tipo] = {"grupos": len(lista), "decididos": sum(1 for g in lista if g["manter"] is not None)}
+    return {"descartar": len(descartar), "bytes": tamanho, **por_tipo}

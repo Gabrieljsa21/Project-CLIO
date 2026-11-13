@@ -93,19 +93,47 @@ class Organizador:
         self._rodar(self._organizar, "organizando", raiz, modo)
 
     def _organizar(self, raiz: Path, modo: str) -> None:
-        linhas = self.banco.consultar("SELECT id, caminho, categoria FROM arquivos WHERE raiz = ? AND categoria IS NOT NULL",
-                                      (str(raiz),))
-        anterior = self.banco.consultar("SELECT COALESCE(MAX(lote), 0) AS lote FROM operacoes")[0]["lote"]
-        lote = anterior + 1
-        self.fase, self.feito, self.total, self.detalhe = "organizando", 0, len(linhas), ""
-        falhas = 0
+        # Cópias de álbum do Takeout ficam onde estão: viraram etiqueta.
+        linhas = self.banco.consultar(
+            "SELECT id, caminho, categoria FROM arquivos WHERE raiz = ? AND categoria IS NOT NULL "
+            "AND categoria != 'copia_album'", (str(raiz),))
         saida = raiz / NOME_PASTA_SAIDA
-        for linha in linhas:
-            origem = Path(linha["caminho"])
+        self._transferir_lote([(l["id"], Path(l["caminho"]), saida / pasta_destino(l["categoria"])) for l in linhas],
+                              modo)
+
+    # ------------------------------------------------------------------
+    def descartar(self, raiz: Path, ids: list[int], ao_terminar=None) -> None:
+        """Move os arquivos escolhidos na revisão para `Clio/Descartadas`,
+        mantendo as subpastas de origem (o Desfazer volta)."""
+        self._rodar(self._descartar, "organizando", raiz, ids, ao_terminar)
+
+    def _descartar(self, raiz: Path, ids: list[int], ao_terminar) -> None:
+        destino_base = raiz / NOME_PASTA_SAIDA / "Descartadas"
+        itens = []
+        for inicio in range(0, len(ids), 500):
+            parte = ids[inicio:inicio + 500]
+            for linha in self.banco.consultar(
+                    f"SELECT id, caminho FROM arquivos WHERE id IN ({','.join('?' * len(parte))})", parte):
+                origem = Path(linha["caminho"])
+                try:
+                    relativo = origem.parent.relative_to(raiz)
+                except ValueError:
+                    relativo = Path()
+                itens.append((linha["id"], origem, destino_base / relativo))
+        self._transferir_lote(itens, "mover")
+        if ao_terminar:
+            ao_terminar()
+
+    def _transferir_lote(self, itens: list[tuple[int, Path, Path]], modo: str) -> None:
+        """(id, arquivo, pasta de destino) num lote só de operações."""
+        lote = self.banco.consultar("SELECT COALESCE(MAX(lote), 0) AS lote FROM operacoes")[0]["lote"] + 1
+        self.fase, self.feito, self.total, self.detalhe = "organizando", 0, len(itens), ""
+        falhas = 0
+        for arquivo_id, origem, pasta in itens:
             try:
                 if not origem.exists():
                     raise FileNotFoundError(origem.name)
-                pares = [(origem, nome_livre(saida / pasta_destino(linha["categoria"]) / origem.name))]
+                pares = [(origem, nome_livre(pasta / origem.name))]
                 for extra in jsons_do_takeout(origem):
                     pares.append((extra, nome_livre(pares[0][1].parent / extra.name)))
                 for de, para in pares:
@@ -113,10 +141,10 @@ class Organizador:
                     self.banco.executar("INSERT INTO operacoes (lote, modo, origem, destino) VALUES (?, ?, ?, ?)",
                                         (lote, modo, str(de), str(para)))
                 if modo == "mover":
-                    self.banco.executar("DELETE FROM arquivos WHERE id = ?", (linha["id"],))
+                    self.banco.executar("DELETE FROM arquivos WHERE id = ?", (arquivo_id,))
             except Exception as erro:
                 falhas += 1
-                log.warning("Não organizou %s: %s", origem, erro)
+                log.warning("Não transferiu %s: %s", origem, erro)
             self.feito += 1
         self.ultimo_lote = lote
         self.detalhe = f"{falhas} falharam" if falhas else ""

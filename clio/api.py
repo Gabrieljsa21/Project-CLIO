@@ -8,11 +8,11 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, preferencias
+from clio import __version__, preferencias, revisao
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
-from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_WEB
+from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_DADOS, PASTA_WEB
 from clio.ia import Clip
 from clio.organizar import Organizador
 from clio.seletor import escolher_pasta
@@ -24,6 +24,11 @@ class PedidoPasta(BaseModel):
 
 class PedidoOrganizar(BaseModel):
     modo: str
+
+
+class PedidoDecisao(BaseModel):
+    chave: str
+    manter: list[int]
 
 
 class PedidoCategoria(BaseModel):
@@ -101,7 +106,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         linhas = banco.consultar(
             "SELECT id, nome, caminho, tipo, tamanho, categoria, categoria_ia, confianca, categoria_manual, "
             "grupo_rajada, nitidez, duracao, data_foto, sha256, erro FROM arquivos WHERE raiz = ? "
-            "ORDER BY data_foto, caminho", (str(analise.raiz),))
+            "AND categoria != 'copia_album' ORDER BY data_foto, caminho", (str(analise.raiz),))
         itens = []
         for l in linhas:
             item = dict(l)
@@ -119,6 +124,76 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         if not caminho.exists():
             raise HTTPException(404)
         return FileResponse(caminho, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @app.get("/api/previa/{arquivo_id}")
+    def previa(arquivo_id: int):
+        """Foto em até 1600 px para comparar na revisão (cache em data/previas)."""
+        linha = banco.consultar("SELECT caminho, sha256, tipo FROM arquivos WHERE id = ?", (arquivo_id,))
+        if not linha or not linha[0]["sha256"]:
+            raise HTTPException(404)
+        destino = PASTA_DADOS / "previas" / f"{linha[0]['sha256']}.jpg"
+        if not destino.exists():
+            if linha[0]["tipo"] != "foto":
+                return miniatura(arquivo_id)
+            from PIL import Image, ImageOps
+
+            try:
+                with Image.open(linha[0]["caminho"]) as bruta:
+                    imagem = ImageOps.exif_transpose(bruta).convert("RGB")
+            except Exception as erro:
+                raise HTTPException(404, f"Não abriu: {erro}") from erro
+            imagem.thumbnail((1600, 1600))
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            imagem.save(destino, "JPEG", quality=88)
+        return FileResponse(destino, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    def _raiz_pronta() -> Path:
+        if analise.raiz is None or analise.rodando:
+            raise HTTPException(409, "Aguarde a análise terminar")
+        return analise.raiz
+
+    @app.get("/api/revisao/{tipo}")
+    def revisao_grupos(tipo: str):
+        if tipo not in revisao.TIPOS:
+            raise HTTPException(404)
+        return {"grupos": revisao.grupos(banco, _raiz_pronta(), tipo)}
+
+    @app.post("/api/revisao/{tipo}/decidir")
+    def revisao_decidir(tipo: str, pedido: PedidoDecisao):
+        try:
+            revisao.decidir(banco, _raiz_pronta(), tipo, pedido.chave, pedido.manter)
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return {"ok": True}
+
+    @app.post("/api/revisao/{tipo}/aceitar-sugestoes")
+    def revisao_aceitar(tipo: str):
+        return {"decididos": revisao.aceitar_sugestoes(banco, _raiz_pronta(), tipo)}
+
+    @app.get("/api/revisao-resumo")
+    def revisao_resumo():
+        return revisao.resumo(banco, _raiz_pronta())
+
+    @app.post("/api/revisao-concluir")
+    def revisao_concluir():
+        """Reclassifica com as decisões (os cards passam a refletir a revisão)."""
+        analise.reclassificar(_raiz_pronta())
+        return {"ok": True}
+
+    @app.post("/api/revisao-aplicar")
+    def revisao_aplicar():
+        raiz = _raiz_pronta()
+        if organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        ids = revisao.ids_para_descartar(banco)
+        if not ids:
+            raise HTTPException(409, "Nada para descartar")
+
+        def _marcar_aplicadas():
+            banco.executar("UPDATE revisoes SET aplicada = 1 WHERE aplicada = 0")
+
+        organizador.descartar(raiz, ids, ao_terminar=_marcar_aplicadas)
+        return {"descartar": len(ids)}
 
     @app.post("/api/categoria")
     def corrigir(pedido: PedidoCategoria):

@@ -55,6 +55,22 @@ CREATE TABLE IF NOT EXISTS importacoes (   -- ZIPs do Google Takeout já extraí
     criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     UNIQUE (nome, tamanho)
 );
+
+CREATE TABLE IF NOT EXISTS albuns (        -- álbuns do Google Fotos (a cópia do álbum vira etiqueta)
+    arquivo_id INTEGER NOT NULL,
+    nome TEXT NOT NULL,
+    PRIMARY KEY (arquivo_id, nome)
+);
+
+CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
+    tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
+    chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada
+    manter TEXT NOT NULL,                  -- JSON: ids mantidos
+    descartar TEXT NOT NULL,               -- JSON: ids descartados
+    aplicada INTEGER NOT NULL DEFAULT 0,
+    atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    PRIMARY KEY (tipo, chave)
+);
 """
 
 

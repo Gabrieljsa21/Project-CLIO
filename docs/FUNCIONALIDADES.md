@@ -1,6 +1,6 @@
 # Funcionalidades do CLIO
 
-Estado atual do app (0.3.0).
+Estado atual do app (0.4.0).
 
 O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -32,8 +32,17 @@ correção fica no banco e vale nas próximas análises.
 - **Vídeos:** Curtos (até 10 s), Médios (10 a 60 s), Longos (mais de 60 s).
 - **Limpeza:** Duplicatas (SHA-256), Quase iguais (rajadas), Borradas (nitidez), Outros arquivos.
 
+## Revisão de duplicatas e quase iguais
+
+- Clicar no card **Duplicatas** abre a lista de grupos de arquivos idênticos, cada um com a sugestão (a cópia do Google Fotos). "Aceitar sugestões" decide todos; "Um a um" ou clicar numa linha abre a comparação.
+- Clicar no card **Quase iguais** abre a comparação: um grupo por vez, fotos grandes lado a lado, ★ na sugerida (a mais nítida), selo "Manter"/"Descartar" em cada uma.
+- Teclado: 1 a 9 marca ou desmarca, Enter confirma, ← volta, → pula, Esc sai e guarda. Mais de uma pode ficar.
+- Ao fim (ou "Depois"), a tela mostra quantas serão descartadas e o espaço liberado; "Mover descartadas" leva para `Clio/Descartadas` (com Desfazer). Nada é apagado.
+
 ## Google Takeout
 
+- As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.
+- A **Lixeira** do Google não é importada; a **Pasta trancada** vai para `Biblioteca\.privado`, oculta e ignorada pelo CLIO.
 - A pasta escolhida vira a **biblioteca** e fica salva; ao abrir, o CLIO importa ZIPs novos e analisa só o que mudou.
 - ZIPs `takeout-*.zip` na pasta de downloads são extraídos sozinhos para `Biblioteca\Google Fotos` (sem sobrescrever nem apagar o ZIP).
 - Sem biblioteca, a tela mostra os 3 passos do Takeout e o botão "Abrir Takeout".

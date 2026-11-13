@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-13
+
+### Adicionado
+- **Revisão de duplicatas e quase iguais** (pedido do usuário: "validar caso a caso [...] p ficar so com 1 no final"). Clicar no card abre a revisão:
+  - **Duplicatas** numa lista com a sugestão (manter a cópia do Google Fotos, que traz o .json); "Aceitar sugestões" decide todas de uma vez, e clicar numa linha abre o grupo.
+  - **Quase iguais** um grupo por vez, lado a lado em até 1600 px, com a mais nítida sugerida (★). Clique ou teclas 1 a 9 marcam ou desmarcam (pode manter mais de uma), Enter confirma, ← volta, → pula, Esc sai guardando o que já decidiu; ao reabrir, continua do primeiro grupo pendente.
+  - Tela final com quantas vão ser descartadas e o espaço liberado; "Mover descartadas" leva tudo para `Clio/Descartadas` com as subpastas de origem, num lote que o Desfazer volta.
+- **Álbuns do Google como etiqueta**: a cópia que o Takeout grava na pasta de cada álbum deixa de ser duplicata (fica oculta, no lugar) e o álbum vira etiqueta da foto oficial (tabela `albuns`, base das coleções da 0.5.0). Na biblioteca do usuário: de 2.818 "duplicatas", 2.629 eram cópias de álbum.
+- **Lixeira e Pasta trancada do Google**: a Lixeira não é mais importada (a já extraída vai para `Clio/Descartadas/Lixeira do Google`) e a Pasta trancada vai para a pasta oculta `<biblioteca>/.privado`, que o CLIO nunca lê nem mostra. As duas mudanças podem ser desfeitas.
+
 ## [0.3.1] - 2026-11-13
 
 ### Alterado
