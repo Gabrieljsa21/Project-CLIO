@@ -1,6 +1,8 @@
 # Funcionalidades do CLIO
 
-Estado atual do app (0.1.0).
+Estado atual do app (0.2.0).
+
+O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
 ## Tela principal
 

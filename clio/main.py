@@ -1,14 +1,30 @@
-"""Ponto de entrada: `uv run clio` (abre o navegador) ou `pythonw -m clio.main --sem-navegador`."""
+"""Ponto de entrada.
 
+- `uv run clio` / `pythonw -m clio.main`: janela própria do Windows (WebView2,
+  o motor do Edge, via pywebview). Fechar a janela encerra o CLIO.
+- `--navegador`: só o servidor, com a página aberta no navegador padrão.
+- `--sem-janela`: só o servidor (testes, integração).
+"""
+
+import ctypes
 import logging
 import sys
 import threading
+import time
 import webbrowser
 
+import httpx
 import uvicorn
 
 from clio.api import criar_app
-from clio.config import HOST, PORTA, RAIZ
+from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA, RAIZ
+
+URL = f"http://127.0.0.1:{PORTA}/app/"
+ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
+
+# Tela enquanto o servidor sobe (Doherty: a janela aparece na hora).
+_CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;
+justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo o Clio...</body></html>"""
 
 
 class _Duplicador:
@@ -47,12 +63,85 @@ def _garantir_saida() -> None:
                         stream=sys.stderr)
 
 
+def _ja_rodando() -> bool:
+    try:
+        return httpx.get(f"http://127.0.0.1:{PORTA}/api/saude", timeout=0.5).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def _servidor() -> uvicorn.Server:
+    servidor = uvicorn.Server(uvicorn.Config(criar_app(), host=HOST, port=PORTA, log_level="warning"))
+    threading.Thread(target=servidor.run, daemon=True, name="clio-servidor").start()
+    return servidor
+
+
+def _definir_icone(titulo: str) -> None:
+    """Ícone da janela e da barra de tarefas a partir de `clio/web/icone.ico`,
+    se existir (o emblema do CLIO ainda vai ser criado)."""
+    icone = PASTA_WEB / "icone.ico"
+    if not icone.exists():
+        return
+    user32 = ctypes.windll.user32
+    hwnd = user32.FindWindowW(None, titulo)
+    if not hwnd:
+        return
+    for tamanho, tipo in ((16, 0), (32, 1)):   # ICON_SMALL, ICON_BIG
+        handle = user32.LoadImageW(None, str(icone), 1, tamanho, tamanho, 0x10)   # IMAGE_ICON, LR_LOADFROMFILE
+        if handle:
+            user32.SendMessageW(hwnd, 0x80, tipo, handle)   # WM_SETICON
+
+
+def _focar_janela_existente() -> None:
+    user32 = ctypes.windll.user32
+    hwnd = user32.FindWindowW(None, "Clio")
+    if hwnd:
+        user32.ShowWindow(hwnd, 9)   # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+
+
+def _abrir_janela(servidor: uvicorn.Server) -> None:
+    import webview
+
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID_APP_WINDOWS)
+    except (AttributeError, OSError):
+        pass
+    titulo = "Clio"
+    janela = webview.create_window(titulo, html=_CARREGANDO, width=1440, height=900, min_size=(1000, 640),
+                                   background_color="#0d0d0f", text_select=True)
+
+    def _quando_abrir():
+        _definir_icone(titulo)
+        limite = time.time() + 60
+        while not servidor.started and time.time() < limite:
+            time.sleep(0.05)
+        janela.load_url(URL)
+
+    webview.start(_quando_abrir, gui="edgechromium", private_mode=False,
+                  storage_path=str(PASTA_DADOS / "janela"))
+
+
 def main() -> None:
     _garantir_saida()
-    app = criar_app()
-    if "--sem-navegador" not in sys.argv:
-        threading.Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{PORTA}/app/")).start()
-    uvicorn.run(app, host=HOST, port=PORTA, log_level="warning")
+    if _ja_rodando():
+        # Já aberto: não sobe um segundo servidor; traz a janela para a frente.
+        if "--navegador" in sys.argv:
+            webbrowser.open(URL)
+        else:
+            _focar_janela_existente()
+        return
+    servidor = _servidor()
+    if "--sem-janela" in sys.argv:
+        while True:
+            time.sleep(3600)
+    if "--navegador" in sys.argv:
+        threading.Timer(1.2, lambda: webbrowser.open(URL)).start()
+        while True:
+            time.sleep(3600)
+    _abrir_janela(servidor)
+    # Janela fechada: encerra o servidor junto.
+    servidor.should_exit = True
 
 
 if __name__ == "__main__":

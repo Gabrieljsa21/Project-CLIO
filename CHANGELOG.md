@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-13
+
+### Alterado
+- O CLIO abre numa janela própria do Windows (WebView2, o motor do Edge, via pywebview), não mais numa aba do navegador. A janela aparece na hora com "Abrindo o Clio..." e carrega quando o servidor fica pronto; fechar a janela encerra o CLIO. Abrir de novo com ele já aberto traz a janela para a frente.
+- "Escolher pasta" usa o diálogo da própria janela.
+- `--navegador` mantém o modo antigo (servidor + navegador padrão) e `--sem-janela` sobe só o servidor.
+
 ## [0.1.0] - 2026-11-13
 
 ### Adicionado (primeira versão)

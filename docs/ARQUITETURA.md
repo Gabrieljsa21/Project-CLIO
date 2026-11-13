@@ -56,6 +56,14 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
   ângulo de ouro, inclinada em 54°); os contadores sobem proporcionalmente até
   o total real. Só `transform` e `requestAnimationFrame`.
 
+## Janela própria (0.2.0, 2026-11-13)
+
+- **pywebview (WebView2) em vez de aba do navegador.** Pedido do usuário: "prefiro q seja uma janela". O servidor roda numa thread e a janela no processo principal; fechar a janela encerra o servidor. A janela abre na hora com uma tela de "Abrindo" e troca para a página quando o uvicorn fica pronto (Doherty). Dados da WebView (localStorage) em `data/janela/`.
+- **Instância única.** Se a porta 8795 já responde, o segundo início só traz a janela existente para a frente.
+- **Escolher pasta** usa `create_file_dialog` da janela; o tkinter em subprocesso fica só para `--navegador`.
+- **Ícone.** `clio/web/icone.ico`, se existir, vira o ícone da janela e da barra de tarefas (WM_SETICON); o processo tem AppUserModelID próprio para não agrupar com outros Python. O emblema do CLIO ainda vai ser criado.
+- **Sem console.** O `pythonw.exe` do venv do uv é um atalho que abre o `python.exe` base: quem inicia o CLIO deve usar CREATE_NO_WINDOW (console invisível herdado), nunca DETACHED_PROCESS, que fazia o filho abrir um terminal.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

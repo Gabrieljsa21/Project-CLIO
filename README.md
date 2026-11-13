@@ -9,7 +9,7 @@ O nome vem de Clio, a musa da história, filha de Mnemosyne (a memória).
 
 ## Como usar
 
-1. Dê dois cliques em `iniciar_clio.vbs`. O navegador abre em `http://127.0.0.1:8795`.
+1. Dê dois cliques em `iniciar_clio.vbs` (ou ligue pela bandeja da GAIA). O CLIO abre na janela dele; fechar a janela encerra o CLIO.
 2. **Escolher pasta**: a análise roda com barra de andamento. Na primeira vez a IA (~420 MB) é baixada.
 3. **Separar** (ou `Espaço`): as miniaturas voam da pilha para os cards. `R` repete.
 4. Clique num card para revisar e mover fotos que caíram no lugar errado.

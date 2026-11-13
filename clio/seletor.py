@@ -1,7 +1,8 @@
 """Janela nativa do Windows para escolher a pasta.
 
-Roda num processo separado: o tkinter precisa da thread principal, e o
-servidor ocupa a dele. Sem janela de console (CREATE_NO_WINDOW).
+Com a janela do CLIO aberta (pywebview), usa o diálogo dela, que fica preso
+à janela. Sem janela (`--navegador`), abre o do tkinter num processo
+separado: o tkinter precisa da thread principal, e o servidor ocupa a dele.
 """
 
 import subprocess
@@ -16,7 +17,22 @@ _SCRIPT = (
 )
 
 
+def _pela_janela() -> str | None | bool:
+    """Caminho escolhido, None se cancelou, ou False se não há janela."""
+    try:
+        import webview
+    except ImportError:
+        return False
+    if not webview.windows:
+        return False
+    resultado = webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
+    return resultado[0] if resultado else None
+
+
 def escolher_pasta() -> str | None:
+    caminho = _pela_janela()
+    if caminho is not False:
+        return caminho
     executavel = sys.executable
     if executavel.lower().endswith("python.exe"):
         executavel = executavel[:-10] + "pythonw.exe"
@@ -24,5 +40,4 @@ def escolher_pasta() -> str | None:
         [executavel, "-c", _SCRIPT], capture_output=True, text=True, encoding="utf-8",
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=600,
     )
-    caminho = resultado.stdout.strip()
-    return caminho or None
+    return resultado.stdout.strip() or None
