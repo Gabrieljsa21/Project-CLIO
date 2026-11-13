@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-13
+
+### Alterado
+- A caixa de andamento (importar, analisar, organizar, desfazer) mostra a porcentagem ao lado do título, em dourado (pedido do usuário: "podia mostrar %").
+
 ## [0.3.0] - 2026-11-13
 
 ### Adicionado

@@ -135,7 +135,9 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .inicio h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 6px; }
 .inicio ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--prata); font-size: 14px; }
 .inicio .bt { align-self: flex-start; }
+.andamento-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .andamento-texto { font-weight: 600; }
+.andamento-pct { color: var(--ouro); font-weight: 600; font-variant-numeric: tabular-nums; }
 .andamento-trilho { height: 6px; background: var(--destaque); border-radius: 3px; overflow: hidden; }
 .andamento-barra { height: 100%; width: 0; background: var(--ouro); transition: width .3s; }
 .andamento-barra.indeterminada { width: 35%; animation: vaivem 1.2s ease-in-out infinite alternate; }

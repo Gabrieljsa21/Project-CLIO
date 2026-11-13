@@ -137,7 +137,9 @@ Clio.app = {
     const caixa = Clio.$('andamento');
     if (texto === null) { caixa.hidden = true; return; }
     caixa.hidden = false;
+    // Porcentagem ao lado do título, para toda barra com total conhecido.
     Clio.$('andamento-texto').textContent = texto;
+    Clio.$('andamento-pct').textContent = fracao === null ? '' : `${Math.floor(fracao * 100)}%`;
     const barra = Clio.$('andamento-barra');
     barra.classList.toggle('indeterminada', fracao === null);
     barra.style.width = fracao === null ? '' : `${Math.round(fracao * 100)}%`;
