@@ -188,6 +188,19 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .col-texto small { color: var(--texto-fraco); font-size: 12px; }
 .col-vazio { color: var(--texto-fraco); }
 .col-sub { font-size: 14px; margin: 22px 0 10px; display: flex; align-items: center; gap: 6px; color: var(--prata); }
+.col-acoes { display: flex; gap: 6px; margin-left: auto; margin-right: 12px; }
+.bt.pequeno { font-size: 13px; padding: 4px 12px; }
+.col-nome {
+  font: inherit; font-size: 17px; font-weight: 600; color: var(--texto); background: var(--fundo);
+  border: 1px solid var(--ouro); border-radius: 6px; padding: 2px 8px; width: 280px;
+}
+.col-nome:focus { outline: none; }
+.col-ocultas { margin-top: 20px; color: var(--texto-fraco); }
+.col-ocultas summary { cursor: pointer; font-size: 13px; }
+.col-ocultas summary:hover { color: var(--texto); }
+.col-oculta { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.col-oculta span { color: var(--prata); }
+.col-oculta small { flex: 1; }
 .col-ladrilho.aniv { border-color: color-mix(in srgb, var(--ouro) 45%, var(--borda)); }
 .col-ladrilho.aniv.carregando { opacity: .6; cursor: default; }
 .aniv-nome {
@@ -300,6 +313,11 @@ select {
   box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
 }
 .aviso.erro { border-color: var(--perigo); color: var(--perigo); }
+.aviso-acao {
+  margin-left: 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ouro);
+  background: none; border: none; cursor: pointer; padding: 0;
+}
+.aviso-acao:hover { color: var(--ouro-hover); }
 .aviso.ok { border-color: var(--sucesso); }
 
 @media (max-width: 1100px) {

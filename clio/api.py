@@ -31,6 +31,12 @@ class PedidoDecisao(BaseModel):
     manter: list[int]
 
 
+class PedidoAjuste(BaseModel):
+    originais: list[str]
+    nome: str | None = None
+    oculta: bool | None = None
+
+
 class PedidoDias(BaseModel):
     dias: list[str]
     incluir: bool
@@ -142,8 +148,17 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             return {"colecoes": {}}
         _, info = colecoes.calcular(banco, str(analise.raiz))
         return {"colecoes": {nome: {"de_lugar": dados["lugar"] is not None, "pelo_lugar": dados["pelo_lugar"],
-                                    "recorrente": dados["recorrente"]}
-                             for nome, dados in info.items()}}
+                                    "recorrente": dados["recorrente"], "originais": dados["originais"]}
+                             for nome, dados in info.items()},
+                "ocultas": colecoes.ocultas(banco, str(analise.raiz))}
+
+    @app.post("/api/colecoes-ajustar")
+    def ajustar_colecoes(pedido: PedidoAjuste):
+        """Renomear (nome vazio volta ao original) e ocultar/mostrar."""
+        if not pedido.originais:
+            raise HTTPException(400, "Nenhuma coleção")
+        colecoes.ajustar(banco, pedido.originais, pedido.nome, pedido.oculta)
+        return {"ok": True}
 
     @app.get("/api/aniversarios")
     def lista_aniversarios():
@@ -167,7 +182,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
     @app.post("/api/colecoes/{nome}/dias")
     def dias_colecao(nome: str, pedido: PedidoDias):
-        colecoes.decidir_dias(banco, nome, pedido.dias, pedido.incluir)
+        colecoes.decidir_dias(banco, nome, pedido.dias, pedido.incluir, str(_raiz_pronta()))
         return {"ok": True}
 
     @app.get("/api/miniatura/{arquivo_id}")

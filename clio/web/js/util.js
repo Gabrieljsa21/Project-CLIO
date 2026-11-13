@@ -30,13 +30,20 @@ Clio.api = async function (caminho, opcoes = {}) {
   return dados;
 };
 
-Clio.aviso = function (texto, tipo = '') {
+Clio.aviso = function (texto, tipo = '', acao = null) {
   const el = Clio.$('aviso');
   el.textContent = texto;
   el.className = `aviso ${tipo}`;
+  if (acao) {
+    const botao = document.createElement('button');
+    botao.className = 'aviso-acao';
+    botao.textContent = acao.rotulo;
+    botao.addEventListener('click', () => { el.hidden = true; acao.executar(); });
+    el.appendChild(botao);
+  }
   el.hidden = false;
   clearTimeout(Clio._avisoTimer);
-  Clio._avisoTimer = setTimeout(() => { el.hidden = true; }, tipo === 'erro' ? 6000 : 3500);
+  Clio._avisoTimer = setTimeout(() => { el.hidden = true; }, tipo === 'erro' || acao ? 6000 : 3500);
 };
 
 Clio.formatarBytes = function (bytes) {

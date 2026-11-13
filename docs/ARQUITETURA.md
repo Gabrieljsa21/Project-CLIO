@@ -94,6 +94,11 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **Aprendizado**: dias de outros anos a ±10 dias de um aniversário confirmado, com a pessoa em 3+ fotos, viram eventos "data".
 - **Tabela `aniversarios`** (chave = primeiro dia, dias, pessoa, status). `/api/aniversarios` carrega a IA se preciso (primeira chamada ~8 s; a tela mostra "Procurando..." no ladrilho) e devolve também o dono.
 
+## Renomear e ocultar coleções (0.7.0, 2026-11-13)
+
+- **Tabela `colecao_ajustes`** (original, nome, oculta). `colecoes._calcular_original` faz todo o cálculo pelo nome original do álbum; `calcular` só aplica os ajustes na saída (troca o nome, tira as ocultas, junta nomes iguais e lista os `originais` de cada uma). `colecao_dias` continua no nome original, então renomear não perde as confirmações; `sugestoes` e `decidir_dias` recebem o nome mostrado e voltam para o original.
+- **Tela otimista**: `POST /api/colecoes-ajustar`, depois troca o nome nos itens já carregados e redesenha com `/api/colecoes` (~0,2 s); `/api/resultado` (~2 s) recarrega solto e confere.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

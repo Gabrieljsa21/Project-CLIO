@@ -20,9 +20,17 @@ Clio.colecoes = {
     return grupos;
   },
 
+  async carregarInfo() {
+    try {
+      const dados = await Clio.api('/api/colecoes');
+      this.info = dados.colecoes;
+      this.ocultas = dados.ocultas || [];
+    } catch { this.info = {}; this.ocultas = []; }
+  },
+
   async abrir() {
     if (Clio.demo || !Clio.itens.length) { Clio.aviso('Escolha a biblioteca primeiro'); return; }
-    try { this.info = (await Clio.api('/api/colecoes')).colecoes; } catch { this.info = {}; }
+    await this.carregarInfo();
     this.aniv = null;
     this.caminho = [];
     this.desenhar();
@@ -80,6 +88,11 @@ Clio.colecoes = {
       const nomes = Object.keys(grupos).sort((a, b) => grupos[b].length - grupos[a].length);
       corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${nomes.map((n) => this.ladrilho(n, grupos[n],
         `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
+      if ((this.ocultas || []).length) {
+        corpo += `<details class="col-ocultas"><summary>Ocultas (${this.ocultas.length})</summary>
+          ${this.ocultas.map((c, n) => `<div class="col-oculta"><span>${c.nome}</span><small>${Clio.formatarNumero(c.fotos)} fotos</small>
+            <button class="bt" data-mostrar="${n}">Mostrar</button></div>`).join('')}</details>`;
+      }
     } else if (!ano) {
       const itens = grupos[colecao] || [];
       const porAno = {};
@@ -96,9 +109,14 @@ Clio.colecoes = {
     }
     const lugar = colecao && (this.info[colecao] || {}).pelo_lugar
       ? `<span class="info" title="Esta coleção também reúne as fotos tiradas no mesmo lugar (${this.info[colecao].pelo_lugar} além do álbum).">ⓘ</span>` : '';
+    // Renomear e Ocultar só na página de uma coleção comum (Aniversários é fixa).
+    const ajustavel = colecao && !ano && colecao !== this.ANIV && this.info[colecao];
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2 class="col-migalhas">${this.migalhas()} ${lugar}</h2>
+        ${ajustavel ? `<div class="col-acoes">
+          <button class="bt pequeno" id="col-renomear">Renomear</button>
+          <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo">${corpo}</div>`, 'grande');
@@ -110,6 +128,78 @@ Clio.colecoes = {
       this.ampliar(this.listaAtual, Number(m.dataset.n))));
     if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
+    if (ajustavel) {
+      Clio.$('col-renomear').addEventListener('click', () => this.renomear(colecao));
+      Clio.$('col-ocultar').addEventListener('click', () => this.ocultar(colecao));
+    }
+    modal.querySelectorAll('[data-mostrar]').forEach((b) => b.addEventListener('click', () =>
+      this.ajustar([this.ocultas[Number(b.dataset.mostrar)].original], { oculta: false }, [])));
+  },
+
+  // --- renomear e ocultar -------------------------------------------------
+  /* Doherty: renomear e ocultar mudam a tela na hora (troca o nome nos itens
+     já carregados, `trocar`); a lista completa do servidor (~2 s) vem depois. */
+  async ajustar(originais, mudanca, irPara, trocar = null) {
+    try {
+      await Clio.api('/api/colecoes-ajustar', { method: 'POST', body: { originais, ...mudanca } });
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+      return false;
+    }
+    if (trocar) trocar();
+    await this.carregarInfo();   // rápida (~0,2 s): nomes e ocultas
+    if (Clio.modal.aberto()) this.ir(irPara);
+    Clio.app.recarregarItens().then(() => {
+      if (Clio.modal.aberto() && !this.ampliada) this.desenhar();   // confere com a lista completa
+    });
+    return true;
+  },
+
+  /* Troca (ou tira, com `novo` nulo) o nome de uma coleção nos itens carregados. */
+  trocarNome(ids, antigo, novo) {
+    for (const item of Clio.itens) {
+      if (!ids.has(item.id)) continue;
+      item.colecoes = (item.colecoes || []).filter((c) => c !== antigo);
+      if (novo && !item.colecoes.includes(novo)) item.colecoes.push(novo);
+    }
+  },
+
+  idsDa(colecao) {
+    return new Set(Clio.itens.filter((i) => (i.colecoes || []).includes(colecao)).map((i) => i.id));
+  },
+
+  renomear(colecao) {
+    const titulo = document.querySelector('.col-migalhas');
+    const originais = this.info[colecao].originais;
+    titulo.innerHTML = `<a data-nivel="0">Coleções</a><i>›</i>
+      <input class="col-nome" value="${colecao.replace(/"/g, '&quot;')}" title="Enter salva, Esc cancela; vazio volta ao nome do álbum">`;
+    titulo.querySelector('[data-nivel]').addEventListener('click', () => this.ir([]));
+    const campo = titulo.querySelector('.col-nome');
+    campo.focus();
+    campo.select();
+    campo.addEventListener('keydown', async (e) => {
+      e.stopPropagation();   // Esc aqui cancela a edição, não fecha o navegador
+      if (e.key === 'Escape') this.desenhar();
+      if (e.key !== 'Enter') return;
+      const novo = campo.value.trim();
+      const nomeFinal = novo || originais[0];
+      if (nomeFinal === colecao) { this.desenhar(); return; }
+      const ids = this.idsDa(colecao);
+      if (await this.ajustar(originais, { nome: novo }, [nomeFinal], () => this.trocarNome(ids, colecao, nomeFinal))) {
+        Clio.aviso('Coleção renomeada', 'ok');
+      }
+    });
+  },
+
+  async ocultar(colecao) {
+    const originais = this.info[colecao].originais;
+    const ids = this.idsDa(colecao);
+    if (await this.ajustar(originais, { oculta: true }, [], () => this.trocarNome(ids, colecao, null))) {
+      Clio.aviso(`"${colecao}" oculta`, 'ok', {
+        rotulo: 'Desfazer',
+        executar: () => this.ajustar(originais, { oculta: false }, [colecao], () => this.trocarNome(ids, null, colecao)),
+      });
+    }
   },
 
   // --- aniversários -------------------------------------------------------

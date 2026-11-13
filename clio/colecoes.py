@@ -12,6 +12,9 @@ com a galera, chama RDPA, no google fotos ate ja tinha umas coleções p cd ano"
   nome, como "RDPA 2025"), dias de outros anos com 3 ou mais pessoas da turma
   viram eventos sugeridos; o usuário confirma "É RDPA" ou "Não é" e os dias
   confirmados entram na coleção (tabela `colecao_dias`).
+- Ajustes do usuário (tabela `colecao_ajustes`): renomear e ocultar. Tudo é
+  calculado com o nome original e o ajuste só muda o que é mostrado; dois
+  álbuns renomeados para o mesmo nome viram uma coleção só.
 """
 
 import datetime
@@ -49,8 +52,66 @@ def _dia(data_foto: float) -> str:
     return datetime.date.fromtimestamp(data_foto).isoformat()
 
 
+def ajustes(banco: Banco) -> dict[str, dict]:
+    return {l["original"]: {"nome": l["nome"], "oculta": bool(l["oculta"])}
+            for l in banco.consultar("SELECT original, nome, oculta FROM colecao_ajustes")}
+
+
+def ajustar(banco: Banco, originais: list[str], nome: str | None = None, oculta: bool | None = None) -> None:
+    """Renomeia (nome vazio volta ao original) e/ou oculta as coleções."""
+    with banco.lock:
+        for original in originais:
+            banco.conexao.execute("INSERT OR IGNORE INTO colecao_ajustes (original) VALUES (?)", (original,))
+            if nome is not None:
+                novo = nome.strip()
+                banco.conexao.execute("UPDATE colecao_ajustes SET nome = ? WHERE original = ?",
+                                      (novo if novo and novo != original else None, original))
+            if oculta is not None:
+                banco.conexao.execute("UPDATE colecao_ajustes SET oculta = ? WHERE original = ?",
+                                      (1 if oculta else 0, original))
+        banco.conexao.commit()
+
+
 def calcular(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, dict]]:
-    """({arquivo_id: {coleções}}, {coleção: {"lugar", "pelo_lugar", "recorrente"}})."""
+    """Coleções como o usuário vê: com os nomes trocados e sem as ocultas.
+    ({arquivo_id: {coleções}}, {coleção: {"lugar", "pelo_lugar", "recorrente", "originais"}})."""
+    por_arquivo_original, info_original = _calcular_original(banco, raiz)
+    aj = ajustes(banco)
+    nome = {o: (aj.get(o, {}).get("nome") or o) for o in info_original}
+    ocultas = {o for o in info_original if aj.get(o, {}).get("oculta")}
+    por_arquivo: dict[int, set[str]] = defaultdict(set)
+    for arquivo_id, originais in por_arquivo_original.items():
+        visiveis = {nome[o] for o in originais if o not in ocultas}
+        if visiveis:
+            por_arquivo[arquivo_id] = visiveis
+    info: dict[str, dict] = {}
+    for original, dados in info_original.items():
+        if original in ocultas:
+            continue
+        atual = info.setdefault(nome[original], {"lugar": None, "pelo_lugar": 0, "recorrente": False, "originais": []})
+        atual["lugar"] = atual["lugar"] or dados["lugar"]
+        atual["pelo_lugar"] += dados["pelo_lugar"]
+        atual["recorrente"] = atual["recorrente"] or dados["recorrente"]
+        atual["originais"].append(original)
+    return por_arquivo, info
+
+
+def ocultas(banco: Banco, raiz: str) -> list[dict]:
+    """Coleções ocultas, para a lista de "mostrar de novo"."""
+    por_arquivo, info = _calcular_original(banco, raiz)
+    aj = ajustes(banco)
+    contagem = Counter(o for originais in por_arquivo.values() for o in originais)
+    return sorted(({"original": o, "nome": aj[o]["nome"] or o, "fotos": contagem[o]}
+                   for o in info if aj.get(o, {}).get("oculta")), key=lambda c: c["nome"].lower())
+
+
+def _originais(banco: Banco, raiz: str, exibida: str) -> list[str]:
+    _, info = calcular(banco, raiz)
+    return (info.get(exibida) or {}).get("originais") or [exibida]
+
+
+def _calcular_original(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, dict]]:
+    """({arquivo_id: {coleções}}, {coleção: {"lugar", "pelo_lugar", "recorrente"}}), pelos nomes originais."""
     membros: dict[str, set[int]] = defaultdict(set)
     recorrentes: set[str] = set()
     for linha in banco.consultar(
@@ -106,11 +167,13 @@ def calcular(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, di
 
 def sugestoes(banco: Banco, raiz: str, colecao: str) -> list[dict]:
     """Eventos (dias seguidos) de outros anos em que a turma da coleção aparece
-    junta. Só para coleção de evento que se repete; dias já decididos saem."""
-    por_arquivo, info = calcular(banco, raiz)
-    if not info.get(colecao, {}).get("recorrente"):
+    junta. Só para coleção de evento que se repete; dias já decididos saem.
+    `colecao` é o nome mostrado (pode ser renomeado ou juntar vários álbuns)."""
+    originais = _originais(banco, raiz, colecao)
+    por_arquivo, info = _calcular_original(banco, raiz)
+    if not any(info.get(o, {}).get("recorrente") for o in originais):
         return []
-    membros = {i for i, cols in por_arquivo.items() if colecao in cols}
+    membros = {i for i, cols in por_arquivo.items() if cols & set(originais)}
     pessoas: dict[int, set[str]] = defaultdict(set)
     for linha in banco.consultar(
             "SELECT p.arquivo_id, p.nome FROM pessoas p JOIN arquivos f ON f.id = p.arquivo_id WHERE f.raiz = ?",
@@ -125,7 +188,8 @@ def sugestoes(banco: Banco, raiz: str, colecao: str) -> list[dict]:
         "SELECT id, data_foto FROM arquivos WHERE raiz = ? AND data_foto IS NOT NULL AND categoria != 'copia_album'",
         (raiz,))}
     dias_da_colecao = {_dia(datas[i]) for i in membros if i in datas}
-    decididos = {l["dia"] for l in banco.consultar("SELECT dia FROM colecao_dias WHERE colecao = ?", (colecao,))}
+    decididos = {l["dia"] for l in banco.consultar(
+        f"SELECT dia FROM colecao_dias WHERE colecao IN ({','.join('?' * len(originais))})", originais)}
     por_dia: dict[str, dict] = defaultdict(lambda: {"ids": [], "turma": set()})
     for arquivo_id, data in datas.items():
         dia = _dia(data)
@@ -150,7 +214,13 @@ def sugestoes(banco: Banco, raiz: str, colecao: str) -> list[dict]:
     return sorted(resultado, key=lambda e: e["dias"][0], reverse=True)
 
 
-def decidir_dias(banco: Banco, colecao: str, dias: list[str], incluir: bool) -> None:
+def decidir_dias(banco: Banco, colecao: str, dias: list[str], incluir: bool, raiz: str | None = None) -> None:
+    """`colecao` é o nome mostrado; os dias ficam no nome original (o do álbum
+    que se repete), então renomear depois não perde as confirmações."""
+    if raiz is not None:
+        _, info = _calcular_original(banco, raiz)
+        originais = _originais(banco, raiz, colecao)
+        colecao = next((o for o in originais if info.get(o, {}).get("recorrente")), originais[0])
     with banco.lock:
         banco.conexao.executemany(
             "INSERT INTO colecao_dias (colecao, dia, incluir) VALUES (?, ?, ?) "

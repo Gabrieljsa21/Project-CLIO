@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS aniversarios (  -- aniversários confirmados ou recus
     status TEXT NOT NULL                   -- confirmado | nao_e
 );
 
+CREATE TABLE IF NOT EXISTS colecao_ajustes ( -- coleções renomeadas ou ocultas pelo usuário
+    original TEXT PRIMARY KEY,             -- nome vindo do álbum (sem o ano)
+    nome TEXT,                             -- nome escolhido (NULL = o original)
+    oculta INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

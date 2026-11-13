@@ -1,6 +1,6 @@
 # Funcionalidades do CLIO
 
-Estado atual do app (0.6.0).
+Estado atual do app (0.7.0).
 
 O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -40,6 +40,7 @@ correção fica no banco e vale nas próximas análises.
 
 - Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Ano → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
 - Coleção concentrada num lugar longe de casa (mais de 5 km) puxa as outras fotos tiradas ali (ⓘ no título mostra quantas).
+- Na página de uma coleção: **Renomear** (Enter salva, Esc cancela, vazio volta ao nome do álbum) e **Ocultar** (com "Desfazer" no aviso). **Ocultas (N)**, no fim da lista, traz de volta com "Mostrar". Dois álbuns com o mesmo nome novo viram uma coleção só. Aniversários não se renomeia nem se oculta.
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
 
 ## Aniversários

@@ -81,3 +81,39 @@ def test_gravar_pessoas_a_partir_do_mapa_do_takeout(tmp_path):
     takeout = {str(caminho).lower(): {"pessoas": ["Alice"]}}
     Analise(banco, clip=None)._gravar_pessoas(raiz, takeout)
     assert [l["nome"] for l in banco.consultar("SELECT nome FROM pessoas")] == ["Alice"]
+
+
+def test_renomear_ocultar_e_juntar(tmp_path):
+    banco = Banco(tmp_path / "clio.db")
+    raiz = str(tmp_path)
+    a = _foto(banco, raiz, 1, album="Virtual Realms")
+    b = _foto(banco, raiz, 2, album="Exploring the Unknown")
+    c = _foto(banco, raiz, 3, album="Chácara")
+    colecoes.ajustar(banco, ["Virtual Realms"], oculta=True)
+    colecoes.ajustar(banco, ["Exploring the Unknown"], nome="Jogos")
+    colecoes.ajustar(banco, ["Chácara"], nome="Jogos")            # mesmo nome: viram uma coleção só
+    por_id, info = colecoes.calcular(banco, raiz)
+    assert a not in por_id and "Virtual Realms" not in info
+    assert por_id[b] == {"Jogos"} and por_id[c] == {"Jogos"}
+    assert sorted(info["Jogos"]["originais"]) == ["Chácara", "Exploring the Unknown"]
+    assert [o["original"] for o in colecoes.ocultas(banco, raiz)] == ["Virtual Realms"]
+    colecoes.ajustar(banco, ["Virtual Realms"], oculta=False)
+    colecoes.ajustar(banco, ["Chácara"], nome="")                  # vazio volta ao nome do álbum
+    por_id, info = colecoes.calcular(banco, raiz)
+    assert por_id[a] == {"Virtual Realms"} and por_id[c] == {"Chácara"}
+
+
+def test_renomear_nao_perde_dias_confirmados(tmp_path):
+    banco = Banco(tmp_path / "clio.db")
+    raiz = str(tmp_path)
+    turma = ["Alice", "Bia", "Caio"]
+    for n in range(4):
+        _foto(banco, raiz, n, album="RDPA 2025", pessoas=turma)
+    outro_ano = _foto(banco, raiz, 20, dia="2023-05-27", pessoas=turma)
+    colecoes.ajustar(banco, ["RDPA"], nome="Sítio da galera")
+    eventos = colecoes.sugestoes(banco, raiz, "Sítio da galera")
+    assert [e["dias"] for e in eventos] == [["2023-05-27"]]
+    colecoes.decidir_dias(banco, "Sítio da galera", ["2023-05-27"], True, raiz)
+    colecoes.ajustar(banco, ["RDPA"], nome="")                     # volta a se chamar RDPA
+    por_id, _ = colecoes.calcular(banco, raiz)
+    assert "RDPA" in por_id[outro_ano]

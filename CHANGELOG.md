@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-13
+
+### Adicionado
+- **Renomear e ocultar coleções** (pedido do usuário): na página de uma coleção, "Renomear" troca o nome ali mesmo (Enter salva, Esc cancela, vazio volta ao nome do álbum) e "Ocultar" tira a coleção da lista, com "Desfazer" no aviso. "Ocultas (N)", no fim da lista, mostra as ocultas com "Mostrar". Dois álbuns renomeados para o mesmo nome viram uma coleção só. Os dias confirmados ("É RDPA") ficam no nome original e não se perdem ao renomear.
+- Aviso com ação (`Clio.aviso(texto, tipo, {rotulo, executar})`), usado pelo "Desfazer".
+
+### Alterado
+- Renomear e ocultar atualizam a tela na hora (de 3 a 5 s para menos de 0,4 s); a lista completa do servidor chega depois, em segundo plano.
+
 ## [0.6.0] - 2026-11-13
 
 ### Adicionado
