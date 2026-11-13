@@ -1,0 +1,28 @@
+"""Janela nativa do Windows para escolher a pasta.
+
+Roda num processo separado: o tkinter precisa da thread principal, e o
+servidor ocupa a dele. Sem janela de console (CREATE_NO_WINDOW).
+"""
+
+import subprocess
+import sys
+
+_SCRIPT = (
+    "import tkinter as tk\n"
+    "from tkinter import filedialog\n"
+    "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True)\n"
+    "p = filedialog.askdirectory(title='Escolher pasta de fotos', mustexist=True)\n"
+    "print(p or '', end='')\n"
+)
+
+
+def escolher_pasta() -> str | None:
+    executavel = sys.executable
+    if executavel.lower().endswith("python.exe"):
+        executavel = executavel[:-10] + "pythonw.exe"
+    resultado = subprocess.run(
+        [executavel, "-c", _SCRIPT], capture_output=True, text=True, encoding="utf-8",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=600,
+    )
+    caminho = resultado.stdout.strip()
+    return caminho or None

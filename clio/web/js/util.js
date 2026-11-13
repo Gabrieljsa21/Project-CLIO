@@ -1,0 +1,60 @@
+/* Utilidades compartilhadas e estado global da interface. */
+window.Clio = {
+  catalogo: null,      // {grupos, categorias}
+  itens: [],           // arquivos analisados (ou da Demo)
+  demo: false,
+  raiz: null,
+  separado: false,
+};
+
+Clio.$ = (id) => document.getElementById(id);
+
+Clio.api = async function (caminho, opcoes = {}) {
+  const resposta = await fetch(caminho, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opcoes,
+    body: opcoes.body ? JSON.stringify(opcoes.body) : undefined,
+  });
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(dados.detail || `Erro ${resposta.status}`);
+  return dados;
+};
+
+Clio.aviso = function (texto, tipo = '') {
+  const el = Clio.$('aviso');
+  el.textContent = texto;
+  el.className = `aviso ${tipo}`;
+  el.hidden = false;
+  clearTimeout(Clio._avisoTimer);
+  Clio._avisoTimer = setTimeout(() => { el.hidden = true; }, tipo === 'erro' ? 6000 : 3500);
+};
+
+Clio.formatarBytes = function (bytes) {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB`;
+  return `${Math.round(bytes / 1e6)} MB`;
+};
+
+Clio.formatarNumero = (n) => n.toLocaleString('pt-BR');
+
+Clio.urlMiniatura = (item) => item.dataUrl || (item.miniatura ? `/api/miniatura/${item.id}` : null);
+
+/* Elemento de imagem (ou bloco com o tipo, se não houver miniatura). */
+Clio.imagem = function (item) {
+  const url = Clio.urlMiniatura(item);
+  if (url) {
+    const img = document.createElement('img');
+    img.src = url;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    return img;
+  }
+  const falso = document.createElement('div');
+  falso.className = 'falso';
+  return falso;
+};
+
+Clio.categoria = (id) => Clio.catalogo.categorias.find((c) => c.id === id);
+Clio.grupoDe = (categoriaId) => Clio.catalogo.grupos.find((g) => g.id === Clio.categoria(categoriaId).grupo);
+
+Clio.esperar = (ms) => new Promise((r) => setTimeout(r, ms));

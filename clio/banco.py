@@ -1,0 +1,79 @@
+"""Banco SQLite: um registro por arquivo analisado e o histórico de operações.
+
+A análise é incremental: um arquivo com o mesmo caminho, tamanho e data de
+modificação não é processado de novo.
+"""
+
+import sqlite3
+import threading
+from pathlib import Path
+
+ESQUEMA = """
+CREATE TABLE IF NOT EXISTS arquivos (
+    id INTEGER PRIMARY KEY,
+    caminho TEXT NOT NULL UNIQUE,
+    raiz TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    tamanho INTEGER NOT NULL,
+    mtime REAL NOT NULL,
+    tipo TEXT NOT NULL,              -- foto | video | outro
+    sha256 TEXT,
+    dhash TEXT,
+    largura INTEGER,
+    altura INTEGER,
+    data_foto REAL,                  -- epoch em segundos
+    lat REAL,
+    lng REAL,
+    camera TEXT,
+    duracao REAL,
+    nitidez REAL,
+    embedding BLOB,                  -- float32[512] normalizado
+    categoria_ia TEXT,               -- categoria vinda do CLIP (antes das regras)
+    confianca REAL,
+    categoria TEXT,                  -- categoria final
+    categoria_manual TEXT,           -- correção feita na revisão (vence tudo)
+    grupo_rajada INTEGER,
+    erro TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_arquivos_raiz ON arquivos(raiz);
+
+CREATE TABLE IF NOT EXISTS operacoes (
+    id INTEGER PRIMARY KEY,
+    lote INTEGER NOT NULL,
+    modo TEXT NOT NULL,              -- copiar | mover
+    origem TEXT NOT NULL,
+    destino TEXT NOT NULL,
+    desfeita INTEGER NOT NULL DEFAULT 0,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+"""
+
+
+class Banco:
+    """Conexão única protegida por lock (a análise roda numa thread à parte)."""
+
+    def __init__(self, caminho: Path):
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        self.conexao = sqlite3.connect(caminho, check_same_thread=False)
+        self.conexao.row_factory = sqlite3.Row
+        self.conexao.execute("PRAGMA journal_mode=WAL")
+        self.conexao.executescript(ESQUEMA)
+        self.lock = threading.Lock()
+
+    def executar(self, sql: str, parametros=()) -> sqlite3.Cursor:
+        with self.lock:
+            cursor = self.conexao.execute(sql, parametros)
+            self.conexao.commit()
+            return cursor
+
+    def consultar(self, sql: str, parametros=()) -> list[sqlite3.Row]:
+        with self.lock:
+            return self.conexao.execute(sql, parametros).fetchall()
+
+    def salvar_arquivo(self, dados: dict) -> None:
+        colunas = list(dados)
+        marcadores = ", ".join("?" for _ in colunas)
+        atualizar = ", ".join(f"{c}=excluded.{c}" for c in colunas if c != "caminho")
+        sql = (f"INSERT INTO arquivos ({', '.join(colunas)}) VALUES ({marcadores}) "
+               f"ON CONFLICT(caminho) DO UPDATE SET {atualizar}")
+        self.executar(sql, [dados[c] for c in colunas])

@@ -1,0 +1,158 @@
+"""CLIP local (ONNX Runtime): classificação zero-shot e embeddings.
+
+O modelo de imagem roda na placa de vídeo pelo DirectML (qualquer GPU no
+Windows, sem PyTorch nem CUDA); o de texto roda na CPU, só uma vez por
+inicialização, para os prompts das categorias. Os arquivos (~420 MB) são
+baixados do Hugging Face na primeira vez e ficam em `data/modelos/`.
+"""
+
+import logging
+import ssl
+import threading
+from pathlib import Path
+
+import httpx
+import numpy as np
+import truststore
+from PIL import Image
+
+from clio.categorias import CATEGORIAS
+from clio.config import PASTA_MODELOS
+
+log = logging.getLogger("clio.ia")
+
+REPOSITORIO = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
+ARQUIVOS = {
+    "visao": "onnx/vision_model.onnx",
+    "texto": "onnx/text_model_quantized.onnx",
+    "tokenizer": "tokenizer.json",
+}
+_MEDIA = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32)
+_DESVIO = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32)
+_ESCALA_LOGIT = 100.0
+LADO = 224
+
+
+def _normalizar(vetores: np.ndarray) -> np.ndarray:
+    return vetores / np.linalg.norm(vetores, axis=-1, keepdims=True).clip(min=1e-8)
+
+
+def preparar(imagem: Image.Image) -> np.ndarray:
+    """Redimensiona o lado menor para 224, corta o centro e normaliza (CHW)."""
+    imagem = imagem.convert("RGB")
+    largura, altura = imagem.size
+    escala = LADO / min(largura, altura)
+    imagem = imagem.resize((max(LADO, round(largura * escala)), max(LADO, round(altura * escala))),
+                           Image.Resampling.BICUBIC)
+    largura, altura = imagem.size
+    esquerda, topo = (largura - LADO) // 2, (altura - LADO) // 2
+    imagem = imagem.crop((esquerda, topo, esquerda + LADO, topo + LADO))
+    matriz = (np.asarray(imagem, dtype=np.float32) / 255.0 - _MEDIA) / _DESVIO
+    return matriz.transpose(2, 0, 1)
+
+
+class Clip:
+    """Carrega sob demanda; `estado` mostra o andamento para a interface."""
+
+    def __init__(self, pasta: Path = PASTA_MODELOS):
+        self.pasta = pasta
+        self.estado = "desligada"   # desligada | baixando | carregando | pronta | erro
+        self.dispositivo = None
+        self.detalhe = ""
+        self._lock = threading.Lock()
+        self._visao = None
+        self._textos = None          # [n_categorias_com_prompt, 512]
+        self._categorias: list[str] = []
+
+    # --- download -------------------------------------------------------
+    def _baixar(self) -> None:
+        self.pasta.mkdir(parents=True, exist_ok=True)
+        for relativo in ARQUIVOS.values():
+            destino = self.pasta / Path(relativo).name
+            if destino.exists():
+                continue
+            self.estado = "baixando"
+            parcial = destino.with_suffix(destino.suffix + ".parcial")
+            # Certificados do Windows: redes com inspeção SSL usam uma CA própria
+            # que o certifi (padrão do httpx) não conhece.
+            contexto = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            with httpx.stream("GET", f"{REPOSITORIO}/{relativo}", follow_redirects=True, timeout=60,
+                              verify=contexto) as resposta:
+                resposta.raise_for_status()
+                total = int(resposta.headers.get("content-length") or 0)
+                baixado = 0
+                with open(parcial, "wb") as arquivo:
+                    for bloco in resposta.iter_bytes(1 << 20):
+                        arquivo.write(bloco)
+                        baixado += len(bloco)
+                        if total:
+                            self.detalhe = f"{destino.name}: {baixado * 100 // total}%"
+            parcial.replace(destino)
+
+    # --- carga ----------------------------------------------------------
+    def carregar(self) -> bool:
+        with self._lock:
+            if self._visao is not None:
+                return True
+            try:
+                import onnxruntime as ort
+                from tokenizers import Tokenizer
+
+                self._baixar()
+                self.estado = "carregando"
+                self.detalhe = ""
+                provedores = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider")
+                              if p in ort.get_available_providers()]
+                opcoes = ort.SessionOptions()
+                opcoes.log_severity_level = 3
+                self._visao = ort.InferenceSession(str(self.pasta / "vision_model.onnx"), opcoes, providers=provedores)
+                self.dispositivo = "GPU" if self._visao.get_providers()[0] == "DmlExecutionProvider" else "CPU"
+                texto = ort.InferenceSession(str(self.pasta / "text_model_quantized.onnx"), opcoes,
+                                             providers=["CPUExecutionProvider"])
+                tokenizer = Tokenizer.from_file(str(self.pasta / "tokenizer.json"))
+                self._textos = self._codificar_textos(texto, tokenizer)
+                self.estado = "pronta"
+                return True
+            except Exception as erro:  # sem internet, modelo corrompido, GPU recusada...
+                log.exception("IA indisponível")
+                self._visao = None
+                self.estado = "erro"
+                self.detalhe = str(erro)[:200]
+                return False
+
+    def _codificar_textos(self, sessao, tokenizer) -> np.ndarray:
+        """Um vetor por categoria: média normalizada dos prompts dela
+        ("prompt ensembling", o método do artigo do CLIP)."""
+        nomes = {e.name for e in sessao.get_inputs()}
+        vetores = []
+        self._categorias = []
+        for categoria in CATEGORIAS:
+            if not categoria["prompts"]:
+                continue
+            dela = []
+            for prompt in categoria["prompts"]:
+                ids = np.array([tokenizer.encode(prompt).ids], dtype=np.int64)
+                entradas = {"input_ids": ids}
+                if "attention_mask" in nomes:
+                    entradas["attention_mask"] = np.ones_like(ids)
+                saida = dict(zip([o.name for o in sessao.get_outputs()], sessao.run(None, entradas)))
+                dela.append(saida["text_embeds"][0])
+            vetores.append(_normalizar(np.array(dela, dtype=np.float32)).mean(axis=0))
+            self._categorias.append(categoria["id"])
+        return _normalizar(np.array(vetores, dtype=np.float32))
+
+    # --- uso ------------------------------------------------------------
+    def embeddings(self, imagens: list[Image.Image]) -> np.ndarray:
+        lote = np.stack([preparar(i) for i in imagens]).astype(np.float32)
+        nome_saida = "image_embeds"
+        saida = self._visao.run([nome_saida], {self._visao.get_inputs()[0].name: lote})[0]
+        return _normalizar(saida.astype(np.float32))
+
+    def classificar(self, embeddings: np.ndarray) -> list[tuple[str, float]]:
+        """Para cada foto: (categoria, confiança = probabilidade do softmax)."""
+        logits = _ESCALA_LOGIT * embeddings @ self._textos.T
+        logits -= logits.max(axis=1, keepdims=True)
+        probabilidades = np.exp(logits)
+        probabilidades /= probabilidades.sum(axis=1, keepdims=True)
+        melhores = probabilidades.argmax(axis=1)
+        return [(self._categorias[i], float(linha[i])) for i, linha in zip(melhores, probabilidades)]

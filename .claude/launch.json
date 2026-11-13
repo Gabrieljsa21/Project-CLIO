@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "clio",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "clio", "--sem-navegador"],
+      "port": 8795
+    }
+  ]
+}

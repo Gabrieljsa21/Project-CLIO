@@ -1,0 +1,228 @@
+"""Análise de uma pasta, em segundo plano, com andamento para a interface.
+
+Fases: ler a pasta > analisar arquivos novos ou alterados (hash, metadados,
+miniatura, nitidez, CLIP) > aplicar as regras e gravar a categoria final.
+"""
+
+import logging
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from clio import classificacao
+from clio.banco import Banco
+from clio.config import (
+    ARQUIVOS_SISTEMA,
+    EXTENSOES_FOTO,
+    EXTENSOES_VIDEO,
+    NOME_PASTA_SAIDA,
+    PASTA_MINIATURAS,
+)
+from clio.ia import Clip
+from clio.midia import analisar_foto, analisar_video, chave_takeout, ler_json_takeout, sha256_arquivo
+
+log = logging.getLogger("clio.analise")
+
+LOTE = 32
+
+
+def caminho_miniatura(sha: str) -> Path:
+    return PASTA_MINIATURAS / sha[:2] / f"{sha}.jpg"
+
+
+def tipo_do_arquivo(nome: str) -> str:
+    extensao = os.path.splitext(nome)[1].lower()
+    if extensao in EXTENSOES_FOTO:
+        return "foto"
+    if extensao in EXTENSOES_VIDEO:
+        return "video"
+    return "outro"
+
+
+def varrer(raiz: Path) -> tuple[list[Path], dict[str, dict]]:
+    """Arquivos da pasta e subpastas (menos `Clio/`) e os .json do Takeout."""
+    arquivos: list[Path] = []
+    takeout: dict[str, dict] = {}
+    for pasta, subpastas, nomes in os.walk(raiz):
+        if Path(pasta) == raiz:
+            subpastas[:] = [s for s in subpastas if s != NOME_PASTA_SAIDA]
+        subpastas[:] = [s for s in subpastas if not s.startswith(".")]
+        for nome in nomes:
+            if nome.lower() in ARQUIVOS_SISTEMA or nome.startswith("."):
+                continue
+            caminho = Path(pasta) / nome
+            if nome.lower().endswith(".json"):
+                lido = ler_json_takeout(caminho)
+                if lido:
+                    titulo, info = lido
+                    takeout[str(Path(pasta) / titulo).lower()] = info
+                    continue
+            arquivos.append(caminho)
+    return arquivos, takeout
+
+
+class Analise:
+    def __init__(self, banco: Banco, clip: Clip):
+        self.banco = banco
+        self.clip = clip
+        self.raiz: Path | None = None
+        self.fase = "parada"        # parada | lendo | analisando | classificando | pronta | erro
+        self.feito = 0
+        self.total = 0
+        self.detalhe = ""
+        self.iniciada_em = 0.0
+        self._thread: threading.Thread | None = None
+
+    @property
+    def rodando(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def estado(self) -> dict:
+        return {
+            "fase": self.fase, "feito": self.feito, "total": self.total, "detalhe": self.detalhe,
+            "raiz": str(self.raiz) if self.raiz else None,
+            "ia": {"estado": self.clip.estado, "dispositivo": self.clip.dispositivo, "detalhe": self.clip.detalhe},
+        }
+
+    def iniciar(self, raiz: Path) -> None:
+        if self.rodando:
+            raise RuntimeError("Já existe uma análise em andamento")
+        self.raiz = raiz
+        self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
+        self._thread = threading.Thread(target=self._executar, args=(raiz,), daemon=True, name="clio-analise")
+        self._thread.start()
+
+    # ------------------------------------------------------------------
+    def _executar(self, raiz: Path) -> None:
+        self.iniciada_em = time.time()
+        try:
+            self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
+            arquivos, takeout = varrer(raiz)
+            self._esquecer_removidos(raiz, arquivos)
+            pendentes = self._pendentes(arquivos)
+            self.fase, self.total = "analisando", len(pendentes)
+            self.detalhe = f"{len(arquivos) - len(pendentes)} já analisados"
+            if any(tipo_do_arquivo(p.name) == "foto" for p in pendentes):
+                self.clip.carregar()   # se falhar, segue sem IA
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                for inicio in range(0, len(pendentes), LOTE):
+                    lote = pendentes[inicio:inicio + LOTE]
+                    resultados = list(executor.map(lambda c: self._analisar_arquivo(c, raiz, takeout), lote))
+                    self._aplicar_ia(resultados)
+                    for dados in resultados:
+                        dados.pop("_miniatura", None)
+                        self.banco.salvar_arquivo(dados)
+            self.fase, self.detalhe = "classificando", ""
+            self.reclassificar(raiz)
+            self.fase = "pronta"
+            log.info("Análise de %s concluída em %.1fs", raiz, time.time() - self.iniciada_em)
+        except Exception as erro:
+            log.exception("Falha na análise")
+            self.fase, self.detalhe = "erro", str(erro)[:300]
+
+    def _esquecer_removidos(self, raiz: Path, arquivos: list[Path]) -> None:
+        existentes = {str(c) for c in arquivos}
+        linhas = self.banco.consultar("SELECT id, caminho FROM arquivos WHERE raiz = ?", (str(raiz),))
+        for linha in linhas:
+            if linha["caminho"] not in existentes:
+                self.banco.executar("DELETE FROM arquivos WHERE id = ?", (linha["id"],))
+
+    def _pendentes(self, arquivos: list[Path]) -> list[Path]:
+        conhecidos = {
+            l["caminho"]: (l["tamanho"], l["mtime"], l["erro"], l["embedding"] is not None or l["tipo"] != "foto")
+            for l in self.banco.consultar("SELECT caminho, tamanho, mtime, erro, embedding, tipo FROM arquivos")
+        }
+        pendentes = []
+        for caminho in arquivos:
+            info = caminho.stat()
+            atual = conhecidos.get(str(caminho))
+            ia_pendente = atual is not None and not atual[3] and self.clip.estado != "erro"
+            if atual is None or atual[0] != info.st_size or atual[1] != info.st_mtime or atual[2] or ia_pendente:
+                pendentes.append(caminho)
+        return pendentes
+
+    def _analisar_arquivo(self, caminho: Path, raiz: Path, takeout: dict) -> dict:
+        info = caminho.stat()
+        tipo = tipo_do_arquivo(caminho.name)
+        dados = {
+            "caminho": str(caminho), "raiz": str(raiz), "nome": caminho.name,
+            "tamanho": info.st_size, "mtime": info.st_mtime, "tipo": tipo,
+            "sha256": None, "dhash": None, "largura": None, "altura": None, "data_foto": None,
+            "lat": None, "lng": None, "camera": None, "duracao": None, "nitidez": None,
+            "embedding": None, "categoria_ia": None, "confianca": None, "erro": None,
+        }
+        try:
+            dados["sha256"] = sha256_arquivo(caminho)
+            if tipo == "foto":
+                lido = analisar_foto(caminho, caminho_miniatura(dados["sha256"]))
+            elif tipo == "video":
+                lido = analisar_video(caminho, caminho_miniatura(dados["sha256"]))
+            else:
+                lido = {}
+            dados["_miniatura"] = lido.pop("miniatura", None)
+            dados.update(lido)
+        except Exception as erro:
+            dados["erro"] = f"{type(erro).__name__}: {erro}"[:200]
+        extra = takeout.get(str(caminho.parent / chave_takeout(caminho.name)).lower())
+        if extra:
+            for chave, valor in extra.items():
+                if dados.get(chave) is None:
+                    dados[chave] = valor
+        if dados["data_foto"] is None:
+            dados["data_foto"] = info.st_mtime
+        self.feito += 1   # por arquivo, para a barra andar sem esperar o lote
+        return dados
+
+    def _aplicar_ia(self, resultados: list[dict]) -> None:
+        if self.clip.estado != "pronta":
+            return
+        fotos = [d for d in resultados if d["tipo"] == "foto" and d.get("_miniatura") is not None]
+        if not fotos:
+            return
+        try:
+            embeddings = self.clip.embeddings([d["_miniatura"] for d in fotos])
+            for dados, vetor, (categoria, confianca) in zip(fotos, embeddings, self.clip.classificar(embeddings)):
+                dados["embedding"] = vetor.astype(np.float32).tobytes()
+                dados["categoria_ia"], dados["confianca"] = categoria, confianca
+        except Exception:
+            log.exception("Falha no CLIP; lote segue sem IA")
+
+    # ------------------------------------------------------------------
+    def reclassificar(self, raiz: Path) -> None:
+        """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
+        Também roda depois de uma correção manual."""
+        linhas = [dict(l) for l in self.banco.consultar(
+            "SELECT * FROM arquivos WHERE raiz = ? ORDER BY data_foto, caminho", (str(raiz),))]
+        for linha in linhas:
+            if linha["embedding"] is not None:
+                linha["embedding"] = np.frombuffer(linha["embedding"], dtype=np.float32)
+
+        vistos: set[str] = set()
+        duplicatas: set[int] = set()
+        for linha in linhas:
+            if linha["sha256"] and not linha["erro"]:
+                if linha["sha256"] in vistos:
+                    duplicatas.add(linha["id"])
+                vistos.add(linha["sha256"])
+
+        fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"] and l["id"] not in duplicatas]
+        grupos = classificacao.agrupar_rajadas(fotos)
+        melhores = classificacao.melhores_das_rajadas(fotos, grupos)
+        casa = classificacao.calcular_casa([(l["lat"], l["lng"]) for l in fotos if l["lat"] is not None])
+
+        with self.banco.lock:
+            for linha in linhas:
+                categoria = classificacao.categoria_final(
+                    linha,
+                    duplicata=linha["id"] in duplicatas,
+                    rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
+                    casa=casa,
+                )
+                self.banco.conexao.execute(
+                    "UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?",
+                    (categoria, grupos.get(linha["id"]), linha["id"]))
+            self.banco.conexao.commit()

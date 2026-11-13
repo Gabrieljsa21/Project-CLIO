@@ -1,0 +1,260 @@
+/* Fluxo da tela: escolher pasta > analisar > separar (animação) > revisar > organizar. */
+Clio.app = {
+  async iniciar() {
+    Clio.catalogo = await Clio.api('/api/catalogo');
+    Clio.cards.montar();
+    Clio.$('bt-pasta').addEventListener('click', () => this.escolherPasta());
+    Clio.$('bt-demo').addEventListener('click', () => this.abrirDemo());
+    Clio.$('bt-separar').addEventListener('click', () => this.separar());
+    Clio.$('bt-replay').addEventListener('click', () => this.replay());
+    Clio.$('bt-organizar').addEventListener('click', () => this.organizar());
+    Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
+    Clio.$('modal-fundo').addEventListener('click', (e) => { if (e.target.id === 'modal-fundo') Clio.modal.fechar(); });
+    document.addEventListener('keydown', (e) => this.teclado(e));
+
+    // Retoma a última análise (servidor já aberto ou pasta lembrada).
+    const estado = await Clio.api('/api/estado');
+    this.mostrarIa(estado.analise.ia);
+    if (estado.analise.fase === 'pronta') await this.carregarResultado();
+    else if (['lendo', 'analisando', 'classificando'].includes(estado.analise.fase)) this.acompanharAnalise();
+    else {
+      const ultima = this.lembrar();
+      if (ultima) Clio.$('nome-pasta').textContent = this.nomeDaPasta(ultima);
+    }
+    this.atualizarDesfazer(estado.organizar.lote_desfazivel);
+  },
+
+  lembrar(caminho) {
+    try {
+      if (caminho) localStorage.setItem('clio:ultima-pasta', caminho);
+      return localStorage.getItem('clio:ultima-pasta');
+    } catch { return null; }
+  },
+
+  nomeDaPasta: (caminho) => caminho.split(/[\\/]/).filter(Boolean).pop() || caminho,
+
+  teclado(e) {
+    if (e.key === 'Escape' && Clio.modal.aberto()) { Clio.modal.fechar(); return; }
+    if (Clio.modal.aberto() || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space' && !Clio.$('bt-separar').disabled) { e.preventDefault(); this.separar(); }
+    if (e.key.toLowerCase() === 'r' && !Clio.$('bt-replay').disabled) this.replay();
+  },
+
+  /* Uma única ação principal (dourada) por estado da tela. */
+  destacar(id) {
+    for (const b of document.querySelectorAll('.barra .bt')) b.classList.toggle('principal', b.id === id);
+  },
+
+  // --- pasta e análise --------------------------------------------------
+  async escolherPasta() {
+    const botao = Clio.$('bt-pasta');
+    botao.disabled = true;
+    botao.textContent = 'Escolhendo...';
+    try {
+      const { caminho } = await Clio.api('/api/escolher-pasta', { method: 'POST' });
+      if (!caminho) return;
+      await Clio.api('/api/analisar', { method: 'POST', body: { caminho } });
+      this.lembrar(caminho);
+      Clio.demo = false;
+      Clio.$('nome-pasta').textContent = this.nomeDaPasta(caminho);
+      this.acompanharAnalise();
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    } finally {
+      botao.disabled = false;
+      botao.textContent = 'Escolher pasta';
+    }
+  },
+
+  async acompanharAnalise() {
+    Clio.pilha.limpar();
+    Clio.cards.zerar();
+    this.travar(true);
+    const textos = { lendo: 'Lendo a pasta', analisando: 'Analisando', classificando: 'Separando categorias' };
+    for (;;) {
+      const { analise } = await Clio.api('/api/estado');
+      this.mostrarIa(analise.ia);
+      if (analise.raiz) Clio.$('nome-pasta').textContent = this.nomeDaPasta(analise.raiz);
+      if (analise.fase === 'pronta') break;
+      if (analise.fase === 'erro') { this.andamento(null); this.travar(false); Clio.aviso(analise.detalhe, 'erro'); return; }
+      let detalhe = analise.detalhe;
+      if (['baixando', 'carregando'].includes(analise.ia.estado)) {
+        detalhe = analise.ia.estado === 'baixando' ? `Baixando a IA (só na primeira vez) ${analise.ia.detalhe}` : 'Carregando a IA';
+      }
+      this.andamento(textos[analise.fase] || 'Preparando', analise.total ? analise.feito / analise.total : null,
+        analise.total ? `${Clio.formatarNumero(analise.feito)} de ${Clio.formatarNumero(analise.total)} · ${detalhe}` : detalhe);
+      await Clio.esperar(400);
+    }
+    this.andamento(null);
+    await this.carregarResultado();
+  },
+
+  async carregarResultado() {
+    const { raiz, itens } = await Clio.api('/api/resultado');
+    Clio.demo = false;
+    Clio.raiz = raiz;
+    Clio.itens = itens;
+    if (raiz) Clio.$('nome-pasta').textContent = this.nomeDaPasta(raiz);
+    this.prepararPilha();
+  },
+
+  mostrarIa(ia) {
+    const el = Clio.$('n-ia');
+    const textos = { desligada: 'desligada', baixando: 'baixando', carregando: 'carregando', pronta: `pronta · ${ia.dispositivo}`, erro: 'indisponível' };
+    el.textContent = textos[ia.estado] || ia.estado;
+    el.className = ia.estado === 'pronta' ? 'pronta' : ia.estado === 'erro' ? 'erro' : '';
+    el.parentElement.title = ia.estado === 'erro' ? `Sem IA: ${ia.detalhe}. As regras (duplicatas, prints, vídeos) continuam valendo.` : '';
+  },
+
+  andamento(texto, fracao = null, detalhe = '') {
+    const caixa = Clio.$('andamento');
+    if (texto === null) { caixa.hidden = true; return; }
+    caixa.hidden = false;
+    Clio.$('andamento-texto').textContent = texto;
+    const barra = Clio.$('andamento-barra');
+    barra.classList.toggle('indeterminada', fracao === null);
+    barra.style.width = fracao === null ? '' : `${Math.round(fracao * 100)}%`;
+    Clio.$('andamento-detalhe').textContent = detalhe || '';
+    Clio.$('dica').hidden = true;
+  },
+
+  travar(sim) {
+    for (const id of ['bt-pasta', 'bt-demo', 'bt-separar', 'bt-replay', 'bt-organizar']) Clio.$(id).disabled = sim;
+  },
+
+  // --- demo -------------------------------------------------------------
+  abrirDemo() {
+    Clio.demo = true;
+    Clio.raiz = null;
+    Clio.itens = Clio.gerarDemo();
+    Clio.$('nome-pasta').textContent = 'Demo';
+    this.prepararPilha();
+  },
+
+  // --- pilha e separação ------------------------------------------------
+  numeros() {
+    const itens = Clio.itens;
+    const conta = (f) => itens.filter(f).length;
+    const liberavel = itens.filter((i) => ['duplicatas', 'quase_iguais', 'borradas'].includes(i.categoria))
+      .reduce((s, i) => s + (i.tamanho || 0), 0);
+    Clio.$('n-total').textContent = Clio.formatarNumero(itens.length);
+    Clio.$('n-fotos').textContent = Clio.formatarNumero(conta((i) => i.tipo === 'foto'));
+    Clio.$('n-videos').textContent = Clio.formatarNumero(conta((i) => i.tipo === 'video'));
+    Clio.$('n-duplicatas').textContent = Clio.formatarNumero(conta((i) => i.categoria === 'duplicatas'));
+    Clio.$('n-espaco').textContent = Clio.formatarBytes(liberavel);
+  },
+
+  prepararPilha() {
+    this.travar(false);
+    this.numeros();
+    Clio.separado = false;
+    Clio.cards.zerar();
+    if (!Clio.itens.length) {
+      Clio.pilha.limpar();
+      Clio.$('dica').hidden = false;
+      Clio.$('dica').textContent = 'Nenhum arquivo nesta pasta';
+      Clio.$('bt-separar').disabled = Clio.$('bt-replay').disabled = Clio.$('bt-organizar').disabled = true;
+      this.destacar('bt-pasta');
+      return;
+    }
+    Clio.pilha.montar(Clio.itens);
+    Clio.$('dica').hidden = false;
+    Clio.$('dica').innerHTML = 'Aperte <kbd>Espaço</kbd> para separar';
+    Clio.$('bt-replay').disabled = true;
+    Clio.$('bt-organizar').disabled = true;
+    Clio.$('bt-separar').disabled = false;
+    this.destacar('bt-separar');
+  },
+
+  separar() {
+    if (Clio.pilha.separando || Clio.separado) return;
+    const totais = {};
+    for (const item of Clio.itens) totais[item.categoria] = (totais[item.categoria] || 0) + 1;
+    const amostra = {};
+    for (const p of Clio.pilha.polaroids) amostra[p.item.categoria] = (amostra[p.item.categoria] || 0) + 1;
+    Clio.cards.preparar(totais, amostra);
+    Clio.$('bt-separar').disabled = true;
+    Clio.$('bt-replay').disabled = true;
+    Clio.$('dica').hidden = true;
+    Clio.pilha.separar({
+      aoPousar: (item) => Clio.cards.pousar(item),
+      aoTerminar: () => {
+        Clio.separado = true;
+        Clio.cards.preencher(Clio.itens);
+        Clio.$('bt-replay').disabled = false;
+        Clio.$('bt-organizar').disabled = Clio.demo;
+        Clio.$('bt-organizar').title = Clio.demo ? 'A Demo não mexe em arquivos' : '';
+        Clio.$('dica').hidden = false;
+        Clio.$('dica').innerHTML = 'Clique num card para revisar · <kbd>R</kbd> repete';
+        this.destacar(Clio.demo ? 'bt-pasta' : 'bt-organizar');
+      },
+    });
+  },
+
+  replay() {
+    if (Clio.pilha.separando) return;
+    this.prepararPilha();
+    setTimeout(() => this.separar(), 900);
+  },
+
+  async corrigirCategoria(ids, categoria) {
+    if (Clio.demo) {
+      for (const item of Clio.itens) if (ids.includes(item.id)) item.categoria = categoria;
+    } else {
+      await Clio.api('/api/categoria', { method: 'POST', body: { ids, categoria } });
+      Clio.itens = (await Clio.api('/api/resultado')).itens;
+    }
+    this.numeros();
+    Clio.cards.preencher(Clio.itens);
+  },
+
+  // --- organizar e desfazer ---------------------------------------------
+  async organizar() {
+    const modo = await Clio.confirmarOrganizar(Clio.itens.length);
+    if (!modo) return;
+    try {
+      await Clio.api('/api/organizar', { method: 'POST', body: { modo } });
+      await this.acompanharOrganizar(modo === 'copiar' ? 'Copiando' : 'Movendo');
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
+  },
+
+  async desfazer() {
+    try {
+      await Clio.api('/api/desfazer', { method: 'POST' });
+      await this.acompanharOrganizar('Desfazendo');
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
+  },
+
+  async acompanharOrganizar(texto) {
+    this.travar(true);
+    Clio.$('bt-desfazer').disabled = true;
+    let org;
+    for (;;) {
+      org = (await Clio.api('/api/estado')).organizar;
+      if (!['organizando', 'desfazendo'].includes(org.fase) && org.feito >= org.total) break;
+      this.andamento(texto, org.total ? org.feito / org.total : null,
+        `${Clio.formatarNumero(org.feito)} de ${Clio.formatarNumero(org.total)}`);
+      await Clio.esperar(300);
+    }
+    this.andamento(null);
+    this.travar(false);
+    Clio.$('bt-desfazer').disabled = false;
+    this.atualizarDesfazer(org.lote_desfazivel);
+    Clio.aviso(texto === 'Desfazendo' ? 'Desfeito' : `Pronto${org.detalhe ? ` (${org.detalhe})` : ''}`, org.detalhe ? 'erro' : 'ok');
+    // Reanalisa para a tela refletir o disco (rápido: só arquivos novos).
+    if (Clio.raiz) {
+      await Clio.api('/api/analisar', { method: 'POST', body: { caminho: Clio.raiz } });
+      await this.acompanharAnalise();
+    }
+  },
+
+  atualizarDesfazer(lote) {
+    Clio.$('bt-desfazer').hidden = lote === null || lote === undefined;
+  },
+};
+
+Clio.app.iniciar().catch((erro) => Clio.aviso(`Não conectou ao Clio: ${erro.message}`, 'erro'));

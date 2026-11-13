@@ -1,0 +1,75 @@
+import numpy as np
+
+from clio import classificacao as c
+
+
+def _foto(**extra):
+    base = {"tipo": "foto", "nome": "IMG_1.jpg", "camera": "Samsung", "largura": 4000, "altura": 3000,
+            "categoria_ia": "comida", "confianca": 0.8, "nitidez": 500.0, "lat": None, "lng": None}
+    return {**base, **extra}
+
+
+def _final(arquivo, duplicata=False, rajada=False, casa=None):
+    return c.categoria_final(arquivo, duplicata=duplicata, rajada_descartada=rajada, casa=casa)
+
+
+def test_videos_por_duracao():
+    assert c.categoria_video(4) == "video_curto"
+    assert c.categoria_video(30) == "video_medio"
+    assert c.categoria_video(61) == "video_longo"
+    assert c.categoria_video(None) == "video_curto"
+
+
+def test_print_pelo_nome_e_pelo_formato():
+    assert c.parece_print("Screenshot_2024.png", None, 100, 100)
+    assert c.parece_print("Captura de tela 2024.jpg", None, None, None)
+    assert c.parece_print("IMG_9.png", None, 1080, 2400)          # 20:9 sem câmera
+    assert not c.parece_print("IMG_9.png", "Apple", 1080, 2400)   # tem câmera
+    assert not c.parece_print("IMG_9.jpg", None, 1080, 2400)      # JPEG
+
+
+def test_precedencia_das_regras():
+    assert _final(_foto(categoria_manual="pets"), duplicata=True) == "pets"
+    assert _final(_foto(), duplicata=True) == "duplicatas"
+    assert _final(_foto(), rajada=True) == "quase_iguais"
+    assert _final(_foto(erro="não abriu")) == "outros"
+    assert _final({"tipo": "outro", "nome": "a.txt"}) == "outros"
+
+
+def test_confianca_baixa_vira_dia_a_dia():
+    assert _final(_foto(confianca=0.1)) == "dia_a_dia"
+    assert _final(_foto()) == "comida"
+
+
+def test_borradas():
+    assert _final(_foto(nitidez=20.0)) == "borradas"
+    # texto e céu podem ter pouca nitidez...
+    assert _final(_foto(categoria_ia="documentos", nitidez=20.0)) == "documentos"
+    # ...mas muito borrado vale para tudo
+    assert _final(_foto(categoria_ia="documentos", nitidez=3.0)) == "borradas"
+
+
+def test_viagem_pelo_gps():
+    casa = (-23.55, -46.63)   # São Paulo
+    assert _final(_foto(lat=35.68, lng=139.76), casa=casa) == "viagens"    # Tóquio
+    assert _final(_foto(lat=-23.56, lng=-46.65), casa=casa) == "comida"    # perto de casa
+    assert _final(_foto(lat=35.68, lng=139.76, categoria_ia="selfies"), casa=casa) == "selfies"
+
+
+def test_casa_e_a_regiao_com_mais_fotos():
+    pontos = [(-23.55, -46.63)] * 5 + [(35.68, 139.76)] * 2
+    lat, lng = c.calcular_casa(pontos)
+    assert abs(lat + 23.55) < 0.01 and abs(lng + 46.63) < 0.01
+
+
+def test_rajadas_e_melhor_foto():
+    vetor = np.ones(4, dtype=np.float32) / 2
+    fotos = [
+        {"id": 1, "data_foto": 100, "dhash": "ffff0000ffff0000", "nitidez": 300, "embedding": vetor},
+        {"id": 2, "data_foto": 102, "dhash": "ffff0000ffff0001", "nitidez": 900, "embedding": vetor},
+        {"id": 3, "data_foto": 104, "dhash": "0000ffff0000ffff", "nitidez": 100, "embedding": vetor},  # parecida pela IA
+        {"id": 4, "data_foto": 500, "dhash": "ffff0000ffff0000", "nitidez": 100, "embedding": vetor},  # muito depois
+    ]
+    grupos = c.agrupar_rajadas(fotos)
+    assert grupos == {1: 1, 2: 1, 3: 1}
+    assert c.melhores_das_rajadas(fotos, grupos) == {2}

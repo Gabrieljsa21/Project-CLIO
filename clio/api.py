@@ -1,0 +1,137 @@
+"""API HTTP e a interface web (servida em http://127.0.0.1:8795)."""
+
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from clio import __version__
+from clio.analise import Analise, caminho_miniatura
+from clio.banco import Banco
+from clio.categorias import POR_ID, catalogo_publico
+from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_WEB
+from clio.ia import Clip
+from clio.organizar import Organizador
+from clio.seletor import escolher_pasta
+
+
+class PedidoPasta(BaseModel):
+    caminho: str
+
+
+class PedidoOrganizar(BaseModel):
+    modo: str
+
+
+class PedidoCategoria(BaseModel):
+    ids: list[int]
+    categoria: str | None   # None devolve a decisão para a IA
+
+
+def _validar_pasta(caminho: str) -> Path:
+    pasta = Path(caminho).expanduser()
+    if not pasta.is_dir():
+        raise HTTPException(400, "Pasta não encontrada")
+    if pasta.name == NOME_PASTA_SAIDA:
+        raise HTTPException(400, "Escolha a pasta de fotos, não a pasta Clio")
+    return pasta.resolve()
+
+
+def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
+    app = FastAPI(title="CLIO", version=__version__)
+    banco = Banco(caminho_banco)
+    analise = Analise(banco, Clip())
+    organizador = Organizador(banco)
+    app.state.banco, app.state.analise, app.state.organizador = banco, analise, organizador
+
+    @app.get("/api/saude")
+    def saude():
+        return {"ok": True, "versao": __version__}
+
+    @app.get("/api/catalogo")
+    def catalogo():
+        return catalogo_publico()
+
+    @app.get("/api/estado")
+    def estado():
+        return {"analise": analise.estado(), "organizar": organizador.estado()}
+
+    @app.post("/api/escolher-pasta")
+    def escolher():
+        caminho = escolher_pasta()
+        return {"caminho": caminho}
+
+    @app.post("/api/analisar")
+    def analisar(pedido: PedidoPasta):
+        pasta = _validar_pasta(pedido.caminho)
+        if analise.rodando or organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        analise.iniciar(pasta)
+        return {"raiz": str(pasta)}
+
+    @app.get("/api/resultado")
+    def resultado():
+        if analise.raiz is None:
+            return {"raiz": None, "itens": []}
+        linhas = banco.consultar(
+            "SELECT id, nome, caminho, tipo, tamanho, categoria, categoria_ia, confianca, categoria_manual, "
+            "grupo_rajada, nitidez, duracao, data_foto, sha256, erro FROM arquivos WHERE raiz = ? "
+            "ORDER BY data_foto, caminho", (str(analise.raiz),))
+        itens = []
+        for l in linhas:
+            item = dict(l)
+            item["miniatura"] = bool(l["sha256"]) and caminho_miniatura(l["sha256"]).exists()
+            item.pop("sha256")
+            itens.append(item)
+        return {"raiz": str(analise.raiz), "itens": itens}
+
+    @app.get("/api/miniatura/{arquivo_id}")
+    def miniatura(arquivo_id: int):
+        linha = banco.consultar("SELECT sha256 FROM arquivos WHERE id = ?", (arquivo_id,))
+        if not linha or not linha[0]["sha256"]:
+            raise HTTPException(404)
+        caminho = caminho_miniatura(linha[0]["sha256"])
+        if not caminho.exists():
+            raise HTTPException(404)
+        return FileResponse(caminho, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @app.post("/api/categoria")
+    def corrigir(pedido: PedidoCategoria):
+        if pedido.categoria is not None and pedido.categoria not in POR_ID:
+            raise HTTPException(400, "Categoria inválida")
+        for arquivo_id in pedido.ids:
+            banco.executar("UPDATE arquivos SET categoria_manual = ? WHERE id = ?", (pedido.categoria, arquivo_id))
+        if analise.raiz:
+            analise.reclassificar(analise.raiz)
+        return {"ok": True}
+
+    @app.post("/api/organizar")
+    def organizar(pedido: PedidoOrganizar):
+        if analise.raiz is None or analise.fase != "pronta":
+            raise HTTPException(409, "Analise uma pasta primeiro")
+        if analise.rodando or organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        try:
+            organizador.organizar(analise.raiz, pedido.modo)
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return {"ok": True}
+
+    @app.post("/api/desfazer")
+    def desfazer():
+        if analise.rodando or organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        try:
+            organizador.desfazer()
+        except RuntimeError as erro:
+            raise HTTPException(409, str(erro)) from erro
+        return {"ok": True}
+
+    @app.get("/")
+    def inicio():
+        return RedirectResponse("/app/")
+
+    app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")
+    return app
