@@ -61,3 +61,22 @@ def test_jogos_pela_steam_album_e_parecidos(tmp_path):
     por_id = jogos.calcular(banco, raiz)
     assert all(por_id[i] == "Blade & Soul" for i in album) and parecidos[0] not in por_id
     assert "B&S" not in {s["jogo"] for s in jogos.sugestoes(banco, raiz)}
+
+
+def test_data_pelo_nome_e_na_copia_da_steam(tmp_path, monkeypatch):
+    import datetime
+    import os
+    from clio.midia import data_do_nome
+    assert datetime.datetime.fromtimestamp(data_do_nome("20201211093104_1.jpg")) == datetime.datetime(2020, 12, 11, 9, 31, 4)
+    assert datetime.datetime.fromtimestamp(data_do_nome("Screenshot_20240101-101010_App.jpg")).year == 2024
+    assert datetime.datetime.fromtimestamp(data_do_nome("2017-07-20_97596828.JPG")) == datetime.datetime(2017, 7, 20, 12)
+    assert data_do_nome("foto123.jpg") is None and data_do_nome("20991301000000_1.jpg") is None
+    monkeypatch.setattr(steam, "ARQUIVO_JOGOS", tmp_path / "steam_jogos.json")
+    monkeypatch.setattr(steam, "_da_loja", lambda appid: {"nome": "Jogo", "adulto": False})
+    biblioteca = tmp_path / "Fotos"
+    steam.importar(biblioteca, _steam_falsa(tmp_path))
+    copia = next((biblioteca / "Steam" / "Jogo").glob("20201211093104_1.jpg"))
+    assert datetime.datetime.fromtimestamp(copia.stat().st_mtime).year == 2020
+    os.utime(copia, (0, 0))                                   # cópia antiga com data errada
+    steam.importar(biblioteca, _steam_falsa(tmp_path))
+    assert datetime.datetime.fromtimestamp(copia.stat().st_mtime).year == 2020   # corrigida

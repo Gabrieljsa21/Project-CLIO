@@ -26,7 +26,7 @@ from clio.config import (
     PASTA_MINIATURAS,
 )
 from clio.ia import Clip
-from clio.midia import analisar_foto, analisar_video, chave_takeout, ler_json_takeout, sha256_arquivo
+from clio.midia import analisar_foto, analisar_video, chave_takeout, data_do_nome, ler_json_takeout, sha256_arquivo
 
 log = logging.getLogger("clio.analise")
 
@@ -256,7 +256,9 @@ class Analise:
                 if dados.get(chave) is None and extra.get(chave) is not None:
                     dados[chave] = extra[chave]
         if dados["data_foto"] is None:
-            dados["data_foto"] = info.st_mtime
+            # Sem EXIF nem .json: a data do nome (prints da Steam, celular) vale
+            # mais que a de modificação, que pode ser a do download.
+            dados["data_foto"] = data_do_nome(caminho.name) or info.st_mtime
         self.feito += 1   # por arquivo, para a barra andar sem esperar o lote
         return dados
 

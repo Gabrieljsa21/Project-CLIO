@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-13
+
+### Corrigido
+- **Prints da Steam com a data certa**: todos apareciam em 2026, porque não têm EXIF e a data de modificação era a do download da nuvem da Steam. A data agora vem do nome (`20201211093104_1.jpg` = 11/12/2020 09:31), tanto na análise quanto nas cópias (as já copiadas são corrigidas na próxima análise). Vale para outros nomes com data e hora (`Screenshot_20240101-101010`, `IMG_20230527_141500`) ou só a data (`2017-07-20_...`, meio-dia).
+
 ## [0.10.0] - 2026-11-13
 
 ### Adicionado

@@ -111,6 +111,10 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **`steam.py`**: acha a Steam pelo registro (`HKCU\Software\Valve\Steam\SteamPath`) e os prints em `userdata/*/760/remote/<appid>/screenshots` (sem `thumbnails`). Nome e descritores de conteúdo pela API pública `appdetails` (cache `data/steam_jogos.json`; sem internet, `appmanifest` local ou o appid). Adulto = descritor 3 ou 4 (idade 18 sozinha é violência: Cyberpunk, Resident Evil; o descritor 1 aparece até em Persona 3). `privado_manual` vence a loja. Importa na fase "importando" da análise da biblioteca, copiando com `copy2` (mantém a data) e pulando arquivo igual.
 - **`jogos.py`**: jogo por arquivo = decisão do usuário (`jogo_arquivos`, NULL = não é jogo) > pasta `Steam/<Jogo>`. Sugestões: álbum com 5+ fotos e 60%+ prints; print sem jogo com cosseno ≥ 0,86 ao vizinho rotulado mais próximo (3+ por jogo). `/api/resultado` devolve `jogo` por item; a tela agrupa no navegador.
 
+## Data pelo nome (0.10.1)
+
+- Sem EXIF nem .json do Takeout, `midia.data_do_nome` vem antes da data de modificação (que pode ser a do download): `AAAAMMDDhhmmss`, `AAAAMMDD-hhmmss`/`_`, ou `AAAA-MM-DD` (meio-dia). Anos fora de 1990 até o ano que vem são ignorados. A importação da Steam também acerta a data de modificação das cópias pelo nome.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

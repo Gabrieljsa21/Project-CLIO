@@ -13,6 +13,7 @@ guardados em `data/steam_jogos.json`; sem internet, o nome sai do
 
 import json
 import logging
+import os
 import re
 import shutil
 import ssl
@@ -24,6 +25,7 @@ import truststore
 
 from clio import biblioteca as estrutura
 from clio.config import PASTA_DADOS
+from clio.midia import data_do_nome
 from clio.organizar import nome_livre
 
 log = logging.getLogger("clio.steam")
@@ -125,6 +127,13 @@ def marcar_privado(appid: str, privado_sim: bool) -> None:
     ARQUIVO_JOGOS.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _acertar_data(arquivo: Path, data: float | None) -> None:
+    """A data de modificação vira a do nome do print ("20201211093104_1.jpg"):
+    a da pasta da Steam costuma ser a do download da nuvem."""
+    if data and abs(arquivo.stat().st_mtime - data) > 2:
+        os.utime(arquivo, (data, data))
+
+
 def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None) -> dict:
     """Copia os prints novos da Steam para a biblioteca. Devolve
     {"copiados": n, "privados": n, "jogos": n}. Nunca altera a pasta da Steam
@@ -142,11 +151,14 @@ def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None) -> di
         for origem in origens:
             for arquivo in sorted(p for p in origem.iterdir() if p.is_file()):
                 destino = destino_jogo / arquivo.name
+                data = data_do_nome(arquivo.name)
                 if destino.exists() and destino.stat().st_size == arquivo.stat().st_size:
+                    _acertar_data(destino, data)   # cópias antigas ficaram com a data do download
                     continue
                 destino = nome_livre(destino)
                 destino.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(arquivo, destino)   # mantém a data do print
+                shutil.copy2(arquivo, destino)
+                _acertar_data(destino, data)
                 resultado["privados" if eh_privado else "copiados"] += 1
                 if ao_avancar:
                     ao_avancar()

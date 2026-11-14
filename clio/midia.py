@@ -171,6 +171,32 @@ def ler_json_takeout(caminho: Path) -> tuple[str, dict] | None:
     return str(dados["title"]).lower(), info
 
 
+# Datas no nome do arquivo, do mais específico ao mais solto:
+# Steam "20201211093104_1.jpg", celular "Screenshot_20240101-101010",
+# "IMG_20230527_141500", "PXL_20230527_141500123".
+_DATA_NO_NOME = [
+    re.compile(r"(?<!\d)(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?!\d)"),
+    re.compile(r"(?<!\d)(\d{4})(\d{2})(\d{2})[-_](\d{2})(\d{2})(\d{2})"),    re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)"),   # só o dia ("2017-07-20_975.jpg"): meio-dia
+]
+
+
+def data_do_nome(nome_arquivo: str) -> float | None:
+    """Data e hora escritas no nome (Steam, celulares), quando o arquivo não
+    tem EXIF; None se não houver ou não for uma data válida."""
+    for padrao in _DATA_NO_NOME:
+        achado = padrao.search(nome_arquivo)
+        if not achado:
+            continue
+        partes = [int(g) for g in achado.groups()]
+        try:
+            data = datetime(*partes) if len(partes) == 6 else datetime(*partes, 12)
+        except ValueError:
+            continue
+        if 1990 <= data.year <= datetime.now().year + 1:
+            return data.timestamp()
+    return None
+
+
 def chave_takeout(nome_arquivo: str) -> str:
     """Nome usado para achar o .json: foto editada usa o .json da original."""
     return _SUFIXO_EDITADO.sub("", nome_arquivo).lower()
