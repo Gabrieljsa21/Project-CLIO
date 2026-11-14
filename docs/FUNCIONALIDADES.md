@@ -62,7 +62,7 @@ correção fica no banco e vale nas próximas análises.
 
 ## Revisão de duplicatas e quase iguais
 
-- Clicar no card **Duplicatas** abre a lista de grupos de arquivos idênticos, cada um com a sugestão (a cópia do Google Fotos). "Aceitar sugestões" decide todos; "Um a um" ou clicar numa linha abre a comparação.
+- Clicar no card **Duplicatas** abre a lista de grupos de arquivos idênticos, cada um com a sugestão: o print da pasta Steam, se houver; senão a cópia do Google Fotos. "Aceitar sugestões" decide todos; "Um a um" ou clicar numa linha abre a comparação.
 - Clicar no card **Quase iguais** abre a comparação: um grupo por vez, a foto em foco grande e as outras numa fita embaixo (clicar na miniatura muda o foco), ★ na sugerida, selo "Manter"/"Descartar" em cada uma.
 - **Olho fechado:** selo ◡ na foto em que alguém está de olho fechado. A sugerida é a sem olho fechado e, entre essas, a mais nítida. Só um aviso: nada é descartado por isso.
 - Teclado: ← → mudam a foto em foco, Espaço marca ou desmarca a foto em foco, 1 a 9 marca ou desmarca pelo número, Enter confirma, Delete descarta o grupo inteiro, Backspace volta ao grupo anterior, PageDown pula, Esc sai e guarda. Pode ficar mais de uma ou nenhuma ("Descartar todas").

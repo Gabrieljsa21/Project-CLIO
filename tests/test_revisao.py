@@ -147,3 +147,16 @@ def test_olhos_por_sha_com_cache(tmp_path, monkeypatch):
     assert len(chamadas) == 3                      # "ano" e "album" têm o mesmo SHA: uma análise só
     olhos.para_arquivos(banco, [ids["r1"], ids["celular"]])
     assert len(chamadas) == 3                      # tudo veio do cache (o celular também tem o SHA "AAA")
+
+
+def test_print_da_steam_vence_a_copia_do_google(tmp_path):
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    google = _registrar(banco, raiz, "Google Fotos/Fotos de 2016/p.jpg", "BNS")
+    album = _registrar(banco, raiz, "Google Fotos/B&S/p.jpg", "BNS")
+    steam = _registrar(banco, raiz, "Steam/Blade & Soul NEO/p.jpg", "BNS")
+    Analise(banco, clip=None).reclassificar(raiz)
+    cats = {l["id"]: l["categoria"] for l in banco.consultar("SELECT id, categoria FROM arquivos")}
+    assert cats[google] == "duplicatas" and cats[album] == "copia_album" and cats[steam] != "duplicatas"
+    grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
+    assert grupo["sugeridas"] == [steam] and {i["origem"] for i in grupo["itens"]} == {"Steam", "Google Fotos"}

@@ -149,7 +149,7 @@ class Analise:
             self.feito += 1
 
         try:
-            resultado = steam.importar(raiz, ao_avancar=avancar)
+            resultado = steam.importar(raiz, ao_avancar=avancar, banco=self.banco)
         except Exception:
             log.exception("Falha ao importar os prints da Steam")
             return 0
@@ -282,11 +282,12 @@ class Analise:
         """Arquivos idênticos (mesmo SHA-256): um fica como "oficial" e os
         outros são cópia de álbum (oculta, vira etiqueta) ou duplicata.
 
-        Oficial: o que o usuário manteve na revisão; senão o da pasta "Fotos de
-        AAAA", depois álbum, outra pasta e por último o do celular (o do Google
-        traz o .json com data, GPS e pessoas). Devolve (duplicatas,
+        Oficial: o que o usuário manteve na revisão; senão o print da pasta
+        Steam (o usuário guarda prints na Steam, não no Google), depois o da
+        pasta "Fotos de AAAA", álbum, outra pasta e por último o do celular (o
+        do Google traz o .json com data, GPS e pessoas). Devolve (duplicatas,
         cópias de álbum, [(id oficial, nome do álbum)])."""
-        prioridade = {"ano": 0, "album": 1, "outro": 2, "celular": 3}
+        prioridade = {"steam": 0, "ano": 1, "album": 2, "outro": 3, "celular": 4}
         por_sha: dict[str, list[dict]] = defaultdict(list)
         for linha in linhas:
             if linha["sha256"] and not linha["erro"]:

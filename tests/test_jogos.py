@@ -80,3 +80,16 @@ def test_data_pelo_nome_e_na_copia_da_steam(tmp_path, monkeypatch):
     os.utime(copia, (0, 0))                                   # cópia antiga com data errada
     steam.importar(biblioteca, _steam_falsa(tmp_path))
     assert datetime.datetime.fromtimestamp(copia.stat().st_mtime).year == 2020   # corrigida
+
+
+def test_print_descartado_nao_volta(tmp_path, monkeypatch):
+    monkeypatch.setattr(steam, "ARQUIVO_JOGOS", tmp_path / "steam_jogos.json")
+    loja = {"1091500": {"nome": "Cyberpunk 2077", "adulto": False}, "3824080": {"nome": "Outro", "adulto": False}}
+    monkeypatch.setattr(steam, "_da_loja", lambda appid: loja[appid])
+    banco = Banco(tmp_path / "clio.db")
+    biblioteca = tmp_path / "Fotos"
+    origem = _steam_falsa(tmp_path)
+    assert steam.importar(biblioteca, origem, banco=banco)["copiados"] == 3
+    (biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg").unlink()   # descartado na CLIO
+    assert steam.importar(biblioteca, origem, banco=banco)["copiados"] == 0
+    assert not (biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg").exists()

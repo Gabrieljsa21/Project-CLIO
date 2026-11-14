@@ -129,6 +129,11 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - A interface só troca a sugestão se o grupo ainda não foi decidido e o usuário não mexeu nele; critério (menos olhos fechados, mais nitidez). Nunca descarta sozinho.
 - Comparação em palco: foto em foco por `/api/previa` e fita de miniaturas; o foco é independente da marcação (Espaço marca a foto em foco).
 
+## Duplicatas com a Steam (0.12.1, 2026-11-14)
+
+- `biblioteca.origem` reconhece `Steam/<Jogo>/` (tipo "steam"), que tem a maior prioridade em `resolver_copias`: o usuário guarda prints na Steam e quer tirá-los do Google.
+- `steam.importar(..., banco=)` registra em `steam_copias` cada arquivo de origem já copiado. Sem esse registro, descartar a cópia na CLIO fazia a análise seguinte copiar de novo (a importação só olhava se o destino existia).
+
 ## Pendências
 
 Ver `docs/TODO.md`.

@@ -24,6 +24,7 @@ from clio.organizar import nome_livre
 
 PASTA_GOOGLE = "Google Fotos"
 PASTA_CELULAR = "Celular"
+PASTA_STEAM = "Steam"
 PASTA_PRIVADA = ".privado"
 LIXEIRA_DESTINO = Path(NOME_PASTA_SAIDA) / "Descartadas" / "Lixeira do Google"
 
@@ -33,7 +34,7 @@ _PASTA_ANO = re.compile(r"^(fotos de|photos from) \d{4}$", re.IGNORECASE)
 
 
 def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
-    """("ano" | "album" | "celular" | "outro", nome do álbum ou None)."""
+    """("ano" | "album" | "celular" | "steam" | "outro", nome do álbum ou None)."""
     try:
         partes = caminho.relative_to(biblioteca).parts
     except ValueError:
@@ -45,6 +46,8 @@ def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
         return "album", pasta
     if partes and partes[0] == PASTA_CELULAR:
         return "celular", None
+    if len(partes) >= 3 and partes[0] == PASTA_STEAM:
+        return "steam", None
     return "outro", None
 
 

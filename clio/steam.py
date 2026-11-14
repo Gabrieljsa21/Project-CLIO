@@ -30,7 +30,7 @@ from clio.organizar import nome_livre
 
 log = logging.getLogger("clio.steam")
 
-PASTA_STEAM = "Steam"
+PASTA_STEAM = estrutura.PASTA_STEAM
 ARQUIVO_JOGOS = PASTA_DADOS / "steam_jogos.json"
 DESCRITORES_ADULTOS = {3, 4}   # Adult Only Sexual Content, Frequent Nudity or Sexual Content
 _INVALIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -134,10 +134,13 @@ def _acertar_data(arquivo: Path, data: float | None) -> None:
         os.utime(arquivo, (data, data))
 
 
-def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None) -> dict:
+def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None, banco=None) -> dict:
     """Copia os prints novos da Steam para a biblioteca. Devolve
     {"copiados": n, "privados": n, "jogos": n}. Nunca altera a pasta da Steam
-    nem sobrescreve (arquivo igual é pulado)."""
+    nem sobrescreve (arquivo igual é pulado). Com `banco`, cada print é
+    copiado uma vez só: o que o usuário descartou na CLIO não volta."""
+    ja_copiados = {l["origem"] for l in banco.consultar("SELECT origem FROM steam_copias")} if banco else set()
+    novos: list[tuple[str]] = []
     pastas = pastas_de_prints(steam)
     resultado = {"copiados": 0, "privados": 0, "jogos": len(pastas)}
     if not pastas:
@@ -154,16 +157,25 @@ def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None) -> di
                 data = data_do_nome(arquivo.name)
                 if destino.exists() and destino.stat().st_size == arquivo.stat().st_size:
                     _acertar_data(destino, data)   # cópias antigas ficaram com a data do download
+                    if str(arquivo) not in ja_copiados:
+                        novos.append((str(arquivo),))
                     continue
+                if str(arquivo) in ja_copiados:
+                    continue   # já copiado antes e descartado (ou movido) pelo usuário
                 destino = nome_livre(destino)
                 destino.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(arquivo, destino)
                 _acertar_data(destino, data)
+                novos.append((str(arquivo),))
                 resultado["privados" if eh_privado else "copiados"] += 1
                 if ao_avancar:
                     ao_avancar()
         if eh_privado:
             estrutura.ocultar(biblioteca / estrutura.PASTA_PRIVADA)
+    if banco and novos:
+        with banco.lock:
+            banco.conexao.executemany("INSERT OR IGNORE INTO steam_copias (origem) VALUES (?)", novos)
+            banco.conexao.commit()
     if any(resultado[k] for k in ("copiados", "privados")):
         log.info("Steam: %s", resultado)
     return resultado

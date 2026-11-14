@@ -32,6 +32,8 @@ def _rotulo_origem(caminho: str, raiz: Path) -> str:
         return "Google Fotos"
     if tipo == "celular":
         return "Celular"
+    if tipo == "steam":
+        return "Steam"
     try:
         return str(Path(caminho).parent.relative_to(raiz)) or "Biblioteca"
     except ValueError:

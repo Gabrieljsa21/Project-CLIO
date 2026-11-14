@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-14
+
+### Corrigido
+- **Prints da Steam iguais a fotos do Google** (pedido do usuário: "pretendo tirar os prints do google fotos, deixar apenas na steam e um backup no hd externo"): a cópia em `Biblioteca\Steam\<Jogo>` passa a ser a oficial e a do Google vira a duplicata sugerida para descarte (antes era o contrário). Na biblioteca do usuário: os 329 prints do B&S enviados ao Blade & Soul NEO.
+- **Print da Steam descartado não volta**: a CLIO guarda (tabela `steam_copias`) quais prints já copiou da Steam; um print descartado ou movido não é copiado de novo na análise seguinte.
+
 ## [0.12.0] - 2026-11-14
 
 ### Adicionado
