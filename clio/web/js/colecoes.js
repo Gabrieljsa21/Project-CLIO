@@ -167,6 +167,8 @@ Clio.colecoes = {
           <button class="bt pequeno" id="col-enviar-steam" title="Põe estes prints na Steam, num jogo de lá; depois é só enviar pela própria Steam">Enviar para a Steam</button></div>` : ''}
         ${this.jogoDaSteam() ? `<div class="col-acoes">
           <button class="bt pequeno perigo" id="col-privado" title="Os prints deste jogo vão para a pasta privada (oculta) e somem da Clio">Privado</button></div>` : ''}
+        ${colecao === this.JOGOS && !ano ? `<div class="col-acoes">
+          <button class="bt pequeno" id="col-nuvem" hidden title="Capturas da Steam Cloud: baixar as que faltam e limpar a nuvem">Nuvem da Steam</button></div>` : ''}
         ${ajustavel ? `<div class="col-acoes">
           <button class="bt pequeno" id="col-renomear">Renomear</button>
           <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
@@ -182,6 +184,7 @@ Clio.colecoes = {
     if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
     if (colecao === this.JOGOS) this.ligarJogos(modal);
+    if (colecao === this.JOGOS && !ano) Clio.nuvemSteam.mostrarBotao(Clio.$('col-nuvem'));
     if (this.jogoDaSteam()) Clio.$('col-privado').addEventListener('click', () => this.tornarPrivado(ano));
     if (this.jogoParaEnviar()) Clio.$('col-enviar-steam').addEventListener('click', () => Clio.envioSteam.abrir(ano, this.porJogo()[ano] || []));
     if (!colecao) this.ligarAgenda(modal);

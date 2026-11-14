@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-14
+
+### Adicionado
+- **Nuvem da Steam** (pedido do usuário: baixar e limpar as capturas da Steam Cloud pela HESTIA, comparando com `<biblioteca>/Steam` e pedindo confirmação antes de apagar): botão na página Jogos, que só aparece com a HESTIA (porta 8770) no ar. A CLIO lê a nuvem pela HESTIA (~4 s por página de 50, com andamento) e casa cada captura com o HD por nome original e tamanho. **Baixar** traz as que só estão na nuvem para a pasta do jogo (jogo adulto vai para a pasta privada), conferindo o tamanho. **Limpar a nuvem** abre a confirmação com um jogo por linha (dá para desmarcar) e apaga só as que têm cópia no HD que abre como imagem, conferida de novo na hora. Na conta do usuário: 1.669 capturas, 155 já no HD, 1.514 só na nuvem (~680 MB).
+- Print baixado da nuvem e depois descartado não é baixado de novo (`steam_copias`).
+
 ## [0.12.1] - 2026-11-14
 
 ### Corrigido

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, jogos, olhos, preferencias, revisao, steam, steam_envio
+from clio import __version__, aniversarios, colecoes, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -58,6 +58,10 @@ class PedidoEnvioSteam(BaseModel):
     appid: str
 
 
+class PedidoNuvem(BaseModel):
+    appids: list[str]
+
+
 class PedidoCategoria(BaseModel):
     ids: list[int]
     categoria: str | None   # None devolve a decisão para a IA
@@ -77,6 +81,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     banco = Banco(caminho_banco)
     analise = Analise(banco, Clip())
     organizador = Organizador(banco)
+    capturas = nuvem.Nuvem(banco)
     app.state.banco, app.state.analise, app.state.organizador = banco, analise, organizador
 
     @app.get("/api/saude")
@@ -236,6 +241,42 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             return steam_envio.enviar(banco, pedido.ids, appid)
         except RuntimeError as erro:
             raise HTTPException(409, str(erro)) from erro
+
+    @app.get("/api/nuvem")
+    def nuvem_estado():
+        """Capturas da Steam Cloud: andamento e resumo da última leitura.
+        `disponivel` falso (HESTIA desligada) esconde a parte da nuvem."""
+        return {"disponivel": nuvem.hestia_no_ar(), **capturas.estado()}
+
+    def _nuvem(acao, *args):
+        try:
+            acao(*args)
+        except RuntimeError as erro:
+            raise HTTPException(409, str(erro)) from erro
+        return capturas.estado()
+
+    def _biblioteca() -> Path:
+        """Ler a nuvem só olha o HD: não precisa esperar a análise."""
+        raiz = analise.raiz or (Path(preferencias.carregar()["biblioteca"]) if preferencias.carregar()["biblioteca"] else None)
+        if raiz is None:
+            raise HTTPException(409, "Escolha a pasta da biblioteca primeiro")
+        return raiz
+
+    @app.post("/api/nuvem/ler")
+    def nuvem_ler():
+        """Lê a nuvem pela HESTIA (~4 s por página de 50) e compara com o HD."""
+        return _nuvem(capturas.ler, _biblioteca())
+
+    @app.post("/api/nuvem/baixar")
+    def nuvem_baixar():
+        """Baixa o que só está na nuvem; no fim, a análise põe na biblioteca."""
+        raiz = _raiz_pronta()
+        return _nuvem(capturas.baixar, raiz, lambda: analise.rodando or analise.iniciar(raiz))
+
+    @app.post("/api/nuvem/apagar")
+    def nuvem_apagar(pedido: PedidoNuvem):
+        """Apaga da nuvem só as que têm cópia no HD conferida (a tela confirma antes)."""
+        return _nuvem(capturas.apagar, pedido.appids)
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):

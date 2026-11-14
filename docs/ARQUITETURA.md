@@ -14,6 +14,7 @@ clio/
   banco.py          SQLite: tabela arquivos (1 linha por arquivo) e operacoes (desfazer)
   midia.py          leitura de foto/vídeo: EXIF, miniatura, dHash, nitidez, .json do Takeout
   olhos.py          olho fechado (MediaPipe Face Landmarker), cache por SHA na tabela olhos
+  nuvem.py          capturas da Steam Cloud pela HESTIA: comparar com o HD, baixar, apagar
   ia.py             CLIP em ONNX Runtime (download, carga, embeddings, classificação)
   classificacao.py  regras puras que decidem a categoria final (testadas)
   analise.py        thread de análise com andamento
@@ -133,6 +134,15 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 - `biblioteca.origem` reconhece `Steam/<Jogo>/` (tipo "steam"), que tem a maior prioridade em `resolver_copias`: o usuário guarda prints na Steam e quer tirá-los do Google.
 - `steam.importar(..., banco=)` registra em `steam_copias` cada arquivo de origem já copiado. Sem esse registro, descartar a cópia na CLIO fazia a análise seguinte copiar de novo (a importação só olhava se o destino existia).
+
+## Nuvem da Steam pela HESTIA (0.13.0, 2026-11-14)
+
+- Divisão combinada com o usuário: a HESTIA (`URL_HESTIA`, porta 8770) é a única que fala com a conta da Steam; ela lista (`GET /capturas/nuvem?pagina=N`, 50 por página), entrega a URL do original e apaga (`POST /capturas/nuvem/apagar`, até 50). A CLIO compara, baixa e confirma. Contrato em Project-HESTIA, `docs/ARQUITETURA.md`.
+- Casamento por nome original (`AAAAMMDDhhmmss_N.jpg`) + tamanho em `Steam/`, `.privado/Steam/` e `Clio/Descartadas/Steam/` (medido: 147 de 147 batem). Situações: `hd`, `descartada`, `nuvem` e `ignorada` (já copiada antes e sumida do HD: não baixa nem apaga). A origem `nuvem:<appid>/<nome>` entra em `steam_copias` ao baixar.
+- Baixa em 4 conexões para `<pasta do jogo>/<nome>.parte`, confere os bytes e renomeia; a data vem do nome. A pasta e a regra de adulto são as mesmas da importação da Steam.
+- Apagar recebe os appids marcados na confirmação e reconfere cada cópia (existe, mesmo tamanho, `Image.verify`) antes de mandar à HESTIA; o que não passa volta como falha e fica na nuvem.
+- Ler não espera a análise (só olha o HD); baixar espera, e no fim dispara a análise para as capturas entrarem na biblioteca. Página que falha (HESTIA reiniciando) tem 3 novas tentativas (3, 10 e 25 s); sem login não repete.
+- O botão só aparece se a porta da HESTIA abre (teste de 0,5 s); sem ela, a CLIO segue igual.
 
 ## Pendências
 

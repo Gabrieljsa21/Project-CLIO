@@ -13,6 +13,9 @@ PASTA_WEB = Path(__file__).resolve().parent / "web"
 HOST = os.environ.get("CLIO_HOST", "127.0.0.1")
 PORTA = int(os.environ.get("CLIO_PORTA", "8795"))
 
+# HESTIA: a única que fala com a conta da Steam (capturas da nuvem).
+URL_HESTIA = os.environ.get("CLIO_HESTIA", "http://127.0.0.1:8770")
+
 # Pasta criada dentro da pasta escolhida para receber os arquivos organizados.
 # A varredura sempre pula essa pasta.
 NOME_PASTA_SAIDA = "Clio"

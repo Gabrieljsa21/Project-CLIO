@@ -59,6 +59,7 @@ correção fica no banco e vale nas próximas análises.
 - **Para confirmar**: álbuns de print (B&S, BDO...) e prints parecidos com os de um jogo conhecido; edite o nome e confirme, ou "Não é jogo".
 - **Enviar para a Steam** (página de um jogo que não veio da Steam, ex.: Blade & Soul do Google): escolha o jogo da Steam (nome, link da loja ou appid); com a Steam fechada, os prints vão para a pasta de prints dele. Depois, na Steam: Biblioteca → o jogo → Prints → selecione → Enviar.
 - **Privado** (página de um jogo da Steam): os prints vão para a pasta privada e somem da CLIO.
+- **Nuvem da Steam** (página Jogos; só aparece com a HESTIA ligada): mostra quantas capturas estão na Steam Cloud, quantas já têm cópia no HD e quantas só estão na nuvem, por jogo. **Baixar** traz as que faltam (jogo adulto vai para a pasta privada). **Limpar a nuvem** pede confirmação, com um jogo por linha, e apaga da nuvem só as que têm cópia no HD conferida; as cópias no HD ficam.
 
 ## Revisão de duplicatas e quase iguais
 
