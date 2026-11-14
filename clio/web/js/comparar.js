@@ -90,7 +90,7 @@ Clio.comparar = {
         <div class="comp-rodape">
           <span class="comp-num">${k + 1}</span>
           <span class="comp-meta">${this.descricao(item)}</span>
-          ${grupo.sugeridas.includes(item.id) ? '<span class="comp-sugerida" title="Sugestão do Clio">★</span>' : ''}
+          ${grupo.sugeridas.includes(item.id) ? '<span class="comp-sugerida" title="Sugestão da Clio">★</span>' : ''}
         </div>
         <span class="comp-selo"></span>
       </div>`).join('');
@@ -98,7 +98,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="Clique (ou 1 a 9) para manter ou descartar; dá para manter mais de uma. Enter confirma, ← volta, → pula, Esc sai e guarda o que já decidiu. A ★ é a sugestão do Clio (a mais nítida).">ⓘ</span></h2>
+          <span class="info" title="Clique (ou 1 a 9) para manter ou descartar; dá para manter mais de uma. Enter confirma, ← volta, → pula, Esc sai e guarda o que já decidiu. A ★ é a sugestão da Clio (a mais nítida).">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
       </div>

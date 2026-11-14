@@ -22,10 +22,52 @@ Clio.colecoes = {
 
   async carregarInfo() {
     try {
-      const dados = await Clio.api('/api/colecoes');
+      const [dados, agenda] = await Promise.all([Clio.api('/api/colecoes'), Clio.api('/api/agenda/sugestoes')]);
       this.info = dados.colecoes;
       this.ocultas = dados.ocultas || [];
-    } catch { this.info = {}; this.ocultas = []; }
+      this.daAgenda = agenda.eventos || [];
+    } catch { this.info = {}; this.ocultas = []; this.daAgenda = []; }
+  },
+
+  /* Eventos da agenda com fotos naquelas datas: coleção nova ou já existente. */
+  secaoAgenda() {
+    if (!(this.daAgenda || []).length) return '';
+    const datas = (dias) => (dias.length > 1 ? `${this.dataCurta(dias[0])} a ${this.dataCurta(dias[dias.length - 1])}` : this.dataCurta(dias[0]))
+      + ` de ${dias[0].slice(0, 4)}`;
+    return `<h3 class="col-sub">Da agenda
+        <span class="info" title="Eventos da sua agenda pessoal (exportada pela GAIA) com fotos naquelas datas. Criar põe os dias inteiros numa coleção com o nome do evento; se já existe uma com o mesmo nome (RDPA 5.0 → RDPA), as fotos entram nela.">ⓘ</span></h3>
+      ${this.daAgenda.map((e, n) => `
+      <div class="col-evento agenda-evento" data-n="${n}">
+        <div class="col-evento-topo">
+          <strong>${e.titulo}</strong>
+          <small>${datas(e.dias)} · ${e.fotos} fotos</small>
+          <span class="espaco"></span>
+          <button class="bt" data-incluir="0">Ignorar</button>
+          <button class="bt principal" data-incluir="1">${e.existente ? `Pôr em ${e.colecao}` : 'Criar coleção'}</button>
+        </div>
+        <div class="col-evento-fotos">${e.amostra.map((id) => `<img src="/api/miniatura/${id}" loading="lazy" alt="">`).join('')}</div>
+      </div>`).join('')}`;
+  },
+
+  ligarAgenda(modal) {
+    modal.querySelectorAll('.agenda-evento').forEach((bloco) => {
+      const evento = this.daAgenda[Number(bloco.dataset.n)];
+      bloco.querySelectorAll('[data-incluir]').forEach((b) => b.addEventListener('click', async () => {
+        const incluir = b.dataset.incluir === '1';
+        bloco.classList.add('decidido');
+        try {
+          await Clio.api(`/api/colecoes/${encodeURIComponent(evento.colecao)}/dias`, { method: 'POST', body: { dias: evento.dias, incluir } });
+          if (!incluir) { this.daAgenda = this.daAgenda.filter((x) => x !== evento); bloco.remove(); return; }
+          await Clio.app.recarregarItens();   // as fotos ganham a coleção nova
+          await this.carregarInfo();
+          if (Clio.modal.aberto()) this.ir([evento.colecao]);
+          Clio.aviso(evento.existente ? `Fotos em ${evento.colecao}` : `Coleção "${evento.colecao}" criada`, 'ok');
+        } catch (erro) {
+          bloco.classList.remove('decidido');
+          Clio.aviso(erro.message, 'erro');
+        }
+      }));
+    });
   },
 
   async abrir() {
@@ -88,6 +130,7 @@ Clio.colecoes = {
       const nomes = Object.keys(grupos).sort((a, b) => grupos[b].length - grupos[a].length);
       corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${nomes.map((n) => this.ladrilho(n, grupos[n],
         `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
+      corpo += this.secaoAgenda();
       if ((this.ocultas || []).length) {
         corpo += `<details class="col-ocultas"><summary>Ocultas (${this.ocultas.length})</summary>
           ${this.ocultas.map((c, n) => `<div class="col-oculta"><span>${c.nome}</span><small>${Clio.formatarNumero(c.fotos)} fotos</small>
@@ -128,6 +171,7 @@ Clio.colecoes = {
       this.ampliar(this.listaAtual, Number(m.dataset.n))));
     if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
+    if (!colecao) this.ligarAgenda(modal);
     if (ajustavel) {
       Clio.$('col-renomear').addEventListener('click', () => this.renomear(colecao));
       Clio.$('col-ocultar').addEventListener('click', () => this.ocultar(colecao));
@@ -262,12 +306,13 @@ Clio.colecoes = {
         <div class="col-evento aniv-evento" data-chave="${e.chave}">
           <div class="col-evento-topo">
             <strong>${e.dias.length > 1 ? `${this.dataCurta(e.dias[0])} a ${this.dataCurta(e.dias[e.dias.length - 1])}` : this.dataCurta(e.dias[0])}</strong>
-            <small>${e.fotos} fotos${e.motivo === 'bolo' ? ` · ${e.bolo} com bolo` : ' · perto da data de um aniversário'}</small>
+            <small>${e.fotos} fotos${e.motivo === 'bolo' ? ` · ${e.bolo} com bolo` : e.motivo === 'agenda' ? ' · pela agenda' : ' · perto da data de um aniversário'}</small>
             <span class="espaco"></span>
             <input class="aniv-nome" list="lista-aniversariantes" value="${e.sugestao || ''}" placeholder="Aniversariante">
             <button class="bt" data-status="nao_e">Não é</button>
             <button class="bt principal" data-status="confirmado">Confirmar</button>
           </div>
+          ${(e.agenda || []).length ? `<div class="aniv-agenda">Agenda: ${e.agenda.map((n) => `<button class="aniv-chip" data-nome="${n.replace(/"/g, '&quot;')}">${n}</button>`).join('')}</div>` : ''}
           <div class="col-evento-fotos">${e.amostra.map((id) => `<img src="/api/miniatura/${id}" loading="lazy" alt="">`).join('')}</div>
         </div>`).join('')}`;
     }
@@ -277,6 +322,9 @@ Clio.colecoes = {
   ligarConfirmacoes(modal) {
     modal.querySelectorAll('.aniv-evento').forEach((bloco) => {
       const evento = this.aniv.eventos.find((e) => e.chave === bloco.dataset.chave);
+      bloco.querySelectorAll('.aniv-chip').forEach((chip) => chip.addEventListener('click', () => {
+        bloco.querySelector('.aniv-nome').value = chip.dataset.nome;
+      }));
       bloco.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
         const status = b.dataset.status;
         const pessoa = bloco.querySelector('.aniv-nome').value.trim();

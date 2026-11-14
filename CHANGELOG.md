@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-13
+
+### Adicionado
+- **Agenda pessoal** (pedido do usuário: "vc n consegue ver minha agenda p ter noção dos eventos?"): a GAIA exporta título e datas do calendário principal da conta pessoal para `data/agenda.json` (GAIA 0.54.0); a CLIO não tem login próprio no Google.
+  - **Aniversários pela agenda**: "Aniversário X" dá a data de X e "Meu Aniversário"/"Parabéns!" a do dono. O nome é casado com as pessoas marcadas sem acento nem maiúsculas ("Fer" = "Fernanda", "Leo" = "leo"; parentesco como "Tio Zeca" não casa sozinho com outro tio). Festa perto da data sugere a pessoa (mais peso para quem está nas fotos e para a data mais próxima), e dias com a pessoa em 3+ fotos perto da data viram aniversário "pela agenda", mesmo sem bolo. Na biblioteca real: de 21 para 45 aniversários.
+  - Cada aniversário para confirmar mostra os aniversariantes da agenda naquela época como atalhos; clicar preenche o nome (festa conjunta de 19/set/2022: você, Davi e Alice).
+  - **Coleções pela agenda**: seção "Da agenda" nas coleções com eventos que têm fotos naquelas datas. "Criar coleção" faz uma coleção com o nome do evento ("Casamento Lucas"); se já existe uma com o mesmo nome, as fotos entram nela ("RDPA 5.0" → RDPA). "Ignorar" esconde.
+
+### Alterado
+- Textos no feminino: "a CLIO" (pedido do usuário).
+
 ## [0.7.0] - 2026-11-13
 
 ### Adicionado

@@ -9,7 +9,7 @@ O Takeout do Google Fotos traz, dentro de `Google Fotos/`:
 
 Decisões (pedido do usuário, 2026-11-13): a Lixeira sai da biblioteca (vai
 para `Clio/Descartadas/Lixeira do Google`, que a varredura ignora) e a Pasta
-trancada vai para `<biblioteca>/.privado`, pasta oculta que o CLIO nunca lê
+trancada vai para `<biblioteca>/.privado`, pasta oculta que a CLIO nunca lê
 nem mostra. As duas mudanças são um lote de operações e o Desfazer volta.
 """
 

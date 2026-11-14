@@ -117,3 +117,28 @@ def test_renomear_nao_perde_dias_confirmados(tmp_path):
     colecoes.ajustar(banco, ["RDPA"], nome="")                     # volta a se chamar RDPA
     por_id, _ = colecoes.calcular(banco, raiz)
     assert "RDPA" in por_id[outro_ano]
+
+
+def test_sugestoes_da_agenda(tmp_path):
+    banco = Banco(tmp_path / "clio.db")
+    raiz = str(tmp_path)
+    for n in range(4):
+        _foto(banco, raiz, n, album="RDPA 2025")
+    for n in range(6):
+        _foto(banco, raiz, 10 + n, album="Eu", dia="2022-07-30")          # em "Eu": não impede a sugestão
+        _foto(banco, raiz, 20 + n, dia="2026-11-21")
+    _foto(banco, raiz, 30, dia="2022-10-29")                               # só 1 foto: não sugere
+    agenda = [
+        {"titulo": "Casamento Lucas", "inicio": datetime.date(2022, 7, 30), "fim": datetime.date(2022, 7, 30)},
+        {"titulo": "RDPA 5.0", "inicio": datetime.date(2026, 11, 20), "fim": datetime.date(2026, 11, 22)},
+        {"titulo": "Casamento Leo", "inicio": datetime.date(2022, 10, 29), "fim": datetime.date(2022, 10, 29)},
+        {"titulo": "Aniversário Alice", "inicio": datetime.date(2022, 7, 30), "fim": datetime.date(2022, 7, 30)},
+    ]
+    sugestoes = {s["titulo"]: s for s in colecoes.sugestoes_agenda(banco, raiz, agenda)}
+    assert set(sugestoes) == {"Casamento Lucas", "RDPA 5.0"}
+    assert sugestoes["RDPA 5.0"]["colecao"] == "RDPA" and sugestoes["RDPA 5.0"]["existente"]
+    assert not sugestoes["Casamento Lucas"]["existente"]
+    colecoes.decidir_dias(banco, "Casamento Lucas", sugestoes["Casamento Lucas"]["dias"], True, raiz)
+    por_id, info = colecoes.calcular(banco, raiz)
+    assert "Casamento Lucas" in info and len([i for i, c in por_id.items() if "Casamento Lucas" in c]) == 6
+    assert "Casamento Lucas" not in {s["titulo"] for s in colecoes.sugestoes_agenda(banco, raiz, agenda)}

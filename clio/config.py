@@ -1,4 +1,4 @@
-"""Caminhos e configuração do CLIO."""
+"""Caminhos e configuração da CLIO."""
 
 import os
 from pathlib import Path

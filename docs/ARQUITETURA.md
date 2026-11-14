@@ -1,4 +1,4 @@
-# Arquitetura do CLIO
+# Arquitetura da CLIO
 
 ## Visão geral (0.1.0, 2026-11-13)
 
@@ -61,8 +61,8 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **pywebview (WebView2) em vez de aba do navegador.** Pedido do usuário: "prefiro q seja uma janela". O servidor roda numa thread e a janela no processo principal; fechar a janela encerra o servidor. A janela abre na hora com uma tela de "Abrindo" e troca para a página quando o uvicorn fica pronto (Doherty). Dados da WebView (localStorage) em `data/janela/`.
 - **Instância única.** Se a porta 8795 já responde, o segundo início só traz a janela existente para a frente.
 - **Escolher pasta** usa `create_file_dialog` da janela; o tkinter em subprocesso fica só para `--navegador`.
-- **Ícone.** `clio/web/icone.ico`, se existir, vira o ícone da janela e da barra de tarefas (WM_SETICON); o processo tem AppUserModelID próprio para não agrupar com outros Python. O emblema do CLIO ainda vai ser criado.
-- **Sem console.** O `pythonw.exe` do venv do uv é um atalho que abre o `python.exe` base: quem inicia o CLIO deve usar CREATE_NO_WINDOW (console invisível herdado), nunca DETACHED_PROCESS, que fazia o filho abrir um terminal.
+- **Ícone.** `clio/web/icone.ico`, se existir, vira o ícone da janela e da barra de tarefas (WM_SETICON); o processo tem AppUserModelID próprio para não agrupar com outros Python. O emblema da CLIO ainda vai ser criado.
+- **Sem console.** O `pythonw.exe` do venv do uv é um atalho que abre o `python.exe` base: quem inicia a CLIO deve usar CREATE_NO_WINDOW (console invisível herdado), nunca DETACHED_PROCESS, que fazia o filho abrir um terminal.
 
 ## Biblioteca, Takeout e vigia (0.3.0, 2026-11-13)
 
@@ -70,7 +70,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **`preferencias.py`**: `data/config.json` com `biblioteca` (última pasta escolhida) e `pasta_takeout` (padrão: a Downloads do Windows).
 - **`takeout.py`**: extrai só `Takeout/Google Fotos|Google Photos/...` para `<biblioteca>/Google Fotos/...`, por arquivo temporário `.parcial` (pulado pela varredura), com a data do ZIP no arquivo para a análise incremental. Arquivo igual (mesmo tamanho) é pulado; diferente ganha " (2)". Cada ZIP vira uma linha em `importacoes` (nome + tamanho) e não é lido de novo.
 - **Fase "importando"** antes da varredura, só quando a pasta analisada é a biblioteca.
-- **`--vigiar`** para o agendador da GAIA: com o CLIO aberto usa `POST /api/vigiar` e acompanha `/api/estado`; fechado, roda a análise no próprio processo. Resumo `{novos, importados, total}` em JSON na saída padrão.
+- **`--vigiar`** para o agendador da GAIA: com a CLIO aberta usa `POST /api/vigiar` e acompanha `/api/estado`; fechado, roda a análise no próprio processo. Resumo `{novos, importados, total}` em JSON na saída padrão.
 
 ## Revisão e estrutura do Takeout (0.4.0, 2026-11-13)
 
@@ -98,6 +98,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 - **Tabela `colecao_ajustes`** (original, nome, oculta). `colecoes._calcular_original` faz todo o cálculo pelo nome original do álbum; `calcular` só aplica os ajustes na saída (troca o nome, tira as ocultas, junta nomes iguais e lista os `originais` de cada uma). `colecao_dias` continua no nome original, então renomear não perde as confirmações; `sugestoes` e `decidir_dias` recebem o nome mostrado e voltam para o original.
 - **Tela otimista**: `POST /api/colecoes-ajustar`, depois troca o nome nos itens já carregados e redesenha com `/api/colecoes` (~0,2 s); `/api/resultado` (~2 s) recarrega solto e confere.
+
+## Agenda pessoal (0.8.0, 2026-11-13)
+
+- **Origem**: a GAIA (que já tem o OAuth do Google Agenda) grava `data/agenda.json` com título, início e fim (dia) dos eventos do calendário `primary` da conta pessoal, de 2010 até o ano que vem, um ano por chamada (a API devolve até 250 por página). Roda na vigia diária e ao ligar a CLIO se a cópia tiver mais de 20 h. Feriados, Duolingo e lançamentos da Steam ficam de fora por estarem em outros calendários.
+- **`agenda.py`**: lê o arquivo; `casar_nome` tenta nome exato, primeiro nome (não vale para parentesco: tio, tia, vô...) e prefixo de 3+ letras, sempre exigindo um único candidato; `nome_da_colecao` tira emoji, versão e ano ("RDPA 5.0" → "RDPA").
+- **Aniversários**: bônus da agenda = (10 se a pessoa está nas fotos, senão 3) − 2 × distância em dias (até 3); o dono só leva a penalidade de "está em toda festa" quando a agenda não diz que a data é dele. Eventos "agenda": pessoa em 3+ fotos a até 3 dias da data. `agenda` no evento lista todos os aniversariantes da agenda naquela época (festas conjuntas).
+- **`colecoes.sugestoes_agenda`**: eventos (menos aniversários) com 5+ fotos nos dias; some se 80% das fotos já estão na coleção de destino (estar em "Eu" não conta) ou se os dias já foram decididos. Confirmar usa `colecao_dias`, então uma coleção pode existir só de dias, sem álbum.
 
 ## Pendências
 

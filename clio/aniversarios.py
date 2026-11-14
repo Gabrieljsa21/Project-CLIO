@@ -12,6 +12,9 @@ de aniversarios, q qnd entrasse escolhia o ano, e depois aniversariante").
 3. **Aprender**: confirmado "Aniversário de Carla em 7/mai", os dias de outros
    anos perto de 7/mai em que a Carla aparece também viram sugestão, mesmo sem
    foto de bolo.
+4. **Agenda** (`agenda.py`, exportada pela GAIA): "Aniversário X" na agenda dá
+   a data de X; festa a até 3 dias dessa data sugere X, e dias com X em 2+ fotos
+   perto da data viram aniversário "pela agenda", mesmo sem bolo.
 
 As decisões ficam na tabela `aniversarios` (chave = primeiro dia do evento).
 """
@@ -22,6 +25,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+from clio import agenda as agenda_mod
 from clio.banco import Banco
 
 PROMPTS_ANIVERSARIO = ["a birthday cake with lit candles", "people singing happy birthday around a cake",
@@ -31,6 +35,8 @@ PROMPTS_CONTRASTE = ["a party", "a meal at a restaurant", "a group photo of frie
 LIMIAR_BOLO = 0.5
 JANELA_DIAS = 10            # "mesma época" em outro ano: ± 10 dias da data
 MIN_FOTOS_PELA_DATA = 3     # aniversário aprendido: a pessoa em 3+ fotos do dia
+JANELA_AGENDA = 3           # festa a até 3 dias da data da agenda é dessa pessoa
+MIN_FOTOS_PELA_AGENDA = 3
 
 _vetores: np.ndarray | None = None
 
@@ -86,8 +92,40 @@ def dono(banco: Banco, raiz: str) -> str | None:
     return None
 
 
-def eventos(banco: Banco, raiz: str, clip) -> list[dict]:
-    """Aniversários detectados, aprendidos e confirmados, do mais novo ao mais antigo."""
+def _perto_da_agenda(dia: datetime.date, mes_dia: tuple[int, int], janela: int = JANELA_AGENDA) -> bool:
+    """`dia` a até `janela` dias do aniversário (mês, dia) em algum ano vizinho."""
+    mes, dia_mes = mes_dia
+    for ano in (dia.year - 1, dia.year, dia.year + 1):
+        try:
+            data = datetime.date(ano, mes, dia_mes)
+        except ValueError:   # 29/fev em ano comum
+            data = datetime.date(ano, mes, 28)
+        if abs((dia - data).days) <= janela:
+            return True
+    return False
+
+
+def _distancia_agenda(dias: list[datetime.date], mes_dia: tuple[int, int] | None) -> int | None:
+    """Menor distância (em dias) entre o evento e o aniversário da agenda, se
+    estiver dentro da janela; None se longe ou sem data."""
+    if not mes_dia:
+        return None
+    melhor = None
+    for dia in dias:
+        for ano in (dia.year - 1, dia.year, dia.year + 1):
+            try:
+                data = datetime.date(ano, *mes_dia)
+            except ValueError:
+                data = datetime.date(ano, mes_dia[0], 28)
+            distancia = abs((dia - data).days)
+            if distancia <= JANELA_AGENDA and (melhor is None or distancia < melhor):
+                melhor = distancia
+    return melhor
+
+
+def eventos(banco: Banco, raiz: str, clip, eventos_agenda: list[dict] | None = None) -> list[dict]:
+    """Aniversários detectados, aprendidos, da agenda e confirmados, do mais
+    novo ao mais antigo. `eventos_agenda` (testes) substitui `agenda.json`."""
     linhas = banco.consultar(
         "SELECT id, data_foto, embedding, sha256 FROM arquivos WHERE raiz = ? AND data_foto IS NOT NULL "
         "AND categoria != 'copia_album'", (raiz,))
@@ -138,6 +176,16 @@ def eventos(banco: Banco, raiz: str, clip) -> list[dict]:
             grupos[inicio] = ([datetime.date.fromisoformat(d) for d in json.loads(decisao["dias"])], "manual")
 
     eu = dono(banco, raiz)
+    pessoas_marcadas = sorted({n for nomes in pessoas_sha.values() for n in nomes})
+    nascimentos = agenda_mod.aniversarios(
+        agenda_mod.carregar() if eventos_agenda is None else eventos_agenda, pessoas_marcadas, eu)
+    # Agenda: perto da data de alguém, com a pessoa nas fotos, é o aniversário dela.
+    for pessoa, mes_dia in nascimentos.items():
+        dias = [d for d, v in por_dia.items()
+                if v["pessoas"][pessoa] >= MIN_FOTOS_PELA_AGENDA and _perto_da_agenda(d, mes_dia)]
+        for grupo in _agrupar_dias(dias):
+            if not any(set(grupo) & set(g) for g, _ in grupos.values()):
+                grupos[grupo[0]] = (grupo, "agenda")
     datas_festas: dict[str, list[datetime.date]] = defaultdict(list)   # pessoa -> dias de festa em que aparece
     for inicio, (dias, _motivo) in grupos.items():
         for nome in set().union(*(set(por_dia[d]["pessoas"]) for d in dias)):
@@ -160,11 +208,18 @@ def eventos(banco: Banco, raiz: str, clip) -> list[dict]:
                                    for r, p in confirmados)
             nota = (no_bolo[nome] / total_bolo if total_bolo else 0) + 0.3 * min(presentes[nome], 10) / 10
             nota += 2.0 * perto * especificidade + 5 * confirmado_perto
-            if nome == eu and not confirmado_perto:
+            distancia = _distancia_agenda(dias, nascimentos.get(nome))
+            if distancia is not None:
+                # A agenda diz que é o aniversário dela: vale mais quanto mais perto
+                # da data e se ela aparece nas fotos (festa conjunta tem vários).
+                nota += (10 if presentes[nome] else 3) - 2 * distancia
+            elif nome == eu and not confirmado_perto:
                 nota -= 0.5   # o dono está em quase toda festa
             return nota
 
-        candidatos = sorted(presentes, key=lambda n: -pontuacao(n))
+        # Da agenda, mesmo sem estar marcada nas fotos (ex.: alguém que não tem rosto nomeado).
+        da_agenda = [n for n, md in nascimentos.items() if _distancia_agenda(dias, md) is not None]
+        candidatos = sorted(set(presentes) | set(da_agenda), key=lambda n: -pontuacao(n))
         decisao = decisoes.get(inicio.isoformat(), {})
         ids = [i for d in dias for i in por_dia[d]["ids"]]
         com_bolo = [i for d in dias for i in por_dia[d]["bolo"]]
@@ -177,6 +232,7 @@ def eventos(banco: Banco, raiz: str, clip) -> list[dict]:
             "motivo": motivo,
             "pessoas": candidatos,
             "sugestao": candidatos[0] if candidatos else None,
+            "agenda": [n for n in candidatos if n in da_agenda],   # aniversariantes da agenda nessa época
             "status": decisao.get("status"),
             "pessoa": decisao.get("pessoa"),
             "amostra": (com_bolo + [i for i in ids if i not in com_bolo])[:8],

@@ -1,8 +1,8 @@
-# Funcionalidades do CLIO
+# Funcionalidades da CLIO
 
-Estado atual do app (0.7.0).
+Estado atual do app (0.8.0).
 
-O CLIO abre numa janela própria; fechar a janela encerra o CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
+A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
 ## Tela principal
 
@@ -40,6 +40,7 @@ correção fica no banco e vale nas próximas análises.
 
 - Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Ano → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
 - Coleção concentrada num lugar longe de casa (mais de 5 km) puxa as outras fotos tiradas ali (ⓘ no título mostra quantas).
+- **Da agenda**: eventos da agenda com fotos naquelas datas. "Criar coleção" usa o nome do evento; se já existe uma coleção com esse nome (RDPA 5.0 → RDPA), as fotos entram nela. "Ignorar" esconde.
 - Na página de uma coleção: **Renomear** (Enter salva, Esc cancela, vazio volta ao nome do álbum) e **Ocultar** (com "Desfazer" no aviso). **Ocultas (N)**, no fim da lista, traz de volta com "Mostrar". Dois álbuns com o mesmo nome novo viram uma coleção só. Aniversários não se renomeia nem se oculta.
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
 
@@ -47,7 +48,8 @@ correção fica no banco e vale nas próximas análises.
 
 - Primeira coleção do botão **Coleções**: Aniversários → Ano → Aniversariante → fotos (o dia inteiro do aniversário).
 - Cada ano mostra os confirmados (ladrilho por aniversariante) e "Para confirmar": data, fotos de amostra, nome sugerido (editável, com a lista de pessoas), "Não é" e "Confirmar".
-- Ao confirmar, o CLIO aprende a data da pessoa e sugere o aniversário dela nos outros anos.
+- Com a agenda pessoal (exportada pela GAIA), "Aniversário X" vira a data de X: festas perto dela sugerem X, e dias com X nas fotos perto da data aparecem "pela agenda". Os aniversariantes da agenda naquela época aparecem como atalhos clicáveis.
+- Ao confirmar, a CLIO aprende a data da pessoa e sugere o aniversário dela nos outros anos.
 - Com o filtro de pessoa, aparecem só os aniversários em que ela está.
 
 ## Revisão de duplicatas e quase iguais
@@ -60,8 +62,8 @@ correção fica no banco e vale nas próximas análises.
 ## Google Takeout
 
 - As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.
-- A **Lixeira** do Google não é importada; a **Pasta trancada** vai para `Biblioteca\.privado`, oculta e ignorada pelo CLIO.
-- A pasta escolhida vira a **biblioteca** e fica salva; ao abrir, o CLIO importa ZIPs novos e analisa só o que mudou.
+- A **Lixeira** do Google não é importada; a **Pasta trancada** vai para `Biblioteca\.privado`, oculta e ignorada pela CLIO.
+- A pasta escolhida vira a **biblioteca** e fica salva; ao abrir, a CLIO importa ZIPs novos e analisa só o que mudou.
 - ZIPs `takeout-*.zip` na pasta de downloads são extraídos sozinhos para `Biblioteca\Google Fotos` (sem sobrescrever nem apagar o ZIP).
 - Sem biblioteca, a tela mostra os 3 passos do Takeout e o botão "Abrir Takeout".
 - `--vigiar` faz a mesma importação e análise sem janela (usado pela GAIA uma vez por dia).

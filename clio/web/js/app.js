@@ -29,7 +29,7 @@ Clio.app = {
       // Tesler: com a biblioteca já escolhida, abre direto nela (importa ZIPs
       // novos do Takeout e analisa só o que mudou); sem ela, o guia de início.
       const prefs = await Clio.api('/api/preferencias');
-      Clio.$('info-downloads').title = `O Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinho.`;
+      Clio.$('info-downloads').title = `A Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinha.`;
       if (prefs.biblioteca) {
         try {
           await Clio.api('/api/vigiar', { method: 'POST' });
@@ -339,4 +339,4 @@ Clio.app = {
   },
 };
 
-Clio.app.iniciar().catch((erro) => Clio.aviso(`Não conectou ao Clio: ${erro.message}`, 'erro'));
+Clio.app.iniciar().catch((erro) => Clio.aviso(`Não conectou à Clio: ${erro.message}`, 'erro'));

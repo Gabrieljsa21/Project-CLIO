@@ -102,7 +102,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.post("/api/vigiar")
     def vigiar():
         """Importa ZIPs novos do Takeout e analisa só o que mudou na
-        biblioteca (chamado pela GAIA uma vez por dia, ou ao abrir o CLIO)."""
+        biblioteca (chamado pela GAIA uma vez por dia, ou ao abrir a CLIO)."""
         biblioteca = preferencias.carregar()["biblioteca"]
         if not biblioteca or not Path(biblioteca).is_dir():
             raise HTTPException(409, "Nenhuma biblioteca escolhida")
@@ -175,6 +175,11 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         except ValueError as erro:
             raise HTTPException(400, str(erro)) from erro
         return {"ok": True}
+
+    @app.get("/api/agenda/sugestoes")
+    def sugestoes_agenda():
+        """Eventos da agenda com fotos naquelas datas, como coleção sugerida."""
+        return {"eventos": colecoes.sugestoes_agenda(banco, str(_raiz_pronta()))}
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
@@ -303,7 +308,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
     @app.middleware("http")
     async def interface_sempre_atual(request, chamar_proximo):
-        """A interface (HTML/JS/CSS) sempre revalida: depois de atualizar o CLIO,
+        """A interface (HTML/JS/CSS) sempre revalida: depois de atualizar a CLIO,
         a janela não pode ficar com um JS antigo do cache."""
         resposta = await chamar_proximo(request)
         if request.url.path.startswith("/app"):

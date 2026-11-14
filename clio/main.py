@@ -1,11 +1,11 @@
 """Ponto de entrada.
 
 - `uv run clio` / `pythonw -m clio.main`: janela própria do Windows (WebView2,
-  o motor do Edge, via pywebview). Fechar a janela encerra o CLIO.
+  o motor do Edge, via pywebview). Fechar a janela encerra a CLIO.
 - `--navegador`: só o servidor, com a página aberta no navegador padrão.
 - `--sem-janela`: só o servidor (testes, integração).
 - `--vigiar`: importa ZIPs novos do Takeout, analisa o que mudou na biblioteca,
-  escreve o resumo em JSON na saída e sai. Com o CLIO aberto, pede a ele.
+  escreve o resumo em JSON na saída e sai. Com a CLIO aberta, pede a ela.
 """
 
 import ctypes
@@ -27,7 +27,7 @@ ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com íc
 
 # Tela enquanto o servidor sobe (Doherty: a janela aparece na hora).
 _CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;
-justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo o Clio...</body></html>"""
+justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo a Clio...</body></html>"""
 
 
 class _Duplicador:
@@ -81,7 +81,7 @@ def _servidor() -> uvicorn.Server:
 
 def _definir_icone(titulo: str) -> None:
     """Ícone da janela e da barra de tarefas a partir de `clio/web/icone.ico`,
-    se existir (o emblema do CLIO ainda vai ser criado)."""
+    se existir (o emblema da CLIO ainda vai ser criado)."""
     icone = PASTA_WEB / "icone.ico"
     if not icone.exists():
         return
@@ -138,7 +138,7 @@ def _vigiar() -> int:
     base = f"http://127.0.0.1:{PORTA}/api"
     if _ja_rodando():
         resposta = httpx.post(f"{base}/vigiar", timeout=10)
-        if resposta.status_code != 200:   # CLIO aberto é de uma versão sem /vigiar
+        if resposta.status_code != 200:   # CLIO aberta é de uma versão sem /vigiar
             print(json.dumps({"erro": f"clio_aberto_{resposta.status_code}"}), file=sys.__stdout__ or sys.stdout)
             return 1
         limite = time.time() + 6 * 3600

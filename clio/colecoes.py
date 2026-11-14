@@ -227,3 +227,48 @@ def decidir_dias(banco: Banco, colecao: str, dias: list[str], incluir: bool, rai
             "ON CONFLICT(colecao, dia) DO UPDATE SET incluir = excluded.incluir",
             [(colecao, dia, 1 if incluir else 0) for dia in dias])
         banco.conexao.commit()
+
+
+MIN_FOTOS_EVENTO_AGENDA = 5
+JA_EM_COLECAO = 0.8          # 80% das fotos do dia já na coleção de destino: nada a acrescentar
+
+
+def sugestoes_agenda(banco: Banco, raiz: str, eventos_agenda: list[dict] | None = None) -> list[dict]:
+    """Eventos da agenda (menos aniversários) com fotos naquelas datas, como
+    sugestão de coleção: "Casamento Leo" vira coleção nova; "RDPA 5.0" cai na
+    coleção "RDPA" que já existe. Dias já decididos e eventos cujas fotos já
+    estão quase todas na coleção de destino não aparecem (estar em outra,
+    como "Eu", não conta)."""
+    from clio import agenda
+
+    eventos = [e for e in (agenda.carregar() if eventos_agenda is None else eventos_agenda)
+               if not agenda.eh_aniversario(e["titulo"])]
+    if not eventos:
+        return []
+    por_arquivo, info = calcular(banco, raiz)
+    por_dia: dict[str, list[int]] = defaultdict(list)
+    for linha in banco.consultar(
+            "SELECT id, data_foto FROM arquivos WHERE raiz = ? AND data_foto IS NOT NULL AND categoria != 'copia_album'",
+            (raiz,)):
+        por_dia[_dia(linha["data_foto"])].append(linha["id"])
+    decididos = {(l["colecao"], l["dia"]) for l in banco.consultar("SELECT colecao, dia FROM colecao_dias")}
+    existentes = {agenda.normalizar(nome): nome for nome in info}
+
+    resultado = []
+    vistos: set[tuple] = set()
+    for evento in sorted(eventos, key=lambda e: e["inicio"], reverse=True):
+        dias = [d.isoformat() for d in agenda.dias(evento)]
+        ids = [i for d in dias for i in por_dia.get(d, [])]
+        if len(ids) < MIN_FOTOS_EVENTO_AGENDA:
+            continue
+        nome = agenda.nome_da_colecao(evento["titulo"])
+        destino = existentes.get(agenda.normalizar(nome), nome)
+        if sum(1 for i in ids if destino in por_arquivo.get(i, ())) / len(ids) >= JA_EM_COLECAO:
+            continue
+        originais = (info.get(destino) or {}).get("originais") or [destino]
+        if any((o, d) in decididos for o in originais for d in dias) or (destino, tuple(dias)) in vistos:
+            continue
+        vistos.add((destino, tuple(dias)))
+        resultado.append({"titulo": evento["titulo"], "colecao": destino, "existente": destino in info,
+                          "dias": dias, "fotos": len(ids), "amostra": ids[:8]})
+    return resultado

@@ -1,6 +1,6 @@
 """Janela nativa do Windows para escolher a pasta.
 
-Com a janela do CLIO aberta (pywebview), usa o diálogo dela, que fica preso
+Com a janela da CLIO aberta (pywebview), usa o diálogo dela, que fica preso
 à janela. Sem janela (`--navegador`), abre o do tkinter num processo
 separado: o tkinter precisa da thread principal, e o servidor ocupa a dele.
 """

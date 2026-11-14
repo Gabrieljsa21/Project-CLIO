@@ -56,7 +56,7 @@ def _biblioteca(tmp_path):
 
 def test_detecta_e_sugere_pela_data_que_se_repete(tmp_path):
     banco, raiz = _biblioteca(tmp_path)
-    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso())}
+    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso(), eventos_agenda=[])}
     assert set(eventos) == {"2020-05-07", "2022-05-07", "2022-09-19"}
     assert eventos["2022-09-19"]["dias"] == ["2022-09-19", "2022-09-20"]   # um evento só
     assert eventos["2022-05-07"]["sugestao"] == "Carla"                   # não o dono, que está em tudo
@@ -66,7 +66,7 @@ def test_detecta_e_sugere_pela_data_que_se_repete(tmp_path):
 def test_confirmar_ensina_a_data_e_acha_outros_anos(tmp_path):
     banco, raiz = _biblioteca(tmp_path)
     aniversarios.decidir(banco, "2022-05-07", ["2022-05-07"], "Carla", "confirmado")
-    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso())}
+    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso(), eventos_agenda=[])}
     assert eventos["2022-05-07"]["status"] == "confirmado" and eventos["2022-05-07"]["pessoa"] == "Carla"
     assert eventos["2023-05-09"]["motivo"] == "data"            # sem bolo, mas perto da data da Carla
     assert eventos["2023-05-09"]["sugestao"] == "Carla"
@@ -76,10 +76,36 @@ def test_confirmar_ensina_a_data_e_acha_outros_anos(tmp_path):
 def test_nao_e_aniversario_e_confirmacao_exige_nome(tmp_path):
     banco, raiz = _biblioteca(tmp_path)
     aniversarios.decidir(banco, "2022-09-19", ["2022-09-19", "2022-09-20"], None, "nao_e")
-    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso())}
+    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso(), eventos_agenda=[])}
     assert eventos["2022-09-19"]["status"] == "nao_e"
     try:
         aniversarios.decidir(banco, "2020-05-07", ["2020-05-07"], "  ", "confirmado")
         raise AssertionError("deveria exigir o nome")
     except ValueError:
         pass
+
+
+def test_agenda_da_o_aniversariante_e_acha_dia_sem_bolo(tmp_path):
+    import datetime as dt
+    banco, raiz = _biblioteca(tmp_path)
+    for _ in range(3):   # 2021: Alice perto do aniversário dela, sem bolo
+        _foto(banco, raiz, "2021-09-16", ["Eu", "Alice"], FESTA)
+    agenda = [{"titulo": "Aniversário Alice", "inicio": dt.date(2023, 9, 17), "fim": dt.date(2023, 9, 17)},
+              {"titulo": "Meu Aniversário", "inicio": dt.date(2023, 9, 21), "fim": dt.date(2023, 9, 21)}]
+    eventos = {e["chave"]: e for e in aniversarios.eventos(banco, raiz, ClipFalso(), eventos_agenda=agenda)}
+    assert eventos["2021-09-16"]["motivo"] == "agenda" and eventos["2021-09-16"]["sugestao"] == "Alice"
+    # festa de 19-20/set/2022 (só o dono marcado): a agenda diz que 21/set é do dono
+    assert eventos["2022-09-19"]["sugestao"] == "Eu"              # está nas fotos e a data é dele
+    assert eventos["2022-09-19"]["agenda"] == ["Eu", "Alice"]       # os dois aniversários da agenda nessa época
+
+
+def test_casar_nomes_da_agenda():
+    from clio import agenda
+    pessoas = ["Fernanda", "leo", "Tio Beto", "Vô", "Paula"]
+    assert agenda.casar_nome("Fer", pessoas) == "Fernanda"
+    assert agenda.casar_nome("Leo", pessoas) == "leo"
+    assert agenda.casar_nome("Paula Souza", pessoas) == "Paula"
+    assert agenda.casar_nome("Vô", pessoas) == "Vô"
+    assert agenda.casar_nome("Tio Zeca", pessoas) is None   # parentesco não casa sozinho
+    assert agenda.nome_da_colecao("RDPA 5.0") == "RDPA"
+    assert agenda.nome_da_colecao("❤Casamento Pedro") == "Casamento Pedro"

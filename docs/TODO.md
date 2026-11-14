@@ -16,7 +16,7 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 
 ## Comando de voz na GAIA
 - **Prioridade:** Baixa · **Complexidade:** Baixa
-- "Gala, abre o Clio" e "quantas fotos novas?" (a bandeja e a vigia diária já existem).
+- "Gala, abre a Clio" e "quantas fotos novas?" (a bandeja e a vigia diária já existem).
 
 ## Lado do Google Fotos
 - **Prioridade:** Baixa · **Complexidade:** Média
