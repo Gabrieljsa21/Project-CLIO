@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-14
+
+### Adicionado
+- **Escolher qual cópia manter nas duplicatas** (pedido do usuário: "podia permitir escolher qual base manter"): o rodapé da lista de duplicatas mostra "Manter: Sugestão · Steam · Google Fotos..." com quantos grupos pendentes têm cópia de cada origem. A lista mostra a escolha na hora, e o botão vira "Manter <origem>": decide todos os grupos pendentes mantendo a cópia daquela origem (grupo sem cópia dela fica com a sugestão). Grupos já decididos não mudam.
+
 ## [0.14.0] - 2026-11-14
 
 ### Adicionado

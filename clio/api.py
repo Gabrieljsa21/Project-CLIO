@@ -63,6 +63,10 @@ class PedidoNuvem(BaseModel):
     so_descartadas: bool = False
 
 
+class PedidoAceitar(BaseModel):
+    origem: str | None = None   # manter a cópia desta origem ("Steam", "Google Fotos"...)
+
+
 class PedidoCategoria(BaseModel):
     ids: list[int]
     categoria: str | None   # None devolve a decisão para a IA
@@ -353,8 +357,9 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         return {"ok": True}
 
     @app.post("/api/revisao/{tipo}/aceitar-sugestoes")
-    def revisao_aceitar(tipo: str):
-        return {"decididos": revisao.aceitar_sugestoes(banco, _raiz_pronta(), tipo)}
+    def revisao_aceitar(tipo: str, pedido: PedidoAceitar | None = None):
+        origem = pedido.origem if pedido else None
+        return {"decididos": revisao.aceitar_sugestoes(banco, _raiz_pronta(), tipo, origem)}
 
     @app.get("/api/revisao-resumo")
     def revisao_resumo():

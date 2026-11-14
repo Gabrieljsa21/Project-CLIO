@@ -160,3 +160,18 @@ def test_print_da_steam_vence_a_copia_do_google(tmp_path):
     assert cats[google] == "duplicatas" and cats[album] == "copia_album" and cats[steam] != "duplicatas"
     grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
     assert grupo["sugeridas"] == [steam] and {i["origem"] for i in grupo["itens"]} == {"Steam", "Google Fotos"}
+
+
+def test_aceitar_mantendo_a_origem_escolhida(tmp_path):
+    raiz, banco, ids = _biblioteca(tmp_path)
+    Analise(banco, clip=None).reclassificar(raiz)
+    assert revisao.grupos(banco, raiz, "duplicatas")[0]["sugeridas"] == [ids["ano"]]   # Google Fotos
+    assert revisao.aceitar_sugestoes(banco, raiz, "duplicatas", origem="Celular") == 1
+    assert ids["ano"] in revisao.ids_para_descartar(banco) and ids["celular"] not in revisao.ids_para_descartar(banco)
+
+
+def test_origem_ausente_fica_com_a_sugestao():
+    grupo = {"itens": [{"id": 1, "origem": "Google Fotos"}, {"id": 2, "origem": "Steam"}], "sugeridas": [2]}
+    assert revisao.manter_da_origem(grupo, "Celular") == {2}
+    assert revisao.manter_da_origem(grupo, "Google Fotos") == {1}
+    assert revisao.manter_da_origem(grupo, None) == {2}

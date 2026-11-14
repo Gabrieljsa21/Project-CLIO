@@ -116,11 +116,24 @@ def _linha_decisao(tipo: str, chave: str, ids: list[int], manter: set[int]) -> t
     return (tipo, chave, json.dumps(sorted(manter)), json.dumps([i for i in ids if i not in manter]))
 
 
-def aceitar_sugestoes(banco: Banco, raiz: Path, tipo: str) -> int:
-    """Decide todos os grupos ainda sem decisão pela sugestão, numa transação
-    só (uma gravação por grupo levava mais de 10 s com ~200 grupos)."""
+def manter_da_origem(grupo: dict, origem: str | None) -> set[int]:
+    """Quem fica num grupo quando o usuário escolhe a origem a manter
+    ("Steam", "Google Fotos", "Celular"...): a cópia dessa origem; grupo
+    sem cópia dela (ou sem origem escolhida) fica com a sugestão."""
+    if origem:
+        da_origem = sorted(i["id"] for i in grupo["itens"] if i["origem"] == origem)
+        if da_origem:
+            return {da_origem[0]}
+    return set(grupo["sugeridas"])
+
+
+def aceitar_sugestoes(banco: Banco, raiz: Path, tipo: str, origem: str | None = None) -> int:
+    """Decide todos os grupos ainda sem decisão pela sugestão (ou mantendo a
+    cópia de `origem`), numa transação só (uma gravação por grupo levava
+    mais de 10 s com ~200 grupos)."""
     pendentes = [g for g in grupos(banco, raiz, tipo) if g["manter"] is None]
-    linhas = [_linha_decisao(tipo, g["chave"], [i["id"] for i in g["itens"]], set(g["sugeridas"])) for g in pendentes]
+    linhas = [_linha_decisao(tipo, g["chave"], [i["id"] for i in g["itens"]], manter_da_origem(g, origem))
+              for g in pendentes]
     with banco.lock:
         banco.conexao.executemany(_SQL_DECISAO, linhas)
         banco.conexao.commit()

@@ -145,6 +145,11 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - O botão só aparece se a porta da HESTIA abre (teste de 0,5 s); sem ela, a CLIO segue igual.
 - 0.14.0: `ids_dos_jogos(..., so_descartadas)` limita a limpeza às capturas cuja cópia está em `Clio/Descartadas` (curadoria: a melhor fica na Steam). `POST /api/nuvem/comparar` refaz só a comparação com o HD (a tela chama ao abrir), e a última leitura fica em `data/nuvem_steam.json`.
 
+## Origem a manter nas duplicatas (0.15.0, 2026-11-14)
+
+- `revisao.manter_da_origem(grupo, origem)`: a cópia da origem escolhida (rótulo de `_rotulo_origem`: "Steam", "Google Fotos", "Celular"...; a de menor id se houver mais de uma); sem cópia dela, a sugestão. `aceitar_sugestoes(..., origem)` usa essa regra na mesma transação única.
+- A tela calcula a mesma regra para a prévia (`manterNaLista`), sem gravar nada até o botão.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

@@ -390,3 +390,10 @@ select {
 .nuvem-jogos { display: flex; flex-direction: column; gap: 2px; }
 .nuvem-publica { color: var(--aviso); font-size: 12px; }
 .nuvem-modo { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--borda); }
+
+/* ---- duplicatas: escolher a origem a manter (0.15.0) ------------------- */
+.comp-origens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--texto-fraco); font-size: 13px; }
+.comp-origens .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
+.comp-origens .chip:hover { border-color: var(--prata); }
+.comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }
+.comp-origens .chip small { color: var(--texto-fraco); }

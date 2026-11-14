@@ -42,9 +42,37 @@ Clio.comparar = {
   decididos() { return this.grupos.filter((g) => g.manter).length; },
 
   // --- lista (duplicatas) -------------------------------------------------
+  /* Quem fica num grupo da lista: a decisão já tomada; senão a cópia da
+     origem escolhida em "Manter" (pedido do usuário, 2026-11-14: "podia
+     permitir escolher qual base manter"); senão a sugestão. */
+  manterNaLista(g) {
+    if (g.manter) return new Set(g.manter);
+    const daOrigem = this.origem ? g.itens.filter((i) => i.origem === this.origem).map((i) => i.id).sort((a, b) => a - b) : [];
+    return new Set(daOrigem.length ? [daOrigem[0]] : g.sugeridas);
+  },
+
+  /* Origens presentes nos grupos pendentes, as mais comuns primeiro. */
+  origensPendentes() {
+    const conta = {};
+    for (const g of this.grupos) {
+      if (g.manter) continue;
+      for (const o of new Set(g.itens.map((i) => i.origem))) conta[o] = (conta[o] || 0) + 1;
+    }
+    return Object.entries(conta).sort((a, b) => b[1] - a[1]);
+  },
+
   lista() {
+    const origens = this.origensPendentes();
+    if (this.origem && !origens.some(([o]) => o === this.origem)) this.origem = null;
+    const seletor = origens.length > 1 ? `
+      <div class="comp-origens" title="Qual cópia fica em cada grupo">
+        <span>Manter</span>
+        <button class="chip ${this.origem ? '' : 'ativo'}" data-origem="">Sugestão</button>
+        ${origens.map(([o, n]) => `<button class="chip ${this.origem === o ? 'ativo' : ''}" data-origem="${o.replace(/"/g, '&quot;')}">${o} <small>${Clio.formatarNumero(n)}</small></button>`).join('')}
+        <span class="info" title="Escolha de onde fica a cópia em todos os grupos pendentes; os grupos sem cópia dessa origem ficam com a sugestão. Nada muda até Aceitar.">ⓘ</span>
+      </div>` : '';
     const linhas = this.grupos.map((g, n) => {
-      const manter = new Set(g.manter || g.sugeridas);
+      const manter = this.manterNaLista(g);
       const miniaturas = g.itens.map((i) => `
         <div class="comp-mini ${manter.has(i.id) ? 'manter' : 'descartar'}">
           ${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}
@@ -56,22 +84,29 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Duplicatas <span class="contador" style="--cor:#e9a35f">${Clio.formatarNumero(this.grupos.length)}</span>
-          <span class="info" title="Arquivos idênticos, byte a byte. A sugestão mantém a cópia do Google Fotos, que traz data, GPS e pessoas no .json. Clique numa linha para escolher outra.">ⓘ</span></h2>
+          <span class="info" title="Arquivos idênticos, byte a byte. A sugestão mantém o print da pasta Steam ou, nas fotos, a cópia do Google Fotos (traz data, GPS e pessoas no .json). Clique numa linha para escolher outra.">ⓘ</span></h2>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo"><div class="comp-lista">${linhas}</div></div>
       <div class="modal-rodape">
+        ${seletor}
         <span class="espaco">${this.decididos()} de ${this.grupos.length} decididos</span>
         <button class="bt" id="comp-um-a-um">Um a um</button>
-        <button class="bt principal" id="comp-aceitar">Aceitar sugestões</button>
+        <button class="bt principal" id="comp-aceitar">${this.origem ? `Manter ${this.origem}` : 'Aceitar sugestões'}</button>
       </div>`, 'grande');
+    modal.querySelectorAll('[data-origem]').forEach((b) => b.addEventListener('click', () => {
+      const topo = Clio.$('modal').querySelector('.modal-corpo').scrollTop;
+      this.origem = b.dataset.origem || null;   // Doherty: a lista muda na hora, nada é gravado ainda
+      this.lista();
+      Clio.$('modal').querySelector('.modal-corpo').scrollTop = topo;
+    }));
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
     modal.querySelectorAll('.comp-linha').forEach((l) => l.addEventListener('click', () => this.irPara(Number(l.dataset.n))));
     Clio.$('comp-um-a-um').addEventListener('click', () => this.irPara(this.proximoPendente(0)));
     Clio.$('comp-aceitar').addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       e.currentTarget.textContent = 'Aceitando...';
-      await Clio.api(`/api/revisao/${this.tipo}/aceitar-sugestoes`, { method: 'POST' });
+      await Clio.api(`/api/revisao/${this.tipo}/aceitar-sugestoes`, { method: 'POST', body: { origem: this.origem } });
       this.grupos = (await Clio.api(`/api/revisao/${this.tipo}`)).grupos;
       this.final();
     });
