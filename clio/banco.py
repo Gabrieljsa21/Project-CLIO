@@ -88,6 +88,11 @@ CREATE TABLE IF NOT EXISTS colecao_ajustes ( -- coleções renomeadas ou ocultas
     oculta INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS jogo_arquivos (  -- jogo de cada print confirmado pelo usuário (NULL = não é jogo)
+    arquivo_id INTEGER PRIMARY KEY,
+    jogo TEXT
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

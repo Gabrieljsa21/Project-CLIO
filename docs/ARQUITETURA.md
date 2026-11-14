@@ -106,6 +106,11 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **Aniversários**: bônus da agenda = (10 se a pessoa está nas fotos, senão 3) − 2 × distância em dias (até 3); o dono só leva a penalidade de "está em toda festa" quando a agenda não diz que a data é dele. Eventos "agenda": pessoa em 3+ fotos a até 3 dias da data. `agenda` no evento lista todos os aniversariantes da agenda naquela época (festas conjuntas).
 - **`colecoes.sugestoes_agenda`**: eventos (menos aniversários) com 5+ fotos nos dias; some se 80% das fotos já estão na coleção de destino (estar em "Eu" não conta) ou se os dias já foram decididos. Confirmar usa `colecao_dias`, então uma coleção pode existir só de dias, sem álbum.
 
+## Jogos e Steam (0.10.0, 2026-11-13)
+
+- **`steam.py`**: acha a Steam pelo registro (`HKCU\Software\Valve\Steam\SteamPath`) e os prints em `userdata/*/760/remote/<appid>/screenshots` (sem `thumbnails`). Nome e descritores de conteúdo pela API pública `appdetails` (cache `data/steam_jogos.json`; sem internet, `appmanifest` local ou o appid). Adulto = descritor 3 ou 4 (idade 18 sozinha é violência: Cyberpunk, Resident Evil; o descritor 1 aparece até em Persona 3). `privado_manual` vence a loja. Importa na fase "importando" da análise da biblioteca, copiando com `copy2` (mantém a data) e pulando arquivo igual.
+- **`jogos.py`**: jogo por arquivo = decisão do usuário (`jogo_arquivos`, NULL = não é jogo) > pasta `Steam/<Jogo>`. Sugestões: álbum com 5+ fotos e 60%+ prints; print sem jogo com cosseno ≥ 0,86 ao vizinho rotulado mais próximo (3+ por jogo). `/api/resultado` devolve `jogo` por item; a tela agrupa no navegador.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

@@ -1,6 +1,6 @@
 # Funcionalidades da CLIO
 
-Estado atual do app (0.9.0).
+Estado atual do app (0.10.0).
 
 A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -51,6 +51,13 @@ correção fica no banco e vale nas próximas análises.
 - Com a agenda pessoal (exportada pela GAIA), "Aniversário X" vira a data de X: festas perto dela sugerem X, e dias com X nas fotos perto da data aparecem "pela agenda". Os aniversariantes da agenda naquela época aparecem como atalhos clicáveis.
 - Ao confirmar, a CLIO aprende a data da pessoa e sugere o aniversário dela nos outros anos.
 - Com o filtro de pessoa, aparecem só os aniversários em que ela está.
+
+## Jogos e Steam
+
+- Os prints da Steam do PC são copiados sozinhos para `Biblioteca\Steam\<Jogo>` (só os novos; a pasta da Steam não muda). Jogos adultos (classificação da loja) vão para a pasta privada.
+- **Coleções → Jogos**: um ladrilho por jogo; dentro, os prints em ordem de data e a foto ampliada.
+- **Para confirmar**: álbuns de print (B&S, BDO...) e prints parecidos com os de um jogo conhecido; edite o nome e confirme, ou "Não é jogo".
+- **Privado** (página de um jogo da Steam): os prints vão para a pasta privada e somem da CLIO.
 
 ## Revisão de duplicatas e quase iguais
 

@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-13
+
+### Adicionado
+- **Prints da Steam** (pedido do usuário: "seria bom conversar com a steam tbm, eu gosto de manter meus prints la"): a cada análise da biblioteca, os prints novos de `<Steam>/userdata/*/760/remote/<appid>/screenshots` são copiados para `Biblioteca\Steam\<Jogo>` (backup local; a pasta da Steam nunca muda). Nome e classificação vêm da loja (`data/steam_jogos.json`). No PC do usuário: 231 prints de 8 jogos.
+- **Jogos adultos na pasta privada**: jogos com descritor de conteúdo sexual adulto ou frequente (3 ou 4) vão para `Biblioteca\.privado\Steam\<Jogo>`, oculta e ignorada pela CLIO (48 prints de 3 jogos). "Privado", na página de um jogo da Steam, faz o mesmo à mão (vence a classificação da loja).
+- **Jogos** (pedido do usuário: "nos prints de jogos, quero q seja possivel separar por jogo"): coleção especial com um ladrilho por jogo. O jogo vem da pasta da Steam ou da confirmação do usuário; "Para confirmar" sugere álbuns do Google em que a maioria das fotos é print (B&S, BDO, Virtual Realms) e prints muito parecidos (CLIP) com os de um jogo já conhecido. O nome é editável; "Não é jogo" também fica guardado.
+
 ## [0.9.0] - 2026-11-13
 
 ### Adicionado

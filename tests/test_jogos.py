@@ -1,0 +1,63 @@
+import numpy as np
+
+from clio import jogos, steam
+from clio.banco import Banco
+
+
+def _steam_falsa(tmp_path):
+    base = tmp_path / "Steam"
+    for appid, arquivos in {"1091500": ["20201211093104_1.jpg", "20201212045018_1.jpg"], "3824080": ["20240101000000_1.jpg"]}.items():
+        pasta = base / "userdata" / "123" / "760" / "remote" / appid / "screenshots"
+        (pasta / "thumbnails").mkdir(parents=True, exist_ok=True)
+        for nome in arquivos:
+            (pasta / nome).write_bytes(b"print " + nome.encode())
+            (pasta / "thumbnails" / nome).write_bytes(b"miniatura")
+    return base
+
+
+def test_importar_prints_da_steam(tmp_path, monkeypatch):
+    monkeypatch.setattr(steam, "ARQUIVO_JOGOS", tmp_path / "steam_jogos.json")
+    loja = {"1091500": {"nome": "Cyberpunk 2077", "adulto": False}, "3824080": {"nome": "Jogo: Adulto", "adulto": True}}
+    monkeypatch.setattr(steam, "_da_loja", lambda appid: loja[appid])
+    biblioteca = tmp_path / "Fotos"
+    resultado = steam.importar(biblioteca, _steam_falsa(tmp_path))
+    assert resultado == {"copiados": 2, "privados": 1, "jogos": 2}
+    assert sorted(p.name for p in (biblioteca / "Steam" / "Cyberpunk 2077").iterdir()) == \
+        ["20201211093104_1.jpg", "20201212045018_1.jpg"]                              # sem as miniaturas
+    assert (biblioteca / ".privado" / "Steam" / "Jogo Adulto" / "20240101000000_1.jpg").exists()   # ":" sai do nome
+    assert steam.importar(biblioteca, _steam_falsa(tmp_path))["copiados"] == 0          # não copia de novo
+    movidos = steam.tornar_privado(biblioteca, "Cyberpunk 2077")
+    assert movidos == 2 and not (biblioteca / "Steam" / "Cyberpunk 2077").exists()
+    assert steam.privado(steam.jogos(["1091500"])["1091500"])                            # vence a loja
+
+
+def _registrar(banco, raiz, relativo, categoria="prints", embedding=None):
+    caminho = f"{raiz}\\{relativo}"
+    banco.salvar_arquivo({"caminho": caminho, "raiz": raiz, "nome": relativo.split("\\")[-1], "tamanho": 1,
+                          "mtime": 0.0, "tipo": "foto", "categoria": categoria,
+                          "embedding": embedding.tobytes() if embedding is not None else None})
+    return banco.consultar("SELECT id FROM arquivos WHERE caminho = ?", (caminho,))[0]["id"]
+
+
+def test_jogos_pela_steam_album_e_parecidos(tmp_path):
+    banco = Banco(tmp_path / "clio.db")
+    raiz = str(tmp_path / "Fotos")
+    eixo = np.eye(8, dtype=np.float32)
+    steam_ids = [_registrar(banco, raiz, f"Steam\\Cyberpunk 2077\\s{n}.jpg", embedding=eixo[0]) for n in range(2)]
+    parecidos = [_registrar(banco, raiz, f"Google Fotos\\Fotos de 2021\\p{n}.jpg", embedding=eixo[0]) for n in range(3)]
+    diferente = _registrar(banco, raiz, "Google Fotos\\Fotos de 2021\\d.jpg", embedding=eixo[3])
+    album = [_registrar(banco, raiz, f"Google Fotos\\Fotos de 2016\\b{n}.jpg", embedding=eixo[5]) for n in range(6)]
+    for i in album:
+        banco.executar("INSERT INTO albuns (arquivo_id, nome) VALUES (?, 'B&S')", (i,))
+
+    assert {i: j for i, j in jogos.calcular(banco, raiz).items()} == {i: "Cyberpunk 2077" for i in steam_ids}
+    sugestoes = {s["jogo"]: s for s in jogos.sugestoes(banco, raiz)}
+    assert sugestoes["B&S"]["fonte"] == "album" and sorted(sugestoes["B&S"]["ids"]) == sorted(album)
+    assert sugestoes["Cyberpunk 2077"]["fonte"] == "parecidos" and sorted(sugestoes["Cyberpunk 2077"]["ids"]) == sorted(parecidos)
+    assert diferente not in sugestoes["Cyberpunk 2077"]["ids"]
+
+    jogos.decidir(banco, album, "Blade & Soul")
+    jogos.decidir(banco, parecidos[:1], None)          # "não é jogo"
+    por_id = jogos.calcular(banco, raiz)
+    assert all(por_id[i] == "Blade & Soul" for i in album) and parecidos[0] not in por_id
+    assert "B&S" not in {s["jogo"] for s in jogos.sugestoes(banco, raiz)}

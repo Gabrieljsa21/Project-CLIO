@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, preferencias, revisao
+from clio import __version__, aniversarios, colecoes, jogos, preferencias, revisao, steam
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -46,6 +46,11 @@ class PedidoAniversario(BaseModel):
     dias: list[str]
     pessoa: str | None = None
     status: str
+
+
+class PedidoJogo(BaseModel):
+    ids: list[int]
+    jogo: str | None = None
 
 
 class PedidoCategoria(BaseModel):
@@ -131,12 +136,14 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
                 (str(analise.raiz),)):
             pessoas_por_sha.setdefault(p["sha256"], set()).add(p["nome"])
         colecoes_por_id, _ = colecoes.calcular(banco, str(analise.raiz))
+        jogo_por_id = jogos.calcular(banco, str(analise.raiz))
         itens = []
         for l in linhas:
             item = dict(l)
             item["miniatura"] = bool(l["sha256"]) and caminho_miniatura(l["sha256"]).exists()
             item["pessoas"] = sorted(pessoas_por_sha.get(l["sha256"], ()))
             item["colecoes"] = sorted(colecoes_por_id.get(l["id"], ()))
+            item["jogo"] = jogo_por_id.get(l["id"])
             item.pop("sha256")
             itens.append(item)
         return {"raiz": str(analise.raiz), "itens": itens}
@@ -180,6 +187,25 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def sugestoes_agenda():
         """Eventos da agenda com fotos naquelas datas, como coleção sugerida."""
         return {"eventos": colecoes.sugestoes_agenda(banco, str(_raiz_pronta()))}
+
+    @app.get("/api/jogos/sugestoes")
+    def sugestoes_jogos():
+        """Álbuns de jogo e prints parecidos com os de um jogo, para confirmar."""
+        return {"sugestoes": jogos.sugestoes(banco, str(_raiz_pronta()))}
+
+    @app.post("/api/jogos/decidir")
+    def decidir_jogo(pedido: PedidoJogo):
+        jogos.decidir(banco, pedido.ids, pedido.jogo)
+        return {"ok": True}
+
+    @app.post("/api/jogos/{nome}/privado")
+    def jogo_privado(nome: str):
+        """Jogo da Steam vira privado: os prints vão para a pasta oculta."""
+        raiz = _raiz_pronta()
+        movidos = steam.tornar_privado(raiz, nome)
+        if not analise.rodando:
+            analise.iniciar(raiz)   # os arquivos movidos saem da biblioteca
+        return {"movidos": movidos}
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):

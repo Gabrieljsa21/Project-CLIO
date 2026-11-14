@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from clio import biblioteca as estrutura, classificacao, preferencias, takeout as takeout_zip
+from clio import biblioteca as estrutura, classificacao, preferencias, steam, takeout as takeout_zip
 from clio.banco import Banco
 from clio.config import (
     ARQUIVOS_SISTEMA,
@@ -108,6 +108,7 @@ class Analise:
         self.iniciada_em = time.time()
         try:
             importados = self._importar_takeout(raiz)
+            importados += self._importar_steam(raiz)
             self._arrumar_especiais(raiz)
             self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
             arquivos, takeout = varrer(raiz)
@@ -135,6 +136,24 @@ class Analise:
         except Exception as erro:
             log.exception("Falha na análise")
             self.fase, self.detalhe = "erro", str(erro)[:300]
+
+    def _importar_steam(self, raiz: Path) -> int:
+        """Prints novos da Steam vão para a biblioteca (os de jogo adulto, para
+        a pasta privada). Só na biblioteca; sem Steam no PC, não faz nada."""
+        prefs = preferencias.carregar()
+        if not prefs["biblioteca"] or Path(prefs["biblioteca"]).resolve() != raiz.resolve():
+            return 0
+        self.fase, self.feito, self.total, self.detalhe = "importando", 0, 0, "Prints da Steam"
+
+        def avancar():
+            self.feito += 1
+
+        try:
+            resultado = steam.importar(raiz, ao_avancar=avancar)
+        except Exception:
+            log.exception("Falha ao importar os prints da Steam")
+            return 0
+        return resultado["copiados"]
 
     def _gravar_pessoas(self, raiz: Path, takeout: dict) -> None:
         """Pessoas marcadas no Google (lidas dos .json a cada varredura, que já
