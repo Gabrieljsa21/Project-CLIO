@@ -100,6 +100,13 @@ CREATE TABLE IF NOT EXISTS steam_envios (   -- prints que a CLIO pôs na Steam (
     PRIMARY KEY (sha256, appid)
 );
 
+CREATE TABLE IF NOT EXISTS olhos (         -- rostos e olhos fechados por foto (cache do MediaPipe)
+    sha256 TEXT PRIMARY KEY,
+    rostos INTEGER NOT NULL,
+    fechados INTEGER NOT NULL,
+    piscada REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

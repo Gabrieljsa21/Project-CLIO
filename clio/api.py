@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, jogos, preferencias, revisao, steam, steam_envio
+from clio import __version__, aniversarios, colecoes, jogos, olhos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -282,6 +282,13 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         if analise.raiz is None or analise.rodando:
             raise HTTPException(409, "Aguarde a análise terminar")
         return analise.raiz
+
+    @app.get("/api/olhos")
+    def olhos_das_fotos(ids: str):
+        """Rostos e olhos fechados das fotos (ids separados por vírgula); calcula
+        o que falta (~175 ms por foto) e guarda por SHA."""
+        lista = [int(i) for i in ids.split(",") if i.strip().isdigit()][:40]
+        return {"olhos": olhos.para_arquivos(banco, lista)}
 
     @app.get("/api/revisao/{tipo}")
     def revisao_grupos(tipo: str):

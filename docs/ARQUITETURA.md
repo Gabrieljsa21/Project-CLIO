@@ -13,6 +13,7 @@ clio/
   categorias.py     catálogo único de grupos e categorias (backend + interface)
   banco.py          SQLite: tabela arquivos (1 linha por arquivo) e operacoes (desfazer)
   midia.py          leitura de foto/vídeo: EXIF, miniatura, dHash, nitidez, .json do Takeout
+  olhos.py          olho fechado (MediaPipe Face Landmarker), cache por SHA na tabela olhos
   ia.py             CLIP em ONNX Runtime (download, carga, embeddings, classificação)
   classificacao.py  regras puras que decidem a categoria final (testadas)
   analise.py        thread de análise com andamento
@@ -120,6 +121,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **`steam_envio.py`**: não há API; a Steam aceita prints de fora pela pasta `userdata/<conta>/760/remote/<appid>/screenshots` + registro em `760/screenshots.vdf` (é como os prints importados já estavam na Steam do usuário). Leitor/escritor de KeyValues próprio: ler e regravar o registro real dá o mesmo arquivo, byte a byte.
 - Só com a Steam fechada (ela regrava o registro ao sair); `fechar_steam` usa `steam.exe -shutdown`. Backup do registro em `data/backups/` antes de cada envio. Entrada nova: `type` 1, `imported` 1, `Permissions` = o valor mais comum do usuário, `hscreenshot` inválido (a Steam atribui) e sem `publishedfileid` (ainda não enviado). JPG copiado sem reprocessar; o resto vira JPG 95; miniatura de 200 px de largura. Tabela `steam_envios` (SHA + appid) evita mandar de novo.
 - Conta: a pasta `760` com o `screenshots.vdf` mais recente. Jogo: `appid_de` aceita appid, link da loja ou da comunidade; `buscar_jogos` usa a busca da loja (que nem sempre acha o nome, por isso o link).
+
+## Olho fechado e foto grande (0.12.0, 2026-11-14)
+
+- `olhos.py` usa o MediaPipe Face Landmarker (`data/modelos/face_landmarker.task`, ~3,7 MB, baixado na primeira vez com truststore) e as notas `eyeBlinkLeft/Right`. Fechado = nota >= 0,55 no olho mais fechado; só contam rostos com 6% da largura e 50 px (abaixo disso, e com óculos escuros, a nota dá falso positivo).
+- Calculado sob demanda por `/api/olhos?ids=` (até 40 por chamada), no grupo aberto e já no próximo; o resultado fica na tabela `olhos` por SHA, então cópias da mesma foto não repetem a análise. O detector não é seguro entre threads: chamadas passam por um lock.
+- A interface só troca a sugestão se o grupo ainda não foi decidido e o usuário não mexeu nele; critério (menos olhos fechados, mais nitidez). Nunca descarta sozinho.
+- Comparação em palco: foto em foco por `/api/previa` e fita de miniaturas; o foco é independente da marcação (Espaço marca a foto em foco).
 
 ## Pendências
 

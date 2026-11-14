@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-14
+
+### Adicionado
+- **Olho fechado** (pedido do usuário: "ela consegue checar se alguem da foto ficou com olho fechado?"): na comparação, cada foto ganha o selo ◡ quando alguém aparece de olho fechado (MediaPipe Face Landmarker, CPU, ~175 ms por foto, guardado por SHA na tabela `olhos`). A sugestão passa a preferir a foto sem olho fechado e, entre elas, a mais nítida. Rostos pequenos demais não contam (óculos escuros e rostos minúsculos davam falso positivo); o selo nunca descarta nada sozinho.
+
+### Alterado
+- **Foto grande na comparação** (pedido do usuário: "mostrar a imagem selecionada em tamanho maior"): a foto em foco aparece grande, com as outras do grupo numa fita embaixo. Teclas novas: ← → mudam a foto em foco, Espaço marca ou desmarca a foto em foco, Backspace volta ao grupo anterior, PageDown pula o grupo (1 a 9, Enter, Delete e Esc continuam iguais).
+
 ## [0.11.0] - 2026-11-13
 
 ### Adicionado

@@ -77,47 +77,102 @@ Clio.comparar = {
     });
   },
 
-  // --- comparação lado a lado ---------------------------------------------
+  // --- comparação: foto grande + fileira do grupo ---------------------------
+  /* Pedido do usuário (2026-11-14): "mostrar a imagem selecionada em tamanho
+     maior". Como o seletor de rajadas do Google Fotos: a foto em foco grande
+     no alto, o grupo numa fileira embaixo. */
   irPara(n) {
     if (n >= this.grupos.length) { this.final(); return; }
     this.indice = Math.max(0, n);
     const grupo = this.grupos[this.indice];
     this.manter = new Set(grupo.manter || grupo.sugeridas);
-    const tamanho = grupo.itens.length <= 2 ? 'g2' : grupo.itens.length <= 4 ? 'g4' : 'gN';
+    this.mexeu = !!grupo.manter;   // decidido antes: a sugestão por olhos não muda nada
+    this.foco = Math.max(0, grupo.itens.findIndex((i) => this.manter.has(i.id)));
     const cartoes = grupo.itens.map((item, k) => `
-      <div class="comp-cartao" data-id="${item.id}">
-        <div class="comp-foto"><img src="/api/previa/${item.id}" alt=""></div>
-        <div class="comp-rodape">
-          <span class="comp-num">${k + 1}</span>
-          <span class="comp-meta">${this.descricao(item)}</span>
-          ${grupo.sugeridas.includes(item.id) ? '<span class="comp-sugerida" title="Sugestão da Clio">★</span>' : ''}
-        </div>
-        <span class="comp-selo"></span>
+      <div class="comp-cartao" data-id="${item.id}" data-k="${k}">
+        <div class="comp-foto"><img src="/api/miniatura/${item.id}" alt="" loading="lazy"></div>
+        <span class="comp-num">${k + 1}</span>
+        <span class="comp-sugerida" title="Sugestão da Clio" hidden>★</span>
+        <span class="comp-olho" title="Alguém de olho fechado" hidden></span>
+        <button class="comp-selo" title="Manter ou descartar (${k + 1})"></button>
       </div>`).join('');
     const pct = Math.floor((this.decididos() / this.grupos.length) * 100);
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="Clique (ou 1 a 9) para manter ou descartar; dá para manter mais de uma ou nenhuma. Enter confirma, Delete descarta o grupo inteiro, ← volta, → pula, Esc sai e guarda o que já decidiu. A ★ é a sugestão da Clio (a mais nítida).">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, Esc sai e guarda. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
       </div>
-      <div class="modal-corpo"><div class="comp-grade ${tamanho}">${cartoes}</div></div>
+      <div class="modal-corpo comp-palco">
+        <div class="comp-foco" id="comp-foco" title="Clique para manter ou descartar (Espaço)">
+          <img id="comp-foco-img" alt="">
+          <span class="comp-selo grande" id="comp-foco-selo"></span>
+          <div class="comp-foco-info"><span id="comp-foco-meta"></span><span class="comp-olho-texto" id="comp-foco-olho"></span></div>
+        </div>
+        <div class="comp-fita">${cartoes}</div>
+      </div>
       <div class="modal-rodape">
         <button class="bt perigo" id="comp-todas" title="Descarta o grupo inteiro e vai para o próximo (Delete)">Descartar todas</button>
         <span class="espaco" id="comp-conta"></span>
-        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''}>Voltar</button>
+        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
         <button class="bt" id="comp-pular">Pular</button>
         <button class="bt principal" id="comp-confirmar">Confirmar</button>
       </div>`, 'grande');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
-    modal.querySelectorAll('.comp-cartao').forEach((c) => c.addEventListener('click', () => this.alternar(Number(c.dataset.id))));
+    modal.querySelectorAll('.comp-cartao').forEach((c) => {
+      c.addEventListener('click', () => this.focar(Number(c.dataset.k)));
+      c.querySelector('.comp-selo').addEventListener('click', (e) => { e.stopPropagation(); this.alternar(Number(c.dataset.id)); });
+    });
+    Clio.$('comp-foco').addEventListener('click', () => this.alternar(grupo.itens[this.foco].id));
     Clio.$('comp-voltar').addEventListener('click', () => this.irPara(this.indice - 1));
     Clio.$('comp-pular').addEventListener('click', () => this.irPara(this.indice + 1));
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
     Clio.$('comp-todas').addEventListener('click', () => this.descartarTodas());
-    this.pintar();
+    this.focar(this.foco);
+    this.carregarOlhos(this.indice);
     this.preCarregar(this.indice + 1);
+  },
+
+  focar(k) {
+    const grupo = this.grupos[this.indice];
+    this.foco = (k + grupo.itens.length) % grupo.itens.length;
+    const item = grupo.itens[this.foco];
+    Clio.$('comp-foco-img').src = `/api/previa/${item.id}`;
+    Clio.$('comp-foco-meta').textContent = `${this.foco + 1} de ${grupo.itens.length} · ${this.descricao(item)}`;
+    document.querySelectorAll('.comp-cartao').forEach((c) => c.classList.toggle('focado', Number(c.dataset.k) === this.foco));
+    const cartao = document.querySelector(`.comp-cartao[data-k="${this.foco}"]`);
+    if (cartao) cartao.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.pintar();
+  },
+
+  /* Olhos fechados do grupo (e do próximo, em segundo plano). Grupo ainda não
+     mexido: a sugestão passa a preferir todo mundo de olho aberto. */
+  async carregarOlhos(indice) {
+    const grupo = this.grupos[indice];
+    if (!grupo || grupo.olhosCarregados) return;
+    try {
+      const { olhos } = await Clio.api(`/api/olhos?ids=${grupo.itens.map((i) => i.id).join(',')}`);
+      for (const item of grupo.itens) item.olhos = olhos[item.id] || null;
+      grupo.olhosCarregados = true;
+      const comRosto = grupo.itens.filter((i) => i.olhos && i.olhos.rostos);
+      if (comRosto.length && !grupo.manter) {
+        const nota = (i) => [i.olhos && i.olhos.rostos ? i.olhos.fechados : 99, -(i.nitidez || 0)];
+        const melhor = [...grupo.itens].sort((a, b) => {
+          const [x, y] = [nota(a), nota(b)];
+          return x[0] - y[0] || x[1] - y[1];
+        })[0];
+        grupo.sugeridas = [melhor.id];
+        if (indice === this.indice && !this.mexeu) {
+          this.manter = new Set([melhor.id]);
+          this.focar(grupo.itens.indexOf(melhor));
+        }
+      }
+    } catch { /* sem detector: segue só com a nitidez */ }
+    if (indice === this.indice) {
+      this.pintar();
+      this.carregarOlhos(indice + 1);   // adianta o próximo grupo
+    }
   },
 
   descricao(item) {
@@ -131,6 +186,7 @@ Clio.comparar = {
   },
 
   alternar(id) {
+    this.mexeu = true;
     if (this.manter.has(id)) {
       this.manter.delete(id);   // pode ficar sem nenhuma: o grupo inteiro vai para Descartadas
     } else {
@@ -142,11 +198,27 @@ Clio.comparar = {
   pintar() {
     const grupo = this.grupos[this.indice];
     document.querySelectorAll('.comp-cartao').forEach((c) => {
-      const mantida = this.manter.has(Number(c.dataset.id));
+      const item = grupo.itens[Number(c.dataset.k)];
+      const mantida = this.manter.has(item.id);
       c.classList.toggle('manter', mantida);
       c.classList.toggle('descartar', !mantida);
       c.querySelector('.comp-selo').textContent = mantida ? 'Manter' : 'Descartar';
+      c.querySelector('.comp-sugerida').hidden = !grupo.sugeridas.includes(item.id);
+      const olho = c.querySelector('.comp-olho');
+      olho.hidden = !(item.olhos && item.olhos.fechados);
+      olho.textContent = item.olhos && item.olhos.fechados > 1 ? `◡ ${item.olhos.fechados}` : '◡';
     });
+    const focado = grupo.itens[this.foco];
+    if (focado) {
+      const mantida = this.manter.has(focado.id);
+      const selo = Clio.$('comp-foco-selo');
+      selo.textContent = mantida ? 'Manter' : 'Descartar';
+      selo.classList.toggle('manter', mantida);
+      Clio.$('comp-foco').classList.toggle('descartar', !mantida);
+      const o = focado.olhos;
+      Clio.$('comp-foco-olho').textContent = o && o.fechados
+        ? (o.fechados > 1 ? `${o.fechados} pessoas de olho fechado` : 'Olho fechado') : '';
+    }
     const descartar = grupo.itens.length - this.manter.size;
     Clio.$('comp-conta').textContent = this.manter.size
       ? `Mantém ${this.manter.size} · descarta ${descartar}` : `Descarta todas as ${descartar}`;
@@ -155,6 +227,8 @@ Clio.comparar = {
   preCarregar(n) {
     const grupo = this.grupos[n];
     if (grupo) for (const item of grupo.itens) new Image().src = `/api/previa/${item.id}`;
+    const atual = this.grupos[this.indice];   // as outras fotos grandes do grupo atual
+    if (atual) for (const item of atual.itens) new Image().src = `/api/previa/${item.id}`;
   },
 
   confirmar() {
@@ -177,11 +251,14 @@ Clio.comparar = {
   },
 
   teclado(e) {
-    if (!this.ativo || !Clio.modal.aberto() || !document.querySelector('.comp-grade')) return false;
+    if (!this.ativo || !Clio.modal.aberto() || !document.querySelector('.comp-fita')) return false;
     if (e.key === 'Enter') this.confirmar();
     else if (e.key === 'Delete') this.descartarTodas();
-    else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { if (this.indice > 0) this.irPara(this.indice - 1); }
-    else if (e.key === 'ArrowRight') this.irPara(this.indice + 1);
+    else if (e.key === 'ArrowLeft') this.focar(this.foco - 1);
+    else if (e.key === 'ArrowRight') this.focar(this.foco + 1);
+    else if (e.key === ' ' || e.code === 'Space') this.alternar(this.grupos[this.indice].itens[this.foco].id);
+    else if (e.key === 'Backspace') { if (this.indice > 0) this.irPara(this.indice - 1); }
+    else if (e.key === 'PageDown') this.irPara(this.indice + 1);
     else if (/^[1-9]$/.test(e.key)) {
       const item = this.grupos[this.indice].itens[Number(e.key) - 1];
       if (item) this.alternar(item.id);

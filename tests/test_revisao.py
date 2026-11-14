@@ -135,3 +135,15 @@ def test_descartar_todas_do_grupo(tmp_path):
     cats = _categorias(banco)
     assert cats["r1.jpg@Celular"] == "quase_iguais" and cats["r2.jpg@Celular"] == "quase_iguais"
     assert revisao.grupos(banco, raiz, "quase_iguais")[0]["manter"] == []   # decidido, sem nenhuma mantida
+
+
+def test_olhos_por_sha_com_cache(tmp_path, monkeypatch):
+    from clio import olhos
+    raiz, banco, ids = _biblioteca(tmp_path)
+    chamadas = []
+    monkeypatch.setattr(olhos, "analisar", lambda caminho: chamadas.append(caminho) or {"rostos": 2, "fechados": 1, "piscada": 0.8})
+    primeira = olhos.para_arquivos(banco, [ids["r1"], ids["r2"], ids["ano"], ids["album"]])
+    assert primeira[ids["r1"]] == {"rostos": 2, "fechados": 1, "piscada": 0.8}
+    assert len(chamadas) == 3                      # "ano" e "album" têm o mesmo SHA: uma análise só
+    olhos.para_arquivos(banco, [ids["r1"], ids["celular"]])
+    assert len(chamadas) == 3                      # tudo veio do cache (o celular também tem o SHA "AAA")

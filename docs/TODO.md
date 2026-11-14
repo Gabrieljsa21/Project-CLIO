@@ -8,7 +8,7 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 
 ## Nota de qualidade além da nitidez
 - **Prioridade:** Baixa · **Complexidade:** Média
-- Na sugestão de "Quase iguais", considerar olhos abertos e exposição, não só a nitidez.
+- Na sugestão de "Quase iguais", considerar também a exposição (olho fechado já conta desde a 0.12.0).
 
 ## Pessoas por rosto (sem marcação do Google)
 - **Prioridade:** Baixa · **Complexidade:** Alta
