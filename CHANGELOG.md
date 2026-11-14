@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-14
+
+### Alterado
+- **Limpar o Google Fotos sem extensão** (pedido do usuário: "o mais automatizado possível, e de preferência feito totalmente pelo projeto"): a CLIO abre um Chrome só dela (perfil em `data/chrome_google`). **Entrar no Google** abre esse Chrome numa janela comum para entrar na conta uma vez; depois, **Apagar no Google** roda tudo em segundo plano (Chrome sem janela, comandado pela CLIO), com andamento na tela: confere o nome de cada foto no Google, manda para a lixeira em lotes de 100 e confere se entrou. O rodapé mostra a conta conectada. A extensão `extensao/` da 0.16.0 saiu.
+- Dependência nova: `websockets` (fala com o Chrome pelo protocolo de depuração).
+
 ## [0.16.0] - 2026-11-14
 
 ### Adicionado

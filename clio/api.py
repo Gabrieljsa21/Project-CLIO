@@ -72,10 +72,6 @@ class PedidoGoogle(BaseModel):
     chaves: list[str]
 
 
-class PedidoResultadoGoogle(BaseModel):
-    resultados: list[dict]
-
-
 class PedidoCategoria(BaseModel):
     ids: list[int]
     categoria: str | None   # None devolve a decisão para a IA
@@ -298,14 +294,26 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         capturas.recomparar(_biblioteca())
         return capturas.estado()
 
-    # --- apagar no Google Fotos (a extensão do Chrome executa) ---------------
-    extensao = {"visto_em": None}
+    # --- apagar no Google Fotos (pelo Chrome próprio da CLIO) ---------------
+    limpeza = google_fotos.Limpeza(banco)
 
     @app.get("/api/google")
     def google_lista():
-        """Descartadas que vieram do Google, agrupadas pela cópia que fica."""
-        return {**google_fotos.listar(banco, _biblioteca()), "extensao_vista": extensao["visto_em"],
-                "pasta_extensao": str(Path(__file__).resolve().parent.parent / "extensao")}
+        """Descartadas que vieram do Google, agrupadas pela cópia que fica,
+        e o andamento do Chrome da CLIO (conta, apagando...)."""
+        return {**google_fotos.listar(banco, _biblioteca()), "tarefa": limpeza.estado()}
+
+    @app.get("/api/google/tarefa")
+    def google_tarefa():
+        """Só o andamento (barato, para acompanhar a cada segundo)."""
+        return limpeza.estado()
+
+    def _google(acao, *args):
+        try:
+            acao(*args)
+        except RuntimeError as erro:
+            raise HTTPException(409, str(erro)) from erro
+        return limpeza.estado()
 
     @app.get("/api/google/miniatura")
     def google_miniatura(caminho: str):
@@ -327,29 +335,20 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             imagem.save(destino, "JPEG", quality=80)
         return FileResponse(destino, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
-    @app.post("/api/google/liberar")
-    def google_liberar(pedido: PedidoGoogle):
-        """Confirmação do usuário: estas vão para a lixeira na próxima ida ao Google Fotos."""
-        liberadas = google_fotos.liberar(banco, _biblioteca(), pedido.chaves)
-        if liberadas:
-            webbrowser.open("https://photos.google.com/")
-        return {"liberadas": liberadas}
+    @app.post("/api/google/conta")
+    def google_conta():
+        """Confere se o Chrome da CLIO está logado no Google Fotos (~30 s)."""
+        return _google(limpeza.conferir_conta)
 
-    @app.post("/api/google/cancelar")
-    def google_cancelar():
-        return {"canceladas": google_fotos.cancelar(banco)}
+    @app.post("/api/google/entrar")
+    def google_entrar():
+        """Abre o Chrome da CLIO para entrar na conta; fechar a janela confere."""
+        return _google(limpeza.entrar)
 
-    @app.get("/api/google/fila")
-    def google_fila():
-        """Chamado pela extensão no photos.google.com."""
-        from datetime import datetime
-
-        extensao["visto_em"] = datetime.now().isoformat(timespec="seconds")
-        return {"itens": google_fotos.fila(banco, analise.raiz or _biblioteca())}
-
-    @app.post("/api/google/resultado")
-    def google_resultado(pedido: PedidoResultadoGoogle):
-        return {"registradas": google_fotos.registrar(banco, pedido.resultados)}
+    @app.post("/api/google/apagar")
+    def google_apagar(pedido: PedidoGoogle):
+        """Manda para a lixeira do Google as marcadas e confirmadas na tela."""
+        return _google(limpeza.apagar, _biblioteca(), pedido.chaves)
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):

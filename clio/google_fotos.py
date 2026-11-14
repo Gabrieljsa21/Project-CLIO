@@ -2,10 +2,11 @@
 2026-11-14: "além da lista ela tem que conseguir apagar").
 
 A API oficial do Google Fotos não apaga nada (e desde março de 2025 nem lê a
-biblioteca). Quem apaga é a extensão do Chrome em `extensao/`, rodando no
-photos.google.com com a sessão do usuário: ela usa a mesma API interna da
-página (a do Google Photos Toolkit, MIT) e manda para a lixeira do Google,
-onde a foto fica 60 dias. A CLIO decide o quê; a extensão só executa.
+biblioteca). A CLIO apaga pela própria página do Google, num Chrome com
+perfil só dela (`chrome_google.py`), usando a API interna da página (a do
+Google Photos Toolkit, MIT): manda para a lixeira do Google, onde a foto
+fica 60 dias. Sem extensão: o usuário só entra na conta uma vez (0.17.0;
+a 0.16.0 usava uma extensão do Chrome).
 
 De onde vem a lista: cada foto do Takeout tem um `.json` com o link dela no
 Google (`"url": "https://photos.google.com/photo/<media key>"`), e esse
@@ -13,26 +14,33 @@ Google (`"url": "https://photos.google.com/photo/<media key>"`), e esse
 lista são as descartadas que vieram do Google, agrupadas pela cópia que
 continua na biblioteca (mesmo SHA-256: "Steam", "Celular"...), ou "Sem outra
 cópia" (quase iguais descartadas). Nada é apagado sem o usuário marcar e
-confirmar na CLIO; a extensão ainda confere o nome de cada foto antes.
+confirmar na CLIO; antes de apagar, a CLIO confere no Google se o nome de
+cada foto bate com o do `.json`, e depois confere se entrou na lixeira.
 
-Situações (tabela `google_lixeira`): `liberada` (confirmada, esperando a
-extensão), `na_lixeira` (a extensão confirmou) e `falha` (com o motivo).
+Situações (tabela `google_lixeira`): `na_lixeira` (conferida) e `falha`
+(com o motivo); sem linha = pendente.
 """
 
 import hashlib
 import json
 import os
+import logging
 import re
+import threading
 from datetime import datetime
 from pathlib import Path
 
 from clio import biblioteca as estrutura
+from clio import chrome_google
 from clio.banco import Banco
 from clio.config import EXTENSOES_FOTO, EXTENSOES_VIDEO, NOME_PASTA_SAIDA
 
 SEM_COPIA = "Sem outra cópia"
 _MEDIA_KEY = re.compile(r"photos\.google\.com/(?:u/\d+/)?photo/([A-Za-z0-9_-]{20,})")
-FILA_MAXIMA = 2000          # por ida ao Google Fotos
+CONFERIR_POR_VEZ = 50
+LIXEIRA_POR_VEZ = 100
+
+log = logging.getLogger("clio.google_fotos")
 
 
 def pasta_descartadas_google(raiz: Path) -> Path:
@@ -139,43 +147,112 @@ def listar(banco: Banco, raiz: Path) -> dict:
     return {"itens": itens, "contagem": contagem}
 
 
-def liberar(banco: Banco, raiz: Path, chaves: list[str]) -> int:
-    """Marca as escolhidas na CLIO para a extensão apagar (só as que estão
-    mesmo na lista de descartadas do Google)."""
-    validas = {i["media_key"] for i in listar(banco, raiz)["itens"] if i["situacao"] != "na_lixeira"}
-    escolhidas = [c for c in dict.fromkeys(chaves) if c in validas][:FILA_MAXIMA]
-    agora = datetime.now().isoformat(timespec="seconds")
-    with banco.lock:
-        banco.conexao.executemany(
-            "INSERT INTO google_lixeira (media_key, situacao, motivo, atualizado_em) VALUES (?, 'liberada', NULL, ?) "
-            "ON CONFLICT(media_key) DO UPDATE SET situacao = 'liberada', motivo = NULL, atualizado_em = excluded.atualizado_em",
-            [(c, agora) for c in escolhidas])
-        banco.conexao.commit()
-    return len(escolhidas)
-
-
-def cancelar(banco: Banco) -> int:
-    """Tira da fila o que ainda não foi apagado."""
-    return banco.executar("DELETE FROM google_lixeira WHERE situacao = 'liberada'").rowcount
-
-
-def fila(banco: Banco, raiz: Path | None) -> list[dict]:
-    """O que a extensão deve apagar: media key + nome esperado (a extensão
-    confere o nome no Google antes de mandar para a lixeira)."""
-    liberadas = {l["media_key"] for l in banco.consultar("SELECT media_key FROM google_lixeira WHERE situacao = 'liberada'")}
-    if not liberadas or raiz is None:
-        return []
-    return [{"media_key": i["media_key"], "titulo": i["titulo"]}
-            for i in listar(banco, raiz)["itens"] if i["media_key"] in liberadas]
-
-
 def registrar(banco: Banco, resultados: list[dict]) -> int:
-    """Resultado da extensão: [{"media_key", "ok": bool, "motivo"}]."""
+    """Resultado por foto: [{"media_key", "ok": bool, "motivo"}]."""
     agora = datetime.now().isoformat(timespec="seconds")
     linhas = [("na_lixeira" if r.get("ok") else "falha", None if r.get("ok") else str(r.get("motivo") or "falhou"),
                agora, str(r["media_key"])) for r in resultados if r.get("media_key")]
     with banco.lock:
         banco.conexao.executemany(
-            "UPDATE google_lixeira SET situacao = ?, motivo = ?, atualizado_em = ? WHERE media_key = ?", linhas)
+            "INSERT INTO google_lixeira (situacao, motivo, atualizado_em, media_key) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(media_key) DO UPDATE SET situacao = excluded.situacao, motivo = excluded.motivo, "
+            "atualizado_em = excluded.atualizado_em", linhas)
         banco.conexao.commit()
     return len(linhas)
+
+
+class Limpeza:
+    """Uma tarefa por vez no Chrome da CLIO (entrar, conferir a conta ou
+    apagar), com andamento para a tela."""
+
+    def __init__(self, banco: Banco):
+        self.banco = banco
+        self.lock = threading.Lock()
+        self.fase = "parada"          # parada | entrando | conferindo | apagando
+        self.feito = self.total = 0
+        self.erro: str | None = None
+        self.conta: dict | None = None   # {"logado", "conta"} da última conferência
+        self.ultimo: dict | None = None
+        self._thread: threading.Thread | None = None
+
+    @property
+    def rodando(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def estado(self) -> dict:
+        return {"fase": self.fase if self.rodando else "parada", "feito": self.feito, "total": self.total,
+                "erro": self.erro, "conta": self.conta, "ultimo": self.ultimo,
+                "chrome": chrome_google.achar_chrome() is not None}
+
+    def _iniciar(self, fase: str, alvo, *args) -> None:
+        with self.lock:
+            if self.rodando:
+                raise RuntimeError("O Google Fotos já está ocupado")
+            self.fase, self.feito, self.total, self.erro = fase, 0, 0, None
+            self._thread = threading.Thread(target=self._proteger, args=(alvo, *args), daemon=True)
+            self._thread.start()
+
+    def _proteger(self, alvo, *args) -> None:
+        try:
+            alvo(*args)
+        except Exception as erro:
+            log.exception("Google Fotos")
+            self.erro = str(erro)
+
+    # --- conta -------------------------------------------------------------
+    def conferir_conta(self) -> None:
+        self._iniciar("conferindo", self._conferir)
+
+    def _conferir(self) -> None:
+        with chrome_google.Sessao() as sessao:
+            self.conta = sessao.conta()
+
+    def entrar(self) -> None:
+        """Abre o Chrome da CLIO para o usuário entrar; quando ele fecha a
+        janela, confere se o login ficou."""
+        self._iniciar("entrando", self._entrar)
+
+    def _entrar(self) -> None:
+        janela = chrome_google.abrir_login()
+        janela.wait()
+        self.fase = "conferindo"
+        self._conferir()
+
+    # --- apagar ------------------------------------------------------------
+    def apagar(self, banco_raiz: Path, chaves: list[str]) -> None:
+        validas = {i["media_key"]: i for i in listar(self.banco, banco_raiz)["itens"] if i["situacao"] != "na_lixeira"}
+        itens = [{"media_key": c, "titulo": validas[c]["titulo"]} for c in dict.fromkeys(chaves) if c in validas]
+        if not itens:
+            raise RuntimeError("Nada marcado para apagar")
+        self._iniciar("apagando", self._apagar, itens)
+
+    def _apagar(self, itens: list[dict]) -> None:
+        self.total = len(itens)
+        resultados: list[dict] = []
+        with chrome_google.Sessao() as sessao:
+            self.conta = sessao.conta()
+            if not self.conta.get("logado"):
+                raise chrome_google.SemLogin("Entre no Google pela CLIO antes")
+            prontos = []
+            for inicio in range(0, len(itens), CONFERIR_POR_VEZ):
+                lote = itens[inicio:inicio + CONFERIR_POR_VEZ]
+                for r in sessao.avaliar(f"window.__clio.conferir({json.dumps(lote)})", 300):
+                    if r.get("dedup"):
+                        prontos.append(r)
+                    else:
+                        resultados.append(r)
+                        self.feito += 1
+            for inicio in range(0, len(prontos), LIXEIRA_POR_VEZ):
+                lote = prontos[inicio:inicio + LIXEIRA_POR_VEZ]
+                try:
+                    sessao.avaliar(f"window.__clio.lixeira({json.dumps([p['dedup'] for p in lote])})", 120)
+                    conferidas = sessao.avaliar(f"window.__clio.naLixeira({json.dumps([p['media_key'] for p in lote])})", 300)
+                except Exception as erro:
+                    conferidas = [{"media_key": p["media_key"], "ok": False, "motivo": f"lixeira: {erro}"} for p in lote]
+                registrar(self.banco, conferidas)   # grava a cada lote: se cair no meio, o feito fica
+                resultados += conferidas
+                self.feito += len(lote)
+        registrar(self.banco, [r for r in resultados if not r.get("ok")])
+        feitas = sum(1 for r in resultados if r.get("ok"))
+        self.ultimo = {"acao": "apagar", "feitas": feitas, "falhas": len(resultados) - feitas}
+        log.info("Google Fotos: %d na lixeira, %d falhas", feitas, len(resultados) - feitas)

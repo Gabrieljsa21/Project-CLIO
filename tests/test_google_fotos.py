@@ -42,18 +42,61 @@ def test_lista_agrupa_pela_copia_que_fica(tmp_path):
     assert lista["contagem"] == {"pendente": 2}
 
 
-def test_liberar_fila_e_resultado(tmp_path):
-    raiz, banco = _cenario(tmp_path)
-    assert google_fotos.liberar(banco, raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA", "AF1QipNAOEXISTEAAAAAAAAAAA"]) == 1
-    assert google_fotos.fila(banco, raiz) == [{"media_key": "AF1QipAAAAAAAAAAAAAAAAAAAA", "titulo": "a.jpg"}]
-    google_fotos.registrar(banco, [{"media_key": "AF1QipAAAAAAAAAAAAAAAAAAAA", "ok": True}])
-    assert google_fotos.fila(banco, raiz) == []
-    situacoes = {i["titulo"]: i["situacao"] for i in google_fotos.listar(banco, raiz)["itens"]}
-    assert situacoes == {"a.jpg": "na_lixeira", "b.jpg": "pendente"}
-    assert google_fotos.liberar(banco, raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA"]) == 0   # já está na lixeira
+class _SessaoFalsa:
+    """Faz o papel do Chrome da CLIO: a "b.jpg" tem outro nome no Google."""
+    chamadas: list = []
+
+    def __init__(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def conta(self):
+        return {"logado": True, "conta": "teste@exemplo.com"}
+
+    def avaliar(self, expressao, espera=0):
+        _SessaoFalsa.chamadas.append(expressao.split("(")[0])
+        argumento = json.loads(expressao[expressao.index("(") + 1:expressao.rindex(")")])
+        if "conferir" in expressao:
+            return [{"media_key": i["media_key"], "dedup": "D" + i["media_key"]} if i["titulo"] == "a.jpg"
+                    else {"media_key": i["media_key"], "ok": False, "motivo": "nome diferente"} for i in argumento]
+        if "lixeira" in expressao and "naLixeira" not in expressao:
+            return True
+        return [{"media_key": c, "ok": True, "motivo": None} for c in argumento]
 
 
-def test_cancelar_tira_da_fila(tmp_path):
+def _esperar(tarefa):
+    import time
+    while tarefa.rodando:
+        time.sleep(0.02)
+
+
+def test_apagar_pelo_chrome_da_clio(tmp_path, monkeypatch):
     raiz, banco = _cenario(tmp_path)
-    google_fotos.liberar(banco, raiz, ["AF1QipBBBBBBBBBBBBBBBBBBBB"])
-    assert google_fotos.cancelar(banco) == 1 and google_fotos.fila(banco, raiz) == []
+    monkeypatch.setattr(google_fotos.chrome_google, "Sessao", _SessaoFalsa)
+    _SessaoFalsa.chamadas = []
+    tarefa = google_fotos.Limpeza(banco)
+    tarefa.apagar(raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA", "AF1QipBBBBBBBBBBBBBBBBBBBB", "AF1QipNAOEXISTEAAAAAAAAAAA"])
+    _esperar(tarefa)
+    assert tarefa.erro is None and tarefa.ultimo == {"acao": "apagar", "feitas": 1, "falhas": 1}
+    assert _SessaoFalsa.chamadas == ["window.__clio.conferir", "window.__clio.lixeira", "window.__clio.naLixeira"]
+    situacoes = {i["titulo"]: (i["situacao"], i["motivo"]) for i in google_fotos.listar(banco, raiz)["itens"]}
+    assert situacoes == {"a.jpg": ("na_lixeira", None), "b.jpg": ("falha", "nome diferente")}
+
+
+def test_sem_login_nao_apaga(tmp_path, monkeypatch):
+    raiz, banco = _cenario(tmp_path)
+
+    class SemLogin(_SessaoFalsa):
+        def conta(self):
+            return {"logado": False, "conta": None}
+    monkeypatch.setattr(google_fotos.chrome_google, "Sessao", SemLogin)
+    _SessaoFalsa.chamadas = []
+    tarefa = google_fotos.Limpeza(banco)
+    tarefa.apagar(raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA"])
+    _esperar(tarefa)
+    assert "Entre no Google" in tarefa.erro and _SessaoFalsa.chamadas == []

@@ -72,9 +72,8 @@ correção fica no banco e vale nas próximas análises.
 ## Limpar o Google Fotos
 
 - **Limpar Google** (topo, aparece quando há descartadas que vieram do Google): fotos descartadas na CLIO agrupadas pela cópia que fica na biblioteca. "Sem outra cópia" (quase iguais descartadas) vem desmarcado. Clique numa miniatura para marcar ou desmarcar; a caixa do grupo marca todas.
-- **Apagar no Google** pede confirmação e abre o Google Fotos. Lá, a extensão **CLIO no Google Fotos** mostra o botão "Mover para a lixeira" e o andamento. As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira.
-- Na CLIO: "Na fila" (esperando o Google Fotos abrir), "Falhou" (motivo no hover, dá para tentar de novo) e o total na lixeira do Google. "Cancelar fila" tira o que ainda não foi apagado.
-- Instalar a extensão uma vez: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta `extensao` do repositório.
+- Rodapé: a conta do Google conectada ao Chrome da CLIO. Na primeira vez, **Entrar no Google** abre esse Chrome (perfil só da CLIO, separado do seu Chrome): entre na conta e feche a janela.
+- **Apagar no Google** pede confirmação e faz tudo em segundo plano, com andamento: confere o nome de cada foto no Google, manda para a lixeira e confere se entrou. "Falhou" fica marcado na miniatura, com o motivo no hover. As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira.
 
 ## Google Takeout
 

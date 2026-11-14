@@ -1,0 +1,92 @@
+// Injetado pela CLIO (Runtime.evaluate) na página do Google Fotos, no Chrome
+// próprio dela. Usa a API interna da página com a sessão do usuário (as
+// mesmas chamadas do Google Photos Toolkit, xob0t, licença MIT):
+// - fDcn4b: dados de um item pelo media key (nome do arquivo, dedup key);
+// - XwAOJf [null, 1, dedupKeys, 3]: manda para a lixeira;
+// - VrseUb: dados do item, com a data de lixeira (chave 225032867).
+// Nunca esvazia a lixeira.
+window.__clio = (() => {
+  const PARALELAS = 4;
+  const global = () => window.WIZ_global_data || {};
+
+  async function rpc(rpcid, dados) {
+    const g = global();
+    if (!g.SNlM0e) throw new Error('sem login no Google Fotos');
+    const corpo = `f.req=${encodeURIComponent(JSON.stringify([[[rpcid, JSON.stringify(dados), null, 'generic']]]))}` +
+      `&at=${encodeURIComponent(g.SNlM0e)}&`;
+    const params = new URLSearchParams({
+      rpcids: rpcid, 'source-path': location.pathname, 'f.sid': g.FdrFJe, bl: g.cfb2h, pageId: 'none', rt: 'c',
+    });
+    let ultimo = null;
+    for (let tentativa = 1; tentativa <= 3; tentativa++) {
+      try {
+        const resposta = await fetch(`https://photos.google.com${g.eptZe || '/'}data/batchexecute?${params}`, {
+          method: 'POST', credentials: 'include', body: corpo,
+          headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        });
+        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+        const linha = (await resposta.text()).split('\n').find((l) => l.includes('wrb.fr'));
+        if (!linha) throw new Error('resposta sem dados');
+        const envelope = JSON.parse(linha);
+        if (!envelope?.[0]?.[2]) throw new Error('item não encontrado');
+        return JSON.parse(envelope[0][2]);
+      } catch (erro) {
+        ultimo = erro;
+        if (String(erro.message).includes('não encontrado')) break;
+        await new Promise((ok) => setTimeout(ok, 1500 * tentativa));
+      }
+    }
+    throw ultimo;
+  }
+
+  async function emParalelo(itens, fn) {
+    const saida = new Array(itens.length);
+    let proximo = 0;
+    async function trabalhador() {
+      while (proximo < itens.length) {
+        const n = proximo++;
+        try { saida[n] = await fn(itens[n]); } catch (erro) { saida[n] = { media_key: itens[n].media_key, ok: false, motivo: String(erro.message || erro) }; }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(PARALELAS, itens.length) }, trabalhador));
+    return saida;
+  }
+
+  const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  return {
+    conta() {
+      const g = global();
+      return { logado: !!g.SNlM0e, conta: g.oPEP7c || null, url: location.href };
+    },
+
+    // [{media_key, titulo}] -> [{media_key, dedup} | {media_key, ok: false, motivo}]
+    conferir(itens) {
+      return emParalelo(itens, async (item) => {
+        const info = (await rpc('fDcn4b', [item.media_key, 1, null, null, 1]))?.[0] || [];
+        const nome = info[2];
+        const dedup = info[11];
+        if (!dedup) return { media_key: item.media_key, ok: false, motivo: 'não está na sua biblioteca do Google' };
+        if (nome && semAcento(nome) !== semAcento(item.titulo)) {
+          return { media_key: item.media_key, ok: false, motivo: `nome diferente no Google (${nome})` };
+        }
+        return { media_key: item.media_key, dedup };
+      });
+    },
+
+    async lixeira(dedups) {
+      await rpc('XwAOJf', [null, 1, dedups, 3]);
+      return true;
+    },
+
+    // [media_key] -> [{media_key, ok, motivo}]: ok = tem data de lixeira
+    naLixeira(chaves) {
+      return emParalelo(chaves.map((media_key) => ({ media_key })), async ({ media_key }) => {
+        const dados = await rpc('VrseUb', [media_key, null, null, null, null]);
+        const extra = (dados?.[0] || []).find((x) => x && typeof x === 'object' && !Array.isArray(x) && x['225032867']);
+        return { media_key, ok: !!extra, motivo: extra ? null : 'não apareceu na lixeira' };
+      });
+    },
+  };
+})();
+true;

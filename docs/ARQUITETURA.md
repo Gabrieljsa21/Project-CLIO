@@ -14,6 +14,8 @@ clio/
   banco.py          SQLite: tabela arquivos (1 linha por arquivo) e operacoes (desfazer)
   midia.py          leitura de foto/vídeo: EXIF, miniatura, dHash, nitidez, .json do Takeout
   olhos.py          olho fechado (MediaPipe Face Landmarker), cache por SHA na tabela olhos
+  google_fotos.py   descartadas do Google (link do .json do Takeout) e a tarefa de mandar para a lixeira
+  chrome_google.py  Chrome próprio da CLIO (login uma vez; trabalho em segundo plano pelo CDP)
   nuvem.py          capturas da Steam Cloud pela HESTIA: comparar com o HD, baixar, apagar
   ia.py             CLIP em ONNX Runtime (download, carga, embeddings, classificação)
   classificacao.py  regras puras que decidem a categoria final (testadas)
@@ -150,10 +152,10 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - `revisao.manter_da_origem(grupo, origem)`: a cópia da origem escolhida (rótulo de `_rotulo_origem`: "Steam", "Google Fotos", "Celular"...; a de menor id se houver mais de uma); sem cópia dela, a sugestão. `aceitar_sugestoes(..., origem)` usa essa regra na mesma transação única.
 - A tela calcula a mesma regra para a prévia (`manterNaLista`), sem gravar nada até o botão.
 
-## Apagar no Google Fotos (0.16.0, 2026-11-14)
+## Apagar no Google Fotos (0.16.0 e 0.17.0, 2026-11-14)
 
-- A API oficial não apaga (e desde 31/03/2025 nem lê a biblioteca). A extensão MV3 em `extensao/` roda no photos.google.com: `bg.js` (service worker, única com permissão para `127.0.0.1:8795`) busca a fila e devolve o resultado; `ponte.js` (mundo isolado) mostra o painel; `pagina.js` (mundo `MAIN`, onde está `WIZ_global_data`) faz as chamadas `batchexecute` com a sessão do usuário. RPCs do Google Photos Toolkit (xob0t, MIT): `fDcn4b` (nome e dedup key pelo media key), `XwAOJf` `[null, 1, dedupKeys, 3]` (lixeira, lotes de 100) e `VrseUb` (confere a data de lixeira, chave `225032867`).
-- Segurança: só entra na fila o que o usuário marcou e confirmou na CLIO e que está em `Clio/Descartadas/Google Fotos`; a extensão recusa a foto se o nome no Google não bater com o `title` do `.json`. Nunca esvazia a lixeira.
+- A API oficial não apaga (e desde 31/03/2025 nem lê a biblioteca). A 0.16.0 fazia pela extensão do Chrome; a 0.17.0 trocou pelo Chrome próprio da CLIO (`chrome_google.py`), a pedido do usuário ("feito totalmente pelo projeto"). Perfil em `data/chrome_google`. Login: janela comum, sem porta de depuração (o Google recusa login em navegador controlado); o usuário fecha a janela e `Limpeza._entrar` confere. Trabalho: o mesmo perfil com `--headless=new`, `--remote-debugging-port` (porta livre) e user agent sem "Headless"; `Runtime.evaluate` injeta `google_lixeira.js` na página e chama `window.__clio.conferir/lixeira/naLixeira`. RPCs do Google Photos Toolkit (xob0t, MIT): `fDcn4b` (nome e dedup key pelo media key), `XwAOJf` `[null, 1, dedupKeys, 3]` (lixeira, lotes de 100) e `VrseUb` (confere a data de lixeira, chave `225032867`). Abrir o Chrome e carregar a página leva de 10 a 30 s.
+- Segurança: só apaga o que o usuário marcou e confirmou na CLIO e que está em `Clio/Descartadas/Google Fotos`; recusa a foto se o nome no Google não bater com o `title` do `.json`; não apaga sem login conferido. Nunca esvazia a lixeira. O resultado é gravado a cada lote.
 - `google_fotos.py`: media key pelo campo `url` do `.json` do Takeout (que o `organizar` move junto com a foto); cópia que fica pelo SHA-256 (cache em `google_hash`, as descartadas não estão em `arquivos`); cópia de álbum do Google não conta (é o mesmo item). A lista sem a situação fica em memória enquanto as pastas não mudam. Situações em `google_lixeira`.
 - `idx_arquivos_sha`: a busca por SHA varria a tabela (com os embeddings): 0,17 s por consulta.
 
