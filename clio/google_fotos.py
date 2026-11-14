@@ -27,6 +27,7 @@ import os
 import logging
 import re
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -193,11 +194,13 @@ class Limpeza:
             self._thread.start()
 
     def _proteger(self, alvo, *args) -> None:
+        inicio = time.time()
         try:
             alvo(*args)
         except Exception as erro:
-            log.exception("Google Fotos")
+            log.exception("Google Fotos: %s falhou", self.fase)
             self.erro = str(erro)
+        log.info("Google Fotos: %s terminou em %.0f s", self.fase, time.time() - inicio)
 
     # --- conta -------------------------------------------------------------
     def conferir_conta(self) -> None:
@@ -206,6 +209,7 @@ class Limpeza:
     def _conferir(self) -> None:
         with chrome_google.Sessao() as sessao:
             self.conta = sessao.conta()
+        log.info("Google Fotos: conta conferida: %s, logado=%s", self.conta.get("conta"), self.conta.get("logado"))
 
     def entrar(self) -> None:
         """Abre o Chrome da CLIO para o usuário entrar; quando ele fecha a
@@ -214,7 +218,9 @@ class Limpeza:
 
     def _entrar(self) -> None:
         janela = chrome_google.abrir_login()
+        log.info("Google Fotos: janela de login aberta (pid %s)", janela.pid)
         janela.wait()
+        log.info("Google Fotos: janela de login fechada")
         self.fase = "conferindo"
         self._conferir()
 
@@ -229,14 +235,23 @@ class Limpeza:
     def _apagar(self, itens: list[dict]) -> None:
         self.total = len(itens)
         resultados: list[dict] = []
+        log.info("Google Fotos: apagar %d (pedido do usuário)", len(itens))
         with chrome_google.Sessao() as sessao:
             self.conta = sessao.conta()
+            log.info("Google Fotos: conta %s, logado=%s", self.conta.get("conta"), self.conta.get("logado"))
             if not self.conta.get("logado"):
                 raise chrome_google.SemLogin("Entre no Google pela CLIO antes")
             prontos = []
             for inicio in range(0, len(itens), CONFERIR_POR_VEZ):
                 lote = itens[inicio:inicio + CONFERIR_POR_VEZ]
-                for r in sessao.avaliar(f"window.__clio.conferir({json.dumps(lote)})", 300):
+                conferidos = sessao.avaliar(f"window.__clio.conferir({json.dumps(lote)})", 300)
+                fora = sum(1 for r in conferidos if r.get("fora"))
+                recusados = [r for r in conferidos if not r.get("dedup") and not r.get("ok")]
+                log.info("Google Fotos: conferidas %d (prontas %d, já fora do Google %d, recusadas %d)",
+                         len(conferidos), len(conferidos) - fora - len(recusados), fora, len(recusados))
+                for r in recusados[:5]:
+                    log.info("Google Fotos: recusada %s: %s", r.get("media_key"), r.get("motivo"))
+                for r in conferidos:
                     if r.get("dedup"):
                         prontos.append(r)
                     else:
@@ -250,9 +265,12 @@ class Limpeza:
                 except Exception as erro:
                     conferidas = [{"media_key": p["media_key"], "ok": False, "motivo": f"lixeira: {erro}"} for p in lote]
                 registrar(self.banco, conferidas)   # grava a cada lote: se cair no meio, o feito fica
+                falhas = [c for c in conferidas if not c.get("ok")]
+                log.info("Google Fotos: lote de %d para a lixeira, %d conferidas, %d falhas%s", len(lote),
+                         len(conferidas) - len(falhas), len(falhas), f" (ex.: {falhas[0].get('motivo')})" if falhas else "")
                 resultados += conferidas
                 self.feito += len(lote)
-        registrar(self.banco, [r for r in resultados if not r.get("ok")])
+        registrar(self.banco, [r for r in resultados if not r.get("dedup")])   # as já fora e as recusadas
         feitas = sum(1 for r in resultados if r.get("ok"))
         self.ultimo = {"acao": "apagar", "feitas": feitas, "falhas": len(resultados) - feitas}
         log.info("Google Fotos: %d na lixeira, %d falhas", feitas, len(resultados) - feitas)

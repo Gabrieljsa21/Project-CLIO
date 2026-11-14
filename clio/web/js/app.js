@@ -99,7 +99,7 @@ Clio.app = {
     }
   },
 
-  async acompanharAnalise() {
+  async acompanharAnalise(manterSeparado = false) {
     Clio.pilha.limpar();
     Clio.cards.zerar();
     this.travar(true);
@@ -121,6 +121,7 @@ Clio.app = {
     }
     this.andamento(null);
     await this.carregarResultado();
+    if (manterSeparado && Clio.visiveis().length) this.mostrarSeparado();
     const { analise: final } = await Clio.api('/api/estado');
     const r = final.resumo;
     if (r && (r.novos || r.importados)) {
@@ -252,17 +253,24 @@ Clio.app = {
     Clio.$('dica').hidden = true;
     Clio.pilha.separar({
       aoPousar: (item) => Clio.cards.pousar(item),
-      aoTerminar: () => {
-        Clio.separado = true;
-        Clio.cards.preencher(Clio.visiveis());
-        Clio.$('bt-replay').disabled = false;
-        Clio.$('bt-organizar').disabled = Clio.demo;
-        Clio.$('bt-organizar').title = Clio.demo ? 'A Demo não mexe em arquivos' : '';
-        Clio.$('dica').hidden = false;
-        Clio.$('dica').innerHTML = 'Clique num card para revisar · <kbd>R</kbd> repete';
-        this.destacar(Clio.demo ? 'bt-pasta' : 'bt-organizar');
-      },
+      aoTerminar: () => this.mostrarSeparado(),
     });
+  },
+
+  /* Cards já preenchidos, sem animação: fim da separação ou volta de uma
+     ação (Mover descartadas, Organizar, Desfazer) com a tela já separada
+     (relato do usuário: "tive que fazer a separação toda de novo"). */
+  mostrarSeparado() {
+    Clio.pilha.limpar();
+    Clio.separado = true;
+    Clio.cards.preencher(Clio.visiveis());
+    Clio.$('bt-separar').disabled = true;
+    Clio.$('bt-replay').disabled = false;
+    Clio.$('bt-organizar').disabled = Clio.demo;
+    Clio.$('bt-organizar').title = Clio.demo ? 'A Demo não mexe em arquivos' : '';
+    Clio.$('dica').hidden = false;
+    Clio.$('dica').innerHTML = 'Clique num card para revisar · <kbd>R</kbd> repete';
+    this.destacar(Clio.demo ? 'bt-pasta' : 'bt-organizar');
   },
 
   replay() {
@@ -314,6 +322,7 @@ Clio.app = {
   },
 
   async acompanharOrganizar(texto) {
+    const estavaSeparado = Clio.separado;
     this.travar(true);
     Clio.$('bt-desfazer').disabled = true;
     let org;
@@ -332,7 +341,7 @@ Clio.app = {
     // Reanalisa para a tela refletir o disco (rápido: só arquivos novos).
     if (Clio.raiz) {
       await Clio.api('/api/analisar', { method: 'POST', body: { caminho: Clio.raiz } });
-      await this.acompanharAnalise();
+      await this.acompanharAnalise(estavaSeparado);
     }
   },
 

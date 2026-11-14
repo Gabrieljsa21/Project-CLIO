@@ -1,6 +1,8 @@
 """API HTTP e a interface web (servida em http://127.0.0.1:8795)."""
 
 import hashlib
+import logging
+import time
 import webbrowser
 from pathlib import Path
 
@@ -17,6 +19,9 @@ from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_DADOS, PASTA_WEB
 from clio.ia import Clip
 from clio.organizar import Organizador
 from clio.seletor import escolher_pasta
+
+log_api = logging.getLogger("clio.api")
+log_tela = logging.getLogger("clio.tela")
 
 
 class PedidoPasta(BaseModel):
@@ -72,6 +77,11 @@ class PedidoGoogle(BaseModel):
     chaves: list[str]
 
 
+class PedidoLog(BaseModel):
+    nivel: str = "info"
+    texto: str
+
+
 class PedidoCategoria(BaseModel):
     ids: list[int]
     categoria: str | None   # None devolve a decisão para a IA
@@ -93,6 +103,13 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     organizador = Organizador(banco)
     capturas = nuvem.Nuvem(banco)
     app.state.banco, app.state.analise, app.state.organizador = banco, analise, organizador
+
+    @app.post("/api/log")
+    def registrar_log(pedido: PedidoLog):
+        """Erros e avisos da tela vão para o mesmo logs/clio.log."""
+        nivel = logging.ERROR if pedido.nivel == "erro" else logging.INFO
+        log_tela.log(nivel, "%s", pedido.texto[:2000])
+        return {"ok": True}
 
     @app.get("/api/saude")
     def saude():
@@ -486,8 +503,15 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.middleware("http")
     async def interface_sempre_atual(request, chamar_proximo):
         """A interface (HTML/JS/CSS) sempre revalida: depois de atualizar a CLIO,
-        a janela não pode ficar com um JS antigo do cache."""
+        a janela não pode ficar com um JS antigo do cache. Também registra no
+        log toda ação (POST) e toda consulta lenta, para acompanhar o uso
+        (pedido do usuário, 2026-11-14: "pode pôr logs em tudo")."""
+        inicio = time.perf_counter()
         resposta = await chamar_proximo(request)
+        ms = (time.perf_counter() - inicio) * 1000
+        caminho = request.url.path
+        if caminho != "/api/log" and (request.method != "GET" or ms > 2000 or resposta.status_code >= 400):
+            log_api.info("%s %s -> %d em %.0f ms", request.method, caminho, resposta.status_code, ms)
         if request.url.path.startswith("/app"):
             resposta.headers["Cache-Control"] = "no-cache"
         return resposta

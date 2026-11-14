@@ -94,9 +94,11 @@ class Sessao:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self._id = 0
         self.ws = None
+        inicio = time.time()
         try:
             self._conectar()
             self._abrir(URL_FOTOS)
+            log.info("Chrome da CLIO pronto em %.1f s (porta %d)", time.time() - inicio, self.porta)
         except Exception:
             self.fechar()
             raise

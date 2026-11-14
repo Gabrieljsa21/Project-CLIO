@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-11-14
+
+### Corrigido
+- **Apagadas no Google marcadas como falha** (relato do usuário: "ele excluiu, porém na CLIO eles ficaram como falha"): na conferência depois da lixeira, o Google responde "não encontrado" para o item que saiu da biblioteca, e a CLIO tratava isso como falha. Agora "não encontrado" conta como feito, tanto na conferência final quanto antes de apagar (foto que já saiu do Google não vai para a lixeira de novo). As 375 do usuário foram reconferidas no Google (só leitura) e marcadas como na lixeira.
+- **Separar de novo depois de Mover descartadas** (relato do usuário: "tive que fazer a separação toda de novo"): ao voltar de Mover descartadas, Organizar ou Desfazer com a tela já separada, os cards voltam preenchidos, sem pedir a animação de novo.
+
+### Adicionado
+- **Mais log em `logs/clio.log`** (pedido do usuário: "pode pôr logs em tudo para você acompanhar"): toda ação (POST) com o tempo, toda consulta lenta ou com erro, os erros de JavaScript e os avisos mostrados na tela (`/api/log`), e cada passo da limpeza do Google (conta, conferidas, recusadas com o motivo, lotes da lixeira, tempo do Chrome). O log passa de 5 MB para `clio.log.1`, e as linhas de cada download do httpx saíram.
+
 ## [0.17.1] - 2026-11-14
 
 ### Corrigido

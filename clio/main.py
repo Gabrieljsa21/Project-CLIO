@@ -59,11 +59,15 @@ def _garantir_saida() -> None:
     """Saída também em `logs/clio.log`: com `pythonw` não há console."""
     pasta = RAIZ / "logs"
     pasta.mkdir(exist_ok=True)
-    arquivo = open(pasta / "clio.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115
+    caminho = pasta / "clio.log"
+    if caminho.exists() and caminho.stat().st_size > 5 * 1024 * 1024:   # mais logs: guarda um anterior e começa outro
+        caminho.replace(pasta / "clio.log.1")
+    arquivo = open(caminho, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
     sys.stdout = _Duplicador(sys.stdout, arquivo)
     sys.stderr = _Duplicador(sys.stderr, arquivo)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
                         stream=sys.stderr)
+    logging.getLogger("httpx").setLevel(logging.WARNING)   # uma linha por download enchia o log
 
 
 def _ja_rodando() -> bool:

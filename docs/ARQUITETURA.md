@@ -155,9 +155,14 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 ## Apagar no Google Fotos (0.16.0 e 0.17.0, 2026-11-14)
 
 - A API oficial não apaga (e desde 31/03/2025 nem lê a biblioteca). A 0.16.0 fazia pela extensão do Chrome; a 0.17.0 trocou pelo Chrome próprio da CLIO (`chrome_google.py`), a pedido do usuário ("feito totalmente pelo projeto"). Perfil em `data/chrome_google`. Login: janela comum, sem porta de depuração (o Google recusa login em navegador controlado); o usuário fecha a janela e `Limpeza._entrar` confere. Trabalho: o mesmo perfil com `--headless=new`, `--remote-debugging-port` (porta livre) e user agent sem "Headless"; `Runtime.evaluate` injeta `google_lixeira.js` na página e chama `window.__clio.conferir/lixeira/naLixeira`. RPCs do Google Photos Toolkit (xob0t, MIT): `fDcn4b` (nome e dedup key pelo media key), `XwAOJf` `[null, 1, dedupKeys, 3]` (lixeira, lotes de 100) e `VrseUb` (confere a data de lixeira, chave `225032867`). Abrir o Chrome e carregar a página leva de 10 a 30 s.
+- Conferência: o item que foi para a lixeira some das consultas (`fDcn4b` e `VrseUb` devolvem envelope vazio, "não encontrado"); isso conta como feito, e a data de lixeira (`225032867`) vale só se o item ainda aparecer (0.17.2).
 - Segurança: só apaga o que o usuário marcou e confirmou na CLIO e que está em `Clio/Descartadas/Google Fotos`; recusa a foto se o nome no Google não bater com o `title` do `.json`; não apaga sem login conferido. Nunca esvazia a lixeira. O resultado é gravado a cada lote.
 - `google_fotos.py`: media key pelo campo `url` do `.json` do Takeout (que o `organizar` move junto com a foto); cópia que fica pelo SHA-256 (cache em `google_hash`, as descartadas não estão em `arquivos`); cópia de álbum do Google não conta (é o mesmo item). A lista sem a situação fica em memória enquanto as pastas não mudam. Situações em `google_lixeira`.
 - `idx_arquivos_sha`: a busca por SHA varria a tabela (com os embeddings): 0,17 s por consulta.
+
+## Log de uso (0.17.2, 2026-11-14)
+
+- O middleware HTTP registra toda ação (POST) e toda consulta lenta (mais de 2 s) ou com erro, com o tempo; `POST /api/log` recebe da tela os erros de JavaScript (`error`, `unhandledrejection`) e os avisos mostrados (`Clio.aviso`). Tudo em `logs/clio.log` (rotação em 5 MB para `clio.log.1`), para acompanhar o uso sem o usuário precisar descrever.
 
 ## Pendências
 

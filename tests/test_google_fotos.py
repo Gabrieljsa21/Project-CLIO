@@ -100,3 +100,21 @@ def test_sem_login_nao_apaga(tmp_path, monkeypatch):
     tarefa.apagar(raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA"])
     _esperar(tarefa)
     assert "Entre no Google" in tarefa.erro and _SessaoFalsa.chamadas == []
+
+
+def test_foto_que_ja_saiu_do_google_conta_como_feita(tmp_path, monkeypatch):
+    raiz, banco = _cenario(tmp_path)
+
+    class JaFora(_SessaoFalsa):
+        def avaliar(self, expressao, espera=0):
+            _SessaoFalsa.chamadas.append(expressao.split("(")[0])
+            argumento = json.loads(expressao[expressao.index("(") + 1:expressao.rindex(")")])
+            return [{"media_key": i["media_key"], "ok": True, "fora": True, "motivo": None} for i in argumento]
+    monkeypatch.setattr(google_fotos.chrome_google, "Sessao", JaFora)
+    _SessaoFalsa.chamadas = []
+    tarefa = google_fotos.Limpeza(banco)
+    tarefa.apagar(raiz, ["AF1QipAAAAAAAAAAAAAAAAAAAA"])
+    _esperar(tarefa)
+    assert _SessaoFalsa.chamadas == ["window.__clio.conferir"]          # nada vai para a lixeira de novo
+    assert tarefa.ultimo["feitas"] == 1
+    assert {i["titulo"]: i["situacao"] for i in google_fotos.listar(banco, raiz)["itens"]}["a.jpg"] == "na_lixeira"

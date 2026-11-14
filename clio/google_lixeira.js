@@ -52,6 +52,8 @@ window.__clio = (() => {
     return saida;
   }
 
+  const naoAchou = (erro) => String(erro && erro.message).includes('não encontrado');
+
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   return {
@@ -63,7 +65,13 @@ window.__clio = (() => {
     // [{media_key, titulo}] -> [{media_key, dedup} | {media_key, ok: false, motivo}]
     conferir(itens) {
       return emParalelo(itens, async (item) => {
-        const info = (await rpc('fDcn4b', [item.media_key, 1, null, null, 1]))?.[0] || [];
+        let dados;
+        try { dados = await rpc('fDcn4b', [item.media_key, 1, null, null, 1]); } catch (erro) {
+          // Item que o Google não acha mais já saiu da biblioteca (lixeira ou apagado): nada a fazer.
+          if (naoAchou(erro)) return { media_key: item.media_key, ok: true, fora: true, motivo: null };
+          throw erro;
+        }
+        const info = dados?.[0] || [];
         const nome = info[2];
         const dedup = info[11];
         if (!dedup) return { media_key: item.media_key, ok: false, motivo: 'não está na sua biblioteca do Google' };
@@ -79,10 +87,16 @@ window.__clio = (() => {
       return true;
     },
 
-    // [media_key] -> [{media_key, ok, motivo}]: ok = tem data de lixeira
+    // [media_key] -> [{media_key, ok, motivo}]: ok = saiu da biblioteca. Na
+    // prática o item na lixeira some da consulta ("não encontrado"); se ainda
+    // aparecer, vale a data de lixeira (225032867).
     naLixeira(chaves) {
       return emParalelo(chaves.map((media_key) => ({ media_key })), async ({ media_key }) => {
-        const dados = await rpc('VrseUb', [media_key, null, null, null, null]);
+        let dados;
+        try { dados = await rpc('VrseUb', [media_key, null, null, null, null]); } catch (erro) {
+          if (naoAchou(erro)) return { media_key, ok: true, motivo: null };
+          throw erro;
+        }
         const extra = (dados?.[0] || []).find((x) => x && typeof x === 'object' && !Array.isArray(x) && x['225032867']);
         return { media_key, ok: !!extra, motivo: extra ? null : 'não apareceu na lixeira' };
       });

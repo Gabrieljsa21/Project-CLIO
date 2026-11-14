@@ -30,7 +30,19 @@ Clio.api = async function (caminho, opcoes = {}) {
   return dados;
 };
 
+/* Tudo que a tela mostra de erro ou aviso vai também para logs/clio.log
+   (pedido do usuário: "pode pôr logs em tudo para você acompanhar"). */
+Clio.log = function (texto, nivel = 'info') {
+  try {
+    fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nivel, texto: String(texto) }) }).catch(() => {});
+  } catch { /* sem servidor: nada a fazer */ }
+};
+window.addEventListener('error', (e) => Clio.log(`JS: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`, 'erro'));
+window.addEventListener('unhandledrejection', (e) => Clio.log(`JS (promessa): ${e.reason && (e.reason.stack || e.reason.message || e.reason)}`, 'erro'));
+
 Clio.aviso = function (texto, tipo = '', acao = null) {
+  Clio.log(`aviso${tipo ? ` (${tipo})` : ''}: ${texto}`, tipo === 'erro' ? 'erro' : 'info');
   const el = Clio.$('aviso');
   el.textContent = texto;
   el.className = `aviso ${tipo}`;
