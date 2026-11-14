@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-14
+
+### Adicionado
+- **Limpar só as descartadas** (pedido do usuário: "quero selecionar as melhores e apagar as repetidas"): a confirmação de "Limpar a nuvem" ganha a escolha entre "Só as descartadas" (as repetidas descartadas na revisão; a melhor de cada cena fica na Steam), o padrão quando há alguma, e "Todas com cópia no HD".
+- Ao abrir a Nuvem da Steam, a CLIO refaz a comparação com o HD sem ler a nuvem de novo, então o que foi descartado na revisão já aparece.
+- A última leitura da nuvem fica em `data/nuvem_steam.json`: reiniciar a CLIO não obriga a ler as 34 páginas de novo.
+
 ## [0.13.0] - 2026-11-14
 
 ### Adicionado

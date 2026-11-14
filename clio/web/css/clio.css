@@ -389,3 +389,4 @@ select {
 .nuvem-erro { margin: 0; color: var(--perigo); }
 .nuvem-jogos { display: flex; flex-direction: column; gap: 2px; }
 .nuvem-publica { color: var(--aviso); font-size: 12px; }
+.nuvem-modo { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--borda); }

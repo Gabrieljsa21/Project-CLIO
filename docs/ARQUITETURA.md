@@ -143,6 +143,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - Apagar recebe os appids marcados na confirmação e reconfere cada cópia (existe, mesmo tamanho, `Image.verify`) antes de mandar à HESTIA; o que não passa volta como falha e fica na nuvem.
 - Ler não espera a análise (só olha o HD); baixar espera, e no fim dispara a análise para as capturas entrarem na biblioteca. Página que falha (HESTIA reiniciando) tem 3 novas tentativas (3, 10 e 25 s); sem login não repete.
 - O botão só aparece se a porta da HESTIA abre (teste de 0,5 s); sem ela, a CLIO segue igual.
+- 0.14.0: `ids_dos_jogos(..., so_descartadas)` limita a limpeza às capturas cuja cópia está em `Clio/Descartadas` (curadoria: a melhor fica na Steam). `POST /api/nuvem/comparar` refaz só a comparação com o HD (a tela chama ao abrir), e a última leitura fica em `data/nuvem_steam.json`.
 
 ## Pendências
 

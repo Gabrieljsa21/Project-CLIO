@@ -15,7 +15,7 @@ Clio.nuvemSteam = {
     botao.addEventListener('click', () => this.abrir());
   },
 
-  abrir() {
+  async abrir() {
     Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Nuvem da Steam
@@ -24,6 +24,7 @@ Clio.nuvemSteam = {
       </div>
       <div class="modal-corpo nuvem" id="nuvem-corpo"></div>
       <div class="modal-rodape" id="nuvem-rodape"></div>`, 'medio');
+    try { await Clio.api('/api/nuvem/comparar', { method: 'POST' }); } catch { /* sem biblioteca: atualizar mostra */ }
     this.atualizar(true);
   },
 
@@ -61,7 +62,7 @@ Clio.nuvemSteam = {
 
   ler() { this._acao = 'ler'; this.iniciar('/api/nuvem/ler'); },
   baixar() { this._acao = 'baixar'; this.iniciar('/api/nuvem/baixar'); },
-  apagar(appids) { this._acao = 'apagar'; this.iniciar('/api/nuvem/apagar', { appids }); },
+  apagar(appids, soDescartadas) { this._acao = 'apagar'; this.iniciar('/api/nuvem/apagar', { appids, so_descartadas: soDescartadas }); },
 
   andamento(e) {
     const textos = { lendo: 'Lendo a nuvem', baixando: 'Baixando', apagando: 'Apagando da nuvem' };
@@ -119,34 +120,47 @@ Clio.nuvemSteam = {
     Clio.$('nuvem-limpar').addEventListener('click', () => this.confirmar());
   },
 
-  /* Confirmação: um jogo por linha, todos marcados; o total e o botão mudam na hora. */
-  confirmar() {
+  /* Confirmação: o que apagar (só as descartadas na CLIO, o padrão quando há,
+     ou tudo que tem cópia no HD) e um jogo por linha, todos marcados; o total
+     e o botão mudam na hora. */
+  confirmar(soDescartadas = this.estado.resumo.descartada > 0) {
     const n = Clio.formatarNumero;
-    const jogos = this.estado.resumo.jogos.filter((j) => this.noHd(j));
+    const r = this.estado.resumo;
+    const conta = (j) => (soDescartadas ? j.descartada : this.noHd(j));
+    const jogos = r.jogos.filter((j) => conta(j));
     this.escolhidos = new Set(jogos.map((j) => j.appid));
     Clio.$('nuvem-corpo').innerHTML = `
-      <p class="nuvem-aviso">Apaga da Steam Cloud as capturas que já têm cópia no HD. As cópias no HD ficam. Não dá para desfazer.</p>
+      <div class="nuvem-modo">
+        <label class="envio-opcao"><input type="radio" name="nuvem-modo" value="desc" ${soDescartadas ? 'checked' : ''} ${r.descartada ? '' : 'disabled'}>
+          Só as descartadas <span class="info" title="As que você descartou na revisão da CLIO (as repetidas). As melhores continuam na Steam.">ⓘ</span>
+          <small>${n(r.descartada)}</small></label>
+        <label class="envio-opcao"><input type="radio" name="nuvem-modo" value="todas" ${soDescartadas ? '' : 'checked'}>
+          Todas com cópia no HD <small>${n(r.hd + r.descartada)}</small></label>
+      </div>
+      <p class="nuvem-aviso">${soDescartadas ? 'Apaga da Steam Cloud as capturas descartadas na CLIO.' : 'Apaga da Steam Cloud todas as capturas que já têm cópia no HD.'} As cópias no HD ficam. Não dá para desfazer.</p>
       <div class="nuvem-jogos">${jogos.map((j) => `
         <label class="envio-opcao"><input type="checkbox" value="${j.appid}" checked> ${j.jogo}
           ${j.publicas ? `<span class="nuvem-publica" title="Visíveis no seu perfil da Steam">${n(j.publicas)} públicas</span>` : ''}
-          <small>${n(this.noHd(j))}</small></label>`).join('')}</div>`;
+          <small>${n(conta(j))}</small></label>`).join('')}</div>`;
+    Clio.$('nuvem-corpo').querySelectorAll('input[name="nuvem-modo"]').forEach((opcao) => opcao.addEventListener('change', () =>
+      this.confirmar(opcao.value === 'desc')));
     Clio.$('nuvem-rodape').innerHTML = `
       <button class="bt" id="nuvem-voltar">Voltar</button>
       <span class="espaco"></span>
       <button class="bt perigo" id="nuvem-apagar"></button>`;
-    const total = () => jogos.filter((j) => this.escolhidos.has(j.appid)).reduce((s, j) => s + this.noHd(j), 0);
+    const total = () => jogos.filter((j) => this.escolhidos.has(j.appid)).reduce((s, j) => s + conta(j), 0);
     const pintar = () => {
       const t = total();
       const botao = Clio.$('nuvem-apagar');
       botao.textContent = t ? `Apagar ${n(t)} da nuvem` : 'Nada marcado';
       botao.disabled = !t;
     };
-    Clio.$('nuvem-corpo').querySelectorAll('input[type="checkbox"]').forEach((c) => c.addEventListener('change', () => {
+    Clio.$('nuvem-corpo').querySelectorAll('.nuvem-jogos input[type="checkbox"]').forEach((c) => c.addEventListener('change', () => {
       if (c.checked) this.escolhidos.add(c.value); else this.escolhidos.delete(c.value);
       pintar();
     }));
     Clio.$('nuvem-voltar').addEventListener('click', () => this.resumo(this.estado));
-    Clio.$('nuvem-apagar').addEventListener('click', () => this.apagar([...this.escolhidos]));
+    Clio.$('nuvem-apagar').addEventListener('click', () => this.apagar([...this.escolhidos], soDescartadas));
     pintar();
   },
 };

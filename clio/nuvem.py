@@ -18,6 +18,7 @@ Só apaga da nuvem o que tem cópia no HD que abre como imagem, conferida de
 novo na hora de apagar.
 """
 
+import json
 import logging
 import socket
 import ssl
@@ -35,7 +36,7 @@ from PIL import Image
 from clio import biblioteca as estrutura
 from clio import steam
 from clio.banco import Banco
-from clio.config import NOME_PASTA_SAIDA, URL_HESTIA
+from clio.config import NOME_PASTA_SAIDA, PASTA_DADOS, URL_HESTIA
 from clio.midia import data_do_nome
 from clio.organizar import nome_livre
 
@@ -45,6 +46,7 @@ APAGAR_POR_CHAMADA = 50          # limite da HESTIA
 DOWNLOADS_PARALELOS = 4
 PREFIXO_REGISTRO = "nuvem:"      # origem em steam_copias: "nuvem:<appid>/<nome>"
 APAGAVEIS = {"hd", "descartada"}
+ARQUIVO_LEITURA = PASTA_DADOS / "nuvem_steam.json"   # última leitura (a CLIO reinicia sem perder)
 ESPERAS_PAGINA = (3, 10, 25)   # segundos entre tentativas (a HESTIA pode estar reiniciando)
 
 
@@ -197,8 +199,9 @@ def baixar_um(item: dict, alvo: Path, cliente: httpx.Client) -> Path:
 class Nuvem:
     """Uma tarefa por vez (ler, baixar ou apagar), com andamento para a tela."""
 
-    def __init__(self, banco: Banco):
+    def __init__(self, banco: Banco, arquivo: Path | None = None):
         self.banco = banco
+        self.arquivo = arquivo or ARQUIVO_LEITURA
         self.lock = threading.Lock()
         self.fase = "parada"          # parada | lendo | baixando | apagando
         self.feito = self.total = 0
@@ -207,6 +210,18 @@ class Nuvem:
         self.lido_em: str | None = None
         self.ultimo: dict | None = None   # resultado do último baixar/apagar
         self._thread: threading.Thread | None = None
+        try:
+            salvo = json.loads(self.arquivo.read_text(encoding="utf-8"))
+            self.itens, self.lido_em = salvo["itens"], salvo["lido_em"]
+        except (OSError, ValueError, KeyError):
+            pass
+
+    def _salvar(self) -> None:
+        try:
+            self.arquivo.write_text(json.dumps({"lido_em": self.lido_em, "itens": self.itens}, ensure_ascii=False),
+                                    encoding="utf-8")
+        except OSError:
+            log.warning("Não deu para guardar a leitura da nuvem em %s", self.arquivo)
 
     @property
     def rodando(self) -> bool:
@@ -250,6 +265,7 @@ class Nuvem:
                 unicos.append(item)
         self.itens = comparar(unicos, biblioteca, self.banco)
         self.lido_em = datetime.now().isoformat(timespec="seconds")
+        self._salvar()
 
     # --- baixar ------------------------------------------------------------
     def baixar(self, biblioteca: Path, ao_terminar=None) -> None:
@@ -285,6 +301,7 @@ class Nuvem:
         if alguma_privada:
             estrutura.ocultar(biblioteca / estrutura.PASTA_PRIVADA)
         self.ultimo = {"acao": "baixar", "feitas": baixadas, "falhas": falhas}
+        self._salvar()
         if baixadas and ao_terminar:
             ao_terminar()
 
@@ -300,13 +317,23 @@ class Nuvem:
                     prontas.append(item)
         return prontas
 
-    def ids_dos_jogos(self, appids: list[str]) -> list[str]:
-        """Capturas apagáveis (com cópia no HD) dos jogos escolhidos na confirmação."""
+    def ids_dos_jogos(self, appids: list[str], so_descartadas: bool = False) -> list[str]:
+        """Capturas apagáveis dos jogos escolhidos na confirmação: com cópia no
+        HD ou, com `so_descartadas`, só as que o usuário descartou na CLIO
+        (a melhor de cada cena fica na Steam)."""
         jogos = {str(a) for a in appids}
-        return [i["id"] for i in self.itens if str(i.get("appid")) in jogos and i["situacao"] in APAGAVEIS]
+        situacoes = {"descartada"} if so_descartadas else APAGAVEIS
+        return [i["id"] for i in self.itens if str(i.get("appid")) in jogos and i["situacao"] in situacoes]
 
-    def apagar(self, appids: list[str]) -> None:
-        self._iniciar("apagando", self._apagar, self.ids_dos_jogos(appids))
+    def recomparar(self, biblioteca: Path) -> None:
+        """Refaz a comparação com o HD sem ler a nuvem de novo (depois de
+        descartar na revisão, por exemplo). Rápido: só lista as pastas."""
+        if not self.rodando and self.itens:
+            self.itens = comparar(self.itens, biblioteca, self.banco)
+            self._salvar()
+
+    def apagar(self, appids: list[str], so_descartadas: bool = False) -> None:
+        self._iniciar("apagando", self._apagar, self.ids_dos_jogos(appids, so_descartadas))
 
     def _apagar(self, ids: list[str]) -> None:
         prontas = self.apagaveis(ids)
@@ -328,4 +355,5 @@ class Nuvem:
         sumidas = set(apagadas)
         self.itens = [i for i in self.itens if i["id"] not in sumidas]
         self.ultimo = {"acao": "apagar", "feitas": len(apagadas), "falhas": falhas}
+        self._salvar()
         log.info("Nuvem da Steam: %d apagadas, %d falhas", len(apagadas), len(falhas))

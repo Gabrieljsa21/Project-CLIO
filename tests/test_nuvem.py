@@ -66,7 +66,7 @@ def test_baixa_para_a_pasta_do_jogo_e_registra(tmp_path, monkeypatch):
     transporte = httpx.MockTransport(lambda pedido: httpx.Response(200, content=so_nuvem))
     original = httpx.Client
     monkeypatch.setattr(httpx, "Client", lambda **kw: original(transport=transporte))
-    tarefa = nuvem.Nuvem(banco)
+    tarefa = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
     tarefa.itens = nuvem.comparar(itens, biblioteca, banco)
     chamou = []
     tarefa.baixar(biblioteca, lambda: chamou.append(1))
@@ -83,7 +83,7 @@ def test_apaga_so_o_que_tem_copia_que_abre(tmp_path, monkeypatch):
     pedidos = []
     monkeypatch.setattr(nuvem, "_hestia", lambda metodo, caminho, json=None, **kw:
                         pedidos.append(json["ids"]) or {"apagadas": json["ids"], "falhas": []})
-    tarefa = nuvem.Nuvem(banco)
+    tarefa = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
     tarefa.itens = nuvem.comparar(itens, biblioteca, banco)
     assert tarefa.ids_dos_jogos(["1091500"]) == ["1", "2"]          # nem a ignorada nem outro jogo
     (biblioteca / "Clio" / "Descartadas" / "Steam" / "Cyberpunk 2077" / "20201212000000_1.jpg").write_bytes(b"x" * itens[1]["bytes"])
@@ -121,3 +121,24 @@ def test_sem_login_nao_repete(monkeypatch):
     except nuvem.HestiaFora:
         pass
     assert chamadas == [1]
+
+
+def test_so_as_descartadas_e_recomparar(tmp_path):
+    biblioteca, banco, itens, _ = _cenario(tmp_path)
+    tarefa = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
+    tarefa.itens = nuvem.comparar(itens, biblioteca, banco)
+    assert tarefa.ids_dos_jogos(["1091500"], so_descartadas=True) == ["2"]
+    # o usuário descarta a "1" na revisão: ela vai para Clio/Descartadas/Steam/<Jogo>
+    origem = biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg"
+    origem.replace(biblioteca / "Clio" / "Descartadas" / "Steam" / "Cyberpunk 2077" / origem.name)
+    tarefa.recomparar(biblioteca)
+    assert tarefa.ids_dos_jogos(["1091500"], so_descartadas=True) == ["1", "2"]
+
+
+def test_leitura_sobrevive_ao_reinicio(tmp_path):
+    biblioteca, banco, itens, _ = _cenario(tmp_path)
+    tarefa = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
+    tarefa.itens, tarefa.lido_em = nuvem.comparar(itens, biblioteca, banco), "2026-11-14T16:00:00"
+    tarefa.recomparar(biblioteca)
+    nova = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
+    assert nova.lido_em == "2026-11-14T16:00:00" and [i["id"] for i in nova.itens] == ["1", "2", "3", "4"]

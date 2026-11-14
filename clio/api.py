@@ -60,6 +60,7 @@ class PedidoEnvioSteam(BaseModel):
 
 class PedidoNuvem(BaseModel):
     appids: list[str]
+    so_descartadas: bool = False
 
 
 class PedidoCategoria(BaseModel):
@@ -276,7 +277,13 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.post("/api/nuvem/apagar")
     def nuvem_apagar(pedido: PedidoNuvem):
         """Apaga da nuvem só as que têm cópia no HD conferida (a tela confirma antes)."""
-        return _nuvem(capturas.apagar, pedido.appids)
+        return _nuvem(capturas.apagar, pedido.appids, pedido.so_descartadas)
+
+    @app.post("/api/nuvem/comparar")
+    def nuvem_comparar():
+        """Compara de novo com o HD (sem ler a nuvem): pega o que foi descartado."""
+        capturas.recomparar(_biblioteca())
+        return capturas.estado()
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
