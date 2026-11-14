@@ -312,7 +312,7 @@ class Analise:
         # Rajada já revisada: valem as fotos que o usuário escolheu manter.
         for grupo in set(grupos.values()):
             mantidas = decisoes.get(("quase_iguais", str(grupo)))
-            if mantidas:
+            if mantidas is not None:   # vazio = "Descartar todas"
                 membros = {i for i, g in grupos.items() if g == grupo}
                 melhores = (melhores - membros) | (mantidas & membros)
         casa = classificacao.calcular_casa([(l["lat"], l["lng"]) for l in fotos if l["lat"] is not None])

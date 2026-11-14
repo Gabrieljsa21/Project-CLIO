@@ -122,3 +122,16 @@ def test_takeout_nao_importa_lixeira_e_manda_trancada_para_oculta(tmp_path):
     assert not (raiz / "Google Fotos/Lixeira").exists()
     assert (raiz / ".privado/secreta.jpg").exists()
     assert (raiz / "Google Fotos/Fotos de 2024/boa.jpg").exists()
+
+
+def test_descartar_todas_do_grupo(tmp_path):
+    raiz, banco, ids = _biblioteca(tmp_path)
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
+    revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [])
+    assert set(revisao.ids_para_descartar(banco)) == {ids["r1"], ids["r2"]}
+    analise.reclassificar(raiz)
+    cats = _categorias(banco)
+    assert cats["r1.jpg@Celular"] == "quase_iguais" and cats["r2.jpg@Celular"] == "quase_iguais"
+    assert revisao.grupos(banco, raiz, "quase_iguais")[0]["manter"] == []   # decidido, sem nenhuma mantida

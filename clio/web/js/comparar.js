@@ -98,12 +98,13 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="Clique (ou 1 a 9) para manter ou descartar; dá para manter mais de uma. Enter confirma, ← volta, → pula, Esc sai e guarda o que já decidiu. A ★ é a sugestão da Clio (a mais nítida).">ⓘ</span></h2>
+          <span class="info" title="Clique (ou 1 a 9) para manter ou descartar; dá para manter mais de uma ou nenhuma. Enter confirma, Delete descarta o grupo inteiro, ← volta, → pula, Esc sai e guarda o que já decidiu. A ★ é a sugestão da Clio (a mais nítida).">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
       </div>
       <div class="modal-corpo"><div class="comp-grade ${tamanho}">${cartoes}</div></div>
       <div class="modal-rodape">
+        <button class="bt perigo" id="comp-todas" title="Descarta o grupo inteiro e vai para o próximo (Delete)">Descartar todas</button>
         <span class="espaco" id="comp-conta"></span>
         <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''}>Voltar</button>
         <button class="bt" id="comp-pular">Pular</button>
@@ -114,6 +115,7 @@ Clio.comparar = {
     Clio.$('comp-voltar').addEventListener('click', () => this.irPara(this.indice - 1));
     Clio.$('comp-pular').addEventListener('click', () => this.irPara(this.indice + 1));
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
+    Clio.$('comp-todas').addEventListener('click', () => this.descartarTodas());
     this.pintar();
     this.preCarregar(this.indice + 1);
   },
@@ -130,8 +132,7 @@ Clio.comparar = {
 
   alternar(id) {
     if (this.manter.has(id)) {
-      if (this.manter.size === 1) { Clio.aviso('Mantenha ao menos uma'); return; }
-      this.manter.delete(id);
+      this.manter.delete(id);   // pode ficar sem nenhuma: o grupo inteiro vai para Descartadas
     } else {
       this.manter.add(id);
     }
@@ -147,7 +148,8 @@ Clio.comparar = {
       c.querySelector('.comp-selo').textContent = mantida ? 'Manter' : 'Descartar';
     });
     const descartar = grupo.itens.length - this.manter.size;
-    Clio.$('comp-conta').textContent = `Mantém ${this.manter.size} · descarta ${descartar}`;
+    Clio.$('comp-conta').textContent = this.manter.size
+      ? `Mantém ${this.manter.size} · descarta ${descartar}` : `Descarta todas as ${descartar}`;
   },
 
   preCarregar(n) {
@@ -167,9 +169,17 @@ Clio.comparar = {
     this.irPara(seguinte < this.grupos.length ? seguinte : this.proximoPendente(0));
   },
 
+  /* O grupo inteiro vai para Descartadas (dá para voltar com ← ou desfazer depois). */
+  descartarTodas() {
+    this.manter.clear();
+    this.pintar();
+    this.confirmar();
+  },
+
   teclado(e) {
     if (!this.ativo || !Clio.modal.aberto() || !document.querySelector('.comp-grade')) return false;
     if (e.key === 'Enter') this.confirmar();
+    else if (e.key === 'Delete') this.descartarTodas();
     else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { if (this.indice > 0) this.irPara(this.indice - 1); }
     else if (e.key === 'ArrowRight') this.irPara(this.indice + 1);
     else if (/^[1-9]$/.test(e.key)) {

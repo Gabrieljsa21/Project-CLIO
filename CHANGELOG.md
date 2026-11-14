@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-13
+
+### Adicionado
+- **Descartar o grupo inteiro** na revisão (pedido do usuário: "no quase iguais, quero poder excluir todas"): botão "Descartar todas" (vermelho, longe do Confirmar) ou tecla Delete; também dá para desmarcar até a última foto e confirmar ("Descarta todas as N"). As fotos vão para `Clio/Descartadas` como as outras descartadas, com Desfazer.
+
 ## [0.8.0] - 2026-11-13
 
 ### Adicionado

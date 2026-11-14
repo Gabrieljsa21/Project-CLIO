@@ -1,6 +1,6 @@
 # Funcionalidades da CLIO
 
-Estado atual do app (0.8.0).
+Estado atual do app (0.9.0).
 
 A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -56,7 +56,7 @@ correção fica no banco e vale nas próximas análises.
 
 - Clicar no card **Duplicatas** abre a lista de grupos de arquivos idênticos, cada um com a sugestão (a cópia do Google Fotos). "Aceitar sugestões" decide todos; "Um a um" ou clicar numa linha abre a comparação.
 - Clicar no card **Quase iguais** abre a comparação: um grupo por vez, fotos grandes lado a lado, ★ na sugerida (a mais nítida), selo "Manter"/"Descartar" em cada uma.
-- Teclado: 1 a 9 marca ou desmarca, Enter confirma, ← volta, → pula, Esc sai e guarda. Mais de uma pode ficar.
+- Teclado: 1 a 9 marca ou desmarca, Enter confirma, Delete descarta o grupo inteiro, ← volta, → pula, Esc sai e guarda. Pode ficar mais de uma ou nenhuma ("Descartar todas").
 - Ao fim (ou "Depois"), a tela mostra quantas serão descartadas e o espaço liberado; "Mover descartadas" leva para `Clio/Descartadas` (com Desfazer). Nada é apagado.
 
 ## Google Takeout

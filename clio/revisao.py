@@ -98,9 +98,9 @@ def decidir(banco: Banco, raiz: Path, tipo: str, chave: str, manter: list[int]) 
     ids = _ids_do_grupo(banco, raiz, tipo, chave)
     if len(ids) < 2:
         raise ValueError("Grupo não encontrado")
+    # Manter nenhuma é permitido: "Descartar todas" (pedido do usuário,
+    # 2026-11-13: "no quase iguais, quero poder excluir todas").
     manter_set = set(manter) & set(ids)
-    if not manter_set:
-        raise ValueError("Mantenha ao menos uma")
     banco.executar(_SQL_DECISAO, _linha_decisao(tipo, chave, ids, manter_set))
 
 
