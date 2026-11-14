@@ -127,7 +127,10 @@ Clio.googleFotos = {
     const t = this.tarefa || {};
     if (!t.chrome) return '<span class="goo-ext">Chrome não encontrado</span>';
     if (t.fase === 'entrando') return '<span class="goo-ext">Entre na conta na janela do Chrome e feche a janela no fim</span>';
-    if (t.fase === 'conferindo') return '<span class="goo-ext">Conferindo a conta do Google...</span>';
+    // Sem conta conferida ainda, a conferência começa sozinha ao abrir: o
+    // botão Entrar só aparece depois dela (antes, um clique nesse intervalo
+    // era recusado sem aviso visível).
+    if (t.fase === 'conferindo' || (!t.conta && t.fase === 'parada' && !t.erro)) return '<span class="goo-ext">Conferindo a conta do Google...</span>';
     if (t.conta && t.conta.logado) return `<span class="goo-ext ok" title="Chrome da CLIO">Google: ${t.conta.conta || 'conectado'}</span>`;
     return `<button class="bt" id="goo-entrar">Entrar no Google</button>
       <span class="info" title="Abre um Chrome só da CLIO. Entre na sua conta e feche a janela; o login fica guardado nesse Chrome e a CLIO passa a apagar sozinha, em segundo plano.">ⓘ</span>`;
@@ -147,7 +150,11 @@ Clio.googleFotos = {
         title="${logado ? '' : 'Entre no Google primeiro'}">${total ? `Apagar ${n(total)} no Google` : 'Nada marcado'}</button>`;
     Clio.$('goo-rodape').querySelector('[data-fechar]').addEventListener('click', () => { clearTimeout(this._timer); Clio.modal.fechar(); });
     const entrar = Clio.$('goo-entrar');
-    if (entrar) entrar.addEventListener('click', () => this.acao('/api/google/entrar'));
+    if (entrar) entrar.addEventListener('click', () => {
+      entrar.disabled = true;
+      entrar.textContent = 'Abrindo o Chrome...';   // Doherty: o Chrome pode levar uns segundos para aparecer
+      this.acao('/api/google/entrar');
+    });
     Clio.$('goo-apagar').addEventListener('click', () => this.confirmar());
   },
 

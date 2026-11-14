@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-14
+
+### Corrigido
+- **Entrar no Google sem resposta** (relato do usuário: "fiz o passo 1 mas não apareceu janela"): ao abrir Limpar Google, o botão "Entrar no Google" aparecia por um instante antes de a conferência da conta começar, e um clique nesse intervalo era recusado sem aviso visível. Agora o rodapé mostra "Conferindo a conta do Google..." até a conferência terminar, e o botão vira "Abrindo o Chrome..." no clique (o Chrome leva alguns segundos para aparecer).
+
 ## [0.17.0] - 2026-11-14
 
 ### Alterado
