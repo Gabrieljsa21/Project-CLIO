@@ -69,6 +69,13 @@ correção fica no banco e vale nas próximas análises.
 - Teclado: ← → mudam a foto em foco, Espaço marca ou desmarca a foto em foco, 1 a 9 marca ou desmarca pelo número, Enter confirma, Delete descarta o grupo inteiro, Backspace volta ao grupo anterior, PageDown pula, Esc sai e guarda. Pode ficar mais de uma ou nenhuma ("Descartar todas").
 - Ao fim (ou "Depois"), a tela mostra quantas serão descartadas e o espaço liberado; "Mover descartadas" leva para `Clio/Descartadas` (com Desfazer). Nada é apagado.
 
+## Limpar o Google Fotos
+
+- **Limpar Google** (topo, aparece quando há descartadas que vieram do Google): fotos descartadas na CLIO agrupadas pela cópia que fica na biblioteca. "Sem outra cópia" (quase iguais descartadas) vem desmarcado. Clique numa miniatura para marcar ou desmarcar; a caixa do grupo marca todas.
+- **Apagar no Google** pede confirmação e abre o Google Fotos. Lá, a extensão **CLIO no Google Fotos** mostra o botão "Mover para a lixeira" e o andamento. As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira.
+- Na CLIO: "Na fila" (esperando o Google Fotos abrir), "Falhou" (motivo no hover, dá para tentar de novo) e o total na lixeira do Google. "Cancelar fila" tira o que ainda não foi apagado.
+- Instalar a extensão uma vez: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta `extensao` do repositório.
+
 ## Google Takeout
 
 - As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.

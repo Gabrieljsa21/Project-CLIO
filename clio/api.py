@@ -1,5 +1,6 @@
 """API HTTP e a interface web (servida em http://127.0.0.1:8795)."""
 
+import hashlib
 import webbrowser
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
+from clio import __version__, aniversarios, colecoes, google_fotos, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -65,6 +66,14 @@ class PedidoNuvem(BaseModel):
 
 class PedidoAceitar(BaseModel):
     origem: str | None = None   # manter a cópia desta origem ("Steam", "Google Fotos"...)
+
+
+class PedidoGoogle(BaseModel):
+    chaves: list[str]
+
+
+class PedidoResultadoGoogle(BaseModel):
+    resultados: list[dict]
 
 
 class PedidoCategoria(BaseModel):
@@ -288,6 +297,59 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         """Compara de novo com o HD (sem ler a nuvem): pega o que foi descartado."""
         capturas.recomparar(_biblioteca())
         return capturas.estado()
+
+    # --- apagar no Google Fotos (a extensão do Chrome executa) ---------------
+    extensao = {"visto_em": None}
+
+    @app.get("/api/google")
+    def google_lista():
+        """Descartadas que vieram do Google, agrupadas pela cópia que fica."""
+        return {**google_fotos.listar(banco, _biblioteca()), "extensao_vista": extensao["visto_em"],
+                "pasta_extensao": str(Path(__file__).resolve().parent.parent / "extensao")}
+
+    @app.get("/api/google/miniatura")
+    def google_miniatura(caminho: str):
+        """Miniatura de uma descartada (só dentro de Clio/Descartadas/Google Fotos)."""
+        arquivo = Path(caminho).resolve()
+        if not arquivo.is_relative_to(google_fotos.pasta_descartadas_google(_biblioteca()).resolve()) or not arquivo.is_file():
+            raise HTTPException(404)
+        destino = PASTA_DADOS / "previas" / "google" / f"{hashlib.md5(str(arquivo).encode()).hexdigest()}.jpg"
+        if not destino.exists():
+            from PIL import Image, ImageOps
+
+            try:
+                with Image.open(arquivo) as bruta:
+                    imagem = ImageOps.exif_transpose(bruta).convert("RGB")
+            except Exception as erro:
+                raise HTTPException(404, f"Não abriu: {erro}") from erro
+            imagem.thumbnail((240, 240))
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            imagem.save(destino, "JPEG", quality=80)
+        return FileResponse(destino, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @app.post("/api/google/liberar")
+    def google_liberar(pedido: PedidoGoogle):
+        """Confirmação do usuário: estas vão para a lixeira na próxima ida ao Google Fotos."""
+        liberadas = google_fotos.liberar(banco, _biblioteca(), pedido.chaves)
+        if liberadas:
+            webbrowser.open("https://photos.google.com/")
+        return {"liberadas": liberadas}
+
+    @app.post("/api/google/cancelar")
+    def google_cancelar():
+        return {"canceladas": google_fotos.cancelar(banco)}
+
+    @app.get("/api/google/fila")
+    def google_fila():
+        """Chamado pela extensão no photos.google.com."""
+        from datetime import datetime
+
+        extensao["visto_em"] = datetime.now().isoformat(timespec="seconds")
+        return {"itens": google_fotos.fila(banco, analise.raiz or _biblioteca())}
+
+    @app.post("/api/google/resultado")
+    def google_resultado(pedido: PedidoResultadoGoogle):
+        return {"registradas": google_fotos.registrar(banco, pedido.resultados)}
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):

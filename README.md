@@ -19,6 +19,15 @@ O nome vem de Clio, a musa da história, filha de Mnemosyne (a memória).
 
 **Demo** mostra a animação com uma biblioteca falsa, sem tocar em arquivos.
 
+### Apagar no Google Fotos
+
+A API do Google não apaga fotos; quem apaga é a extensão `extensao/` no Chrome, com a sua sessão. Instalação (uma vez):
+
+1. Abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
+2. **Carregar sem compactação** → escolha a pasta `extensao` deste repositório.
+
+Depois: **Limpar Google** (topo da CLIO) → marque → **Apagar no Google**. O Google Fotos abre e a extensão mostra o botão "Mover para a lixeira". As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira. As chamadas internas do Google Fotos vêm do [Google Photos Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) (MIT).
+
 ## Requisitos
 
 - Windows, Python 3.12 e [uv](https://docs.astral.sh/uv/).

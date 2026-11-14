@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS arquivos (
     erro TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_arquivos_raiz ON arquivos(raiz);
+CREATE INDEX IF NOT EXISTS idx_arquivos_sha ON arquivos(sha256);   -- cópias pelo SHA (Google, olhos, revisão)
 
 CREATE TABLE IF NOT EXISTS operacoes (
     id INTEGER PRIMARY KEY,
@@ -102,6 +103,20 @@ CREATE TABLE IF NOT EXISTS steam_envios (   -- prints que a CLIO pôs na Steam (
 
 CREATE TABLE IF NOT EXISTS steam_copias (   -- prints da Steam já copiados para a biblioteca (descartado não volta)
     origem TEXT PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS google_lixeira (  -- descartadas do Google: liberada | na_lixeira | falha
+    media_key TEXT PRIMARY KEY,
+    situacao TEXT NOT NULL,
+    motivo TEXT,
+    atualizado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS google_hash (     -- SHA das descartadas (não estão em arquivos)
+    caminho TEXT PRIMARY KEY,
+    tamanho INTEGER NOT NULL,
+    mtime REAL NOT NULL,
+    sha256 TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS olhos (         -- rostos e olhos fechados por foto (cache do MediaPipe)

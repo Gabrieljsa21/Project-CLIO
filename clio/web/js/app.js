@@ -11,6 +11,7 @@ Clio.app = {
     Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
     Clio.$('bt-takeout').addEventListener('click', () => Clio.api('/api/abrir-takeout', { method: 'POST' }));
     Clio.$('bt-colecoes').addEventListener('click', () => Clio.colecoes.abrir());
+    Clio.$('bt-google').addEventListener('click', () => Clio.googleFotos.abrir());
     Clio.$('filtro-pessoa').addEventListener('change', (e) => this.escolherPessoa(e.target.value));
     Clio.$('filtro-pessoa').addEventListener('input', (e) => this.escolherPessoa(e.target.value));
     Clio.$('limpar-pessoa').addEventListener('click', () => this.escolherPessoa(''));
@@ -23,6 +24,7 @@ Clio.app = {
     // Retoma a última análise (servidor já aberto ou pasta lembrada).
     const estado = await Clio.api('/api/estado');
     this.mostrarIa(estado.analise.ia);
+    Clio.googleFotos.atualizarBotao();   // não espera: a lista do Google lê o HD
     if (estado.analise.fase === 'pronta') await this.carregarResultado();
     else if (['lendo', 'analisando', 'classificando'].includes(estado.analise.fase)) this.acompanharAnalise();
     else {

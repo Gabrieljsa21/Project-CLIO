@@ -336,6 +336,7 @@ Clio.comparar = {
       try {
         await Clio.api('/api/revisao-aplicar', { method: 'POST' });
         await Clio.app.acompanharOrganizar('Descartando');
+        Clio.googleFotos.atualizarBotao();   // as do Google agora podem sair de lá
       } catch (erro) {
         Clio.aviso(erro.message, 'erro');
       }

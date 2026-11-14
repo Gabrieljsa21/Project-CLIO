@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "CLIO no Google Fotos",
+  "version": "0.16.0",
+  "description": "Manda para a lixeira do Google Fotos as fotos que você descartou na CLIO.",
+  "host_permissions": [
+    "https://photos.google.com/*",
+    "http://127.0.0.1:8795/*"
+  ],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://photos.google.com/*"],
+      "js": ["ponte.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://photos.google.com/*"],
+      "js": ["pagina.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-14
+
+### Adicionado
+- **Limpar o Google Fotos** (pedido do usuário: "além da lista ela tem que conseguir apagar"): botão "Limpar Google" no topo, com quantas descartadas vieram do Google. A tela agrupa pela cópia que continua na biblioteca ("Fica em Steam", "Celular"...; "Sem outra cópia" vem desmarcado), com miniaturas para marcar ou desmarcar. Confirmando, o Google Fotos abre no navegador e a extensão **CLIO no Google Fotos** (`extensao/`, Chrome) confere o nome de cada foto no Google, manda para a lixeira em lotes de 100 e confere de novo; o resultado volta para a CLIO ("Na fila", "Falhou" com o motivo, "na lixeira do Google"). A lixeira do Google guarda por 60 dias. O link de cada foto vem do `.json` do Takeout, que acompanha a foto até `Clio\Descartadas`.
+
+### Alterado
+- Índice por SHA-256 na tabela `arquivos` (a busca de cópias varria a tabela inteira: 69 s para 400 fotos, agora 3 s).
+
 ## [0.15.0] - 2026-11-14
 
 ### Adicionado

@@ -150,6 +150,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - `revisao.manter_da_origem(grupo, origem)`: a cópia da origem escolhida (rótulo de `_rotulo_origem`: "Steam", "Google Fotos", "Celular"...; a de menor id se houver mais de uma); sem cópia dela, a sugestão. `aceitar_sugestoes(..., origem)` usa essa regra na mesma transação única.
 - A tela calcula a mesma regra para a prévia (`manterNaLista`), sem gravar nada até o botão.
 
+## Apagar no Google Fotos (0.16.0, 2026-11-14)
+
+- A API oficial não apaga (e desde 31/03/2025 nem lê a biblioteca). A extensão MV3 em `extensao/` roda no photos.google.com: `bg.js` (service worker, única com permissão para `127.0.0.1:8795`) busca a fila e devolve o resultado; `ponte.js` (mundo isolado) mostra o painel; `pagina.js` (mundo `MAIN`, onde está `WIZ_global_data`) faz as chamadas `batchexecute` com a sessão do usuário. RPCs do Google Photos Toolkit (xob0t, MIT): `fDcn4b` (nome e dedup key pelo media key), `XwAOJf` `[null, 1, dedupKeys, 3]` (lixeira, lotes de 100) e `VrseUb` (confere a data de lixeira, chave `225032867`).
+- Segurança: só entra na fila o que o usuário marcou e confirmou na CLIO e que está em `Clio/Descartadas/Google Fotos`; a extensão recusa a foto se o nome no Google não bater com o `title` do `.json`. Nunca esvazia a lixeira.
+- `google_fotos.py`: media key pelo campo `url` do `.json` do Takeout (que o `organizar` move junto com a foto); cópia que fica pelo SHA-256 (cache em `google_hash`, as descartadas não estão em `arquivos`); cópia de álbum do Google não conta (é o mesmo item). A lista sem a situação fica em memória enquanto as pastas não mudam. Situações em `google_lixeira`.
+- `idx_arquivos_sha`: a busca por SHA varria a tabela (com os embeddings): 0,17 s por consulta.
+
 ## Pendências
 
 Ver `docs/TODO.md`.
