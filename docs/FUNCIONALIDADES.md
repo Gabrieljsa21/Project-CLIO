@@ -1,6 +1,6 @@
 # Funcionalidades da CLIO
 
-Estado atual do app (0.10.0).
+Estado atual do app (0.11.0).
 
 A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
@@ -57,6 +57,7 @@ correção fica no banco e vale nas próximas análises.
 - Os prints da Steam do PC são copiados sozinhos para `Biblioteca\Steam\<Jogo>` (só os novos; a pasta da Steam não muda). Jogos adultos (classificação da loja) vão para a pasta privada.
 - **Coleções → Jogos**: um ladrilho por jogo; dentro, os prints em ordem de data e a foto ampliada.
 - **Para confirmar**: álbuns de print (B&S, BDO...) e prints parecidos com os de um jogo conhecido; edite o nome e confirme, ou "Não é jogo".
+- **Enviar para a Steam** (página de um jogo que não veio da Steam, ex.: Blade & Soul do Google): escolha o jogo da Steam (nome, link da loja ou appid); com a Steam fechada, os prints vão para a pasta de prints dele. Depois, na Steam: Biblioteca → o jogo → Prints → selecione → Enviar.
 - **Privado** (página de um jogo da Steam): os prints vão para a pasta privada e somem da CLIO.
 
 ## Revisão de duplicatas e quase iguais

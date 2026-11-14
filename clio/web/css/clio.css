@@ -202,6 +202,15 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .col-oculta span { color: var(--prata); }
 .col-oculta small { flex: 1; }
 .col-ladrilho.aniv { border-color: color-mix(in srgb, var(--ouro) 45%, var(--borda)); }
+.envio-steam { display: flex; flex-direction: column; gap: 10px; }
+.envio-resumo { margin: 0; color: var(--prata); }
+.envio-busca { width: 100%; }
+.envio-resultados { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.envio-opcao { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 2px; }
+.envio-opcao small { color: var(--texto-fraco); margin-left: auto; }
+.envio-estado { color: var(--aviso); font-size: 13px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.envio-estado:empty { display: none; }
+.envio-passos { text-align: left; margin: 14px auto 0; color: var(--prata); line-height: 1.7; }
 .col-ladrilho.jogos { border-color: color-mix(in srgb, var(--info) 45%, var(--borda)); }
 .col-ladrilho.aniv.carregando { opacity: .6; cursor: default; }
 .aniv-agenda { font-size: 12px; color: var(--texto-fraco); margin: -2px 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }

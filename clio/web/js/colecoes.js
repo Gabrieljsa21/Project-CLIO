@@ -163,6 +163,8 @@ Clio.colecoes = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2 class="col-migalhas">${this.migalhas()} ${lugar}</h2>
+        ${this.jogoParaEnviar() ? `<div class="col-acoes">
+          <button class="bt pequeno" id="col-enviar-steam" title="Põe estes prints na Steam, num jogo de lá; depois é só enviar pela própria Steam">Enviar para a Steam</button></div>` : ''}
         ${this.jogoDaSteam() ? `<div class="col-acoes">
           <button class="bt pequeno perigo" id="col-privado" title="Os prints deste jogo vão para a pasta privada (oculta) e somem da Clio">Privado</button></div>` : ''}
         ${ajustavel ? `<div class="col-acoes">
@@ -181,6 +183,7 @@ Clio.colecoes = {
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
     if (colecao === this.JOGOS) this.ligarJogos(modal);
     if (this.jogoDaSteam()) Clio.$('col-privado').addEventListener('click', () => this.tornarPrivado(ano));
+    if (this.jogoParaEnviar()) Clio.$('col-enviar-steam').addEventListener('click', () => Clio.envioSteam.abrir(ano, this.porJogo()[ano] || []));
     if (!colecao) this.ligarAgenda(modal);
     if (ajustavel) {
       Clio.$('col-renomear').addEventListener('click', () => this.renomear(colecao));
@@ -323,6 +326,12 @@ Clio.colecoes = {
     const [colecao, jogo] = this.caminho;
     if (colecao !== this.JOGOS || !jogo) return null;
     return (this.porJogo()[jogo] || []).some((i) => /[\\/]Steam[\\/]/.test(i.caminho || '')) ? jogo : null;
+  },
+
+  /* Na página de um jogo que NÃO veio da Steam (ex.: B&S do Google), o nome. */
+  jogoParaEnviar() {
+    const [colecao, jogo] = this.caminho;
+    return colecao === this.JOGOS && jogo && !this.jogoDaSteam() ? jogo : null;
   },
 
   async tornarPrivado(jogo) {

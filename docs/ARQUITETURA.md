@@ -115,6 +115,12 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 - Sem EXIF nem .json do Takeout, `midia.data_do_nome` vem antes da data de modificação (que pode ser a do download): `AAAAMMDDhhmmss`, `AAAAMMDD-hhmmss`/`_`, ou `AAAA-MM-DD` (meio-dia). Anos fora de 1990 até o ano que vem são ignorados. A importação da Steam também acerta a data de modificação das cópias pelo nome.
 
+## Enviar para a Steam (0.11.0, 2026-11-13)
+
+- **`steam_envio.py`**: não há API; a Steam aceita prints de fora pela pasta `userdata/<conta>/760/remote/<appid>/screenshots` + registro em `760/screenshots.vdf` (é como os prints importados já estavam na Steam do usuário). Leitor/escritor de KeyValues próprio: ler e regravar o registro real dá o mesmo arquivo, byte a byte.
+- Só com a Steam fechada (ela regrava o registro ao sair); `fechar_steam` usa `steam.exe -shutdown`. Backup do registro em `data/backups/` antes de cada envio. Entrada nova: `type` 1, `imported` 1, `Permissions` = o valor mais comum do usuário, `hscreenshot` inválido (a Steam atribui) e sem `publishedfileid` (ainda não enviado). JPG copiado sem reprocessar; o resto vira JPG 95; miniatura de 200 px de largura. Tabela `steam_envios` (SHA + appid) evita mandar de novo.
+- Conta: a pasta `760` com o `screenshots.vdf` mais recente. Jogo: `appid_de` aceita appid, link da loja ou da comunidade; `buscar_jogos` usa a busca da loja (que nem sempre acha o nome, por isso o link).
+
 ## Pendências
 
 Ver `docs/TODO.md`.

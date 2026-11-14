@@ -93,6 +93,13 @@ CREATE TABLE IF NOT EXISTS jogo_arquivos (  -- jogo de cada print confirmado pel
     jogo TEXT
 );
 
+CREATE TABLE IF NOT EXISTS steam_envios (   -- prints que a CLIO pôs na Steam (não manda de novo)
+    sha256 TEXT NOT NULL,
+    appid TEXT NOT NULL,
+    arquivo TEXT NOT NULL,
+    PRIMARY KEY (sha256, appid)
+);
+
 CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicatas e quase iguais
     tipo TEXT NOT NULL,                    -- duplicatas | quase_iguais
     chave TEXT NOT NULL,                   -- sha256 ou id do grupo de rajada

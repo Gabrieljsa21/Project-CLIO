@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-13
+
+### Adicionado
+- **Enviar para a Steam** (pedido do usuário: "os do B&S, pretendo por na steam, no jogo Blade & Soul NEO"): na página de um jogo que não veio da Steam, o botão abre a escolha do jogo na Steam (nome, link da loja ou appid). Com a Steam fechada (há "Fechar a Steam" se ela estiver aberta), a CLIO faz backup do `screenshots.vdf`, copia os prints como `AAAAMMDDhhmmss_N.jpg` (com a data da foto) para a pasta de prints do jogo, gera as miniaturas de 200 px e registra cada um; depois o usuário envia pela própria Steam (Biblioteca → jogo → Prints). Print já enviado para o mesmo jogo não vai de novo.
+
 ## [0.10.1] - 2026-11-13
 
 ### Corrigido

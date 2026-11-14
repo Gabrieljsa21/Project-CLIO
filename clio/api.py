@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, jogos, preferencias, revisao, steam
+from clio import __version__, aniversarios, colecoes, jogos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio.categorias import POR_ID, catalogo_publico
@@ -51,6 +51,11 @@ class PedidoAniversario(BaseModel):
 class PedidoJogo(BaseModel):
     ids: list[int]
     jogo: str | None = None
+
+
+class PedidoEnvioSteam(BaseModel):
+    ids: list[int]
+    appid: str
 
 
 class PedidoCategoria(BaseModel):
@@ -206,6 +211,31 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         if not analise.rodando:
             analise.iniciar(raiz)   # os arquivos movidos saem da biblioteca
         return {"movidos": movidos}
+
+    @app.get("/api/steam/buscar")
+    def steam_buscar(termo: str):
+        """Jogo da Steam pelo nome, link da loja ou appid."""
+        return {"jogos": steam_envio.buscar_jogos(termo)}
+
+    @app.get("/api/steam/estado")
+    def steam_estado():
+        return {"aberta": steam_envio.steam_aberta(), "instalada": steam.pasta_steam() is not None}
+
+    @app.post("/api/steam/fechar")
+    def steam_fechar():
+        return {"fechada": steam_envio.fechar_steam()}
+
+    @app.post("/api/steam/enviar")
+    def steam_enviar(pedido: PedidoEnvioSteam):
+        """Copia e registra os prints na Steam (fechada); o envio para a
+        nuvem o usuário faz na própria Steam."""
+        appid = steam_envio.appid_de(pedido.appid)
+        if not appid:
+            raise HTTPException(400, "Jogo da Steam inválido")
+        try:
+            return steam_envio.enviar(banco, pedido.ids, appid)
+        except RuntimeError as erro:
+            raise HTTPException(409, str(erro)) from erro
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
