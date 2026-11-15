@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-11-14
+
+### Adicionado
+- **Ampliar a comparação** (pedido do usuário: "deixa ser possível maximizar a janela também p ver ainda melhor"): botão ⤢ no topo dos quase iguais, ou a tecla F, faz a comparação ocupar a janela inteira; fica lembrado entre os grupos e as aberturas.
+
+### Corrigido
+- **Foto grande sem escurecer** (pedido do usuário: "não escurece ela só por estar desmarcada, essa visão maximizada é p ver a imagem em boa condição"): a foto em foco marcada para descartar aparece com o brilho normal; o selo "Descartar" e a borda continuam mostrando a escolha. As miniaturas da fita seguem esmaecidas.
+
 ## [0.18.1] - 2026-11-14
 
 ### Corrigido

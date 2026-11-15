@@ -135,8 +135,9 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, Esc sai e guarda. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
+        <button class="fechar comp-ampliar" id="comp-ampliar"></button>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
       </div>
       <div class="modal-corpo comp-palco">
@@ -155,6 +156,8 @@ Clio.comparar = {
         <button class="bt principal" id="comp-confirmar">Confirmar</button>
       </div>`, 'grande');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
+    this.pintarAmpliado();
+    Clio.$('comp-ampliar').addEventListener('click', () => this.alternarAmpliado());
     modal.querySelectorAll('.comp-cartao').forEach((c) => {
       c.addEventListener('click', () => this.focar(Number(c.dataset.k)));
       c.querySelector('.comp-selo').addEventListener('click', (e) => { e.stopPropagation(); this.alternar(Number(c.dataset.id)); });
@@ -285,6 +288,27 @@ Clio.comparar = {
     this.confirmar();
   },
 
+  /* Ampliar: a comparação ocupa a janela inteira (pedido do usuário: "deixa
+     ser possível maximizar a janela também p ver ainda melhor"). Fica
+     lembrado entre os grupos e as aberturas; F alterna, como em players. */
+  ampliado() {
+    try { return localStorage.getItem('clio.comparar.ampliado') === '1'; } catch { return false; }
+  },
+
+  alternarAmpliado() {
+    try { localStorage.setItem('clio.comparar.ampliado', this.ampliado() ? '0' : '1'); } catch { /* sem armazenamento */ }
+    this.pintarAmpliado();
+  },
+
+  pintarAmpliado() {
+    const sim = this.ampliado();
+    Clio.$('modal').classList.toggle('cheia', sim);
+    const botao = Clio.$('comp-ampliar');
+    if (!botao) return;
+    botao.textContent = sim ? '⤡' : '⤢';
+    botao.title = sim ? 'Reduzir (F)' : 'Ampliar (F)';
+  },
+
   teclado(e) {
     if (!this.ativo || !Clio.modal.aberto() || !document.querySelector('.comp-fita')) return false;
     if (e.key === 'Enter') this.confirmar();
@@ -294,6 +318,7 @@ Clio.comparar = {
     else if (e.key === ' ' || e.code === 'Space') this.alternar(this.grupos[this.indice].itens[this.foco].id);
     else if (e.key === 'Backspace') { if (this.indice > 0) this.irPara(this.indice - 1); }
     else if (e.key === 'PageDown') this.irPara(this.indice + 1);
+    else if (e.key === 'f' || e.key === 'F') this.alternarAmpliado();
     else if (/^[1-9]$/.test(e.key)) {
       const item = this.grupos[this.indice].itens[Number(e.key) - 1];
       if (item) this.alternar(item.id);
