@@ -9,8 +9,6 @@ build/
 # Banco, miniaturas e modelos baixados
 data/
 
-# Logs
-logs/
 
 # Editores / SO
 .vscode/

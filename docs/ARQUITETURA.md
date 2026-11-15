@@ -7,7 +7,8 @@ uma página web servida pelo próprio backend faz a interface.
 
 ```
 clio/
-  main.py           ponto de entrada (uvicorn, log em logs/clio.log)
+  main.py           ponto de entrada (uvicorn)
+  registro.py       log no padrão do ecossistema (%LOCALAPPDATA%\Ecossistema\CLIO\Logs)
   api.py            rotas /api/* e a interface em /app/
   config.py         caminhos, porta e limiares de classificação
   categorias.py     catálogo único de grupos e categorias (backend + interface)
@@ -162,7 +163,8 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 ## Log de uso (0.17.2, 2026-11-14)
 
-- O middleware HTTP registra toda ação (POST) e toda consulta lenta (mais de 2 s) ou com erro, com o tempo; `POST /api/log` recebe da tela os erros de JavaScript (`error`, `unhandledrejection`) e os avisos mostrados (`Clio.aviso`). Tudo em `logs/clio.log` (rotação em 5 MB para `clio.log.1`), para acompanhar o uso sem o usuário precisar descrever.
+- O middleware HTTP registra toda ação (POST) e toda consulta lenta (mais de 2 s) ou com erro, com o tempo; `POST /api/log` recebe da tela os erros de JavaScript (`error`, `unhandledrejection`) e os avisos mostrados (`Clio.aviso`). Tudo no log da CLIO, para acompanhar o uso sem o usuário precisar descrever.
+- 0.18.0: o log saiu do repositório para `%LOCALAPPDATA%\Ecossistema\CLIO\Logs\AAAA-MM-DD.log` (30 dias), padrão do ecossistema definido no CLAUDE.md global. `registro.py` é o modelo copiado pelos outros projetos (sem pacote compartilhado, para não acoplar os repositórios).
 
 ## Pendências
 

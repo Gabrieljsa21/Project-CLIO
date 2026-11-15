@@ -30,7 +30,7 @@ Clio.api = async function (caminho, opcoes = {}) {
   return dados;
 };
 
-/* Tudo que a tela mostra de erro ou aviso vai também para logs/clio.log
+/* Tudo que a tela mostra de erro ou aviso vai também para o log da CLIO
    (pedido do usuário: "pode pôr logs em tudo para você acompanhar"). */
 Clio.log = function (texto, nivel = 'info') {
   try {

@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-14
+
+### Alterado
+- **Log fora do projeto, no padrão do ecossistema** (pedido do usuário: "não quero poluir o projeto"): o log saiu de `logs/clio.log` e foi para `%LOCALAPPDATA%\Ecossistema\CLIO\Logs\AAAA-MM-DD.log`, um arquivo por dia, guardando 30 dias. `clio/registro.py` é o modelo de referência que os outros projetos vão copiar: configuração só no ponto de entrada, `print`, stderr e exceções não tratadas (inclusive de threads) também no log, e a tela no terminal quando há um. `logs/` saiu do `.gitignore`.
+
 ## [0.17.2] - 2026-11-14
 
 ### Corrigido

@@ -106,7 +106,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
     @app.post("/api/log")
     def registrar_log(pedido: PedidoLog):
-        """Erros e avisos da tela vão para o mesmo logs/clio.log."""
+        """Erros e avisos da tela vão para o mesmo log da CLIO."""
         nivel = logging.ERROR if pedido.nivel == "erro" else logging.INFO
         log_tela.log(nivel, "%s", pedido.texto[:2000])
         return {"ok": True}

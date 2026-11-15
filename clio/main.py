@@ -6,11 +6,12 @@
 - `--sem-janela`: só o servidor (testes, integração).
 - `--vigiar`: importa ZIPs novos do Takeout, analisa o que mudou na biblioteca,
   escreve o resumo em JSON na saída e sai. Com a CLIO aberta, pede a ela.
+
+Log em `%LOCALAPPDATA%\\Ecossistema\\CLIO\\Logs` (ver `registro.py`).
 """
 
 import ctypes
 import json
-import logging
 import sys
 import threading
 import time
@@ -19,8 +20,9 @@ import webbrowser
 import httpx
 import uvicorn
 
+from clio import registro
 from clio.api import criar_app
-from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA, RAIZ
+from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA
 
 URL = f"http://127.0.0.1:{PORTA}/app/"
 ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
@@ -28,46 +30,6 @@ ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com íc
 # Tela enquanto o servidor sobe (Doherty: a janela aparece na hora).
 _CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;
 justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo a Clio...</body></html>"""
-
-
-class _Duplicador:
-    """Escreve no console (se houver) e no arquivo de log ao mesmo tempo."""
-
-    def __init__(self, *destinos):
-        self.destinos = [d for d in destinos if d is not None]
-
-    def write(self, texto: str) -> int:
-        for destino in self.destinos:
-            try:
-                destino.write(texto)
-            except (OSError, ValueError):
-                pass
-        return len(texto)
-
-    def flush(self) -> None:
-        for destino in self.destinos:
-            try:
-                destino.flush()
-            except (OSError, ValueError):
-                pass
-
-    def isatty(self) -> bool:
-        return False
-
-
-def _garantir_saida() -> None:
-    """Saída também em `logs/clio.log`: com `pythonw` não há console."""
-    pasta = RAIZ / "logs"
-    pasta.mkdir(exist_ok=True)
-    caminho = pasta / "clio.log"
-    if caminho.exists() and caminho.stat().st_size > 5 * 1024 * 1024:   # mais logs: guarda um anterior e começa outro
-        caminho.replace(pasta / "clio.log.1")
-    arquivo = open(caminho, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
-    sys.stdout = _Duplicador(sys.stdout, arquivo)
-    sys.stderr = _Duplicador(sys.stderr, arquivo)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
-                        stream=sys.stderr)
-    logging.getLogger("httpx").setLevel(logging.WARNING)   # uma linha por download enchia o log
 
 
 def _ja_rodando() -> bool:
@@ -171,7 +133,7 @@ def _vigiar() -> int:
 
 
 def main() -> None:
-    _garantir_saida()
+    registro.configurar("CLIO")
     if "--vigiar" in sys.argv:
         sys.exit(_vigiar())
     if _ja_rodando():
