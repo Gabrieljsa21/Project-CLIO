@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-11-14
+
+### Corrigido
+- `logs/clio.log` entrou no commit da 0.18.0 por engano (o `logs/` saiu do `.gitignore` antes de o log antigo ser movido). O arquivo saiu do repositório, e o conteúdo foi para `%LOCALAPPDATA%\Ecossistema\CLIO\Logs`. O repositório é privado e o log não tinha senha, token nem chave.
+
 ## [0.18.0] - 2026-11-14
 
 ### Alterado
