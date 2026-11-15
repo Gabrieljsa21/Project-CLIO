@@ -191,24 +191,25 @@ Clio.comparar = {
   },
 
   /* Lupa (pedido do usuário: "aquele efeito de lupa, ao passar o mouse a parte
-     da imagem dá um zoom"): um círculo que segue o mouse sobre a foto grande
+     da imagem dá um zoom"; depois "zoom maior, e retangular"): um retângulo que segue o mouse sobre a foto grande
      e mostra aquele ponto ampliado ZOOM_LUPA vezes. */
   moverLupa(e) {
-    const ZOOM_LUPA = 2.5;
+    const ZOOM_LUPA = 4;
     const lupa = Clio.$('comp-lupa');
     const foto = Clio.$('comp-foco-img').getBoundingClientRect();
     const palco = Clio.$('comp-foco').getBoundingClientRect();
     const x = e.clientX - foto.left;
     const y = e.clientY - foto.top;
     if (x < 0 || y < 0 || x > foto.width || y > foto.height) { lupa.hidden = true; return; }
-    const lado = lupa.offsetWidth || 240;
+    const larg = lupa.offsetWidth || 420;
+    const alt = lupa.offsetHeight || 280;
     lupa.hidden = false;
     lupa.style.left = `${e.clientX - palco.left}px`;
     lupa.style.top = `${e.clientY - palco.top}px`;
     const largura = foto.width * ZOOM_LUPA;
     const altura = foto.height * ZOOM_LUPA;
     lupa.style.backgroundSize = `${largura}px ${altura}px, ${largura}px ${altura}px`;
-    const pos = `${lado / 2 - x * ZOOM_LUPA}px ${lado / 2 - y * ZOOM_LUPA}px`;
+    const pos = `${larg / 2 - x * ZOOM_LUPA}px ${alt / 2 - y * ZOOM_LUPA}px`;
     lupa.style.backgroundPosition = `${pos}, ${pos}`;
   },
 

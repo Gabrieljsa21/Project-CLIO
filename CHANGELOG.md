@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-11-14
+
+### Alterado
+- **Lupa maior e retangular** (pedido do usuário: "pode deixar o zoom maior, e retangular"): o aumento passou de 2,5 para 4 vezes, e o círculo de 240 px virou um retângulo de 420 × 280 px, no formato das capturas.
+
 ## [0.20.1] - 2026-11-14
 
 ### Corrigido
