@@ -13,6 +13,7 @@ from collections import Counter
 import numpy as np
 
 from clio.config import (
+    COPIA_SIMILARIDADE_IA,
     DISTANCIA_VIAGEM_KM,
     LIMIAR_CONFIANCA_IA,
     LIMIAR_NITIDEZ,
@@ -63,6 +64,37 @@ def calcular_casa(coordenadas: list[tuple[float, float]]) -> tuple[float, float]
     celula = celulas.most_common(1)[0][0]
     dentro = [(lat, lng) for lat, lng in coordenadas if (round(lat * 2) / 2, round(lng * 2) / 2) == celula]
     return sum(p[0] for p in dentro) / len(dentro), sum(p[1] for p in dentro) / len(dentro)
+
+
+def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
+    """Chave de cópia de cada arquivo: o SHA-256 ou, para a mesma foto
+    recomprimida, o menor SHA do conjunto (pedido do usuário, 2026-11-15:
+    "tem foto duplicada da steam e google fotos ainda"). O Google Fotos
+    recomprime o print da Steam (850 KB vira 400 KB) e o WhatsApp reenvia a
+    foto; os bytes mudam, a imagem não. Mesma foto: mesma resolução, dHash
+    igual e CLIP acima de COPIA_SIMILARIDADE_IA (prints diferentes tirados
+    segundos depois ficam em 0,96)."""
+    chave = {l["id"]: l["sha256"] for l in linhas if l["sha256"] and not l["erro"]}
+    pai: dict[str, str] = {}
+
+    def raiz(sha: str) -> str:
+        while pai.get(sha, sha) != sha:
+            sha = pai[sha]
+        return sha
+
+    baldes: dict[tuple, list[dict]] = {}
+    for linha in linhas:
+        if linha["id"] in chave and linha.get("dhash") and linha.get("embedding") is not None:
+            baldes.setdefault((linha["dhash"], linha.get("largura"), linha.get("altura")), []).append(linha)
+    for lista in baldes.values():
+        if len({l["sha256"] for l in lista}) < 2:
+            continue
+        for n, a in enumerate(lista):
+            for b in lista[n + 1:]:
+                sa, sb = raiz(a["sha256"]), raiz(b["sha256"])
+                if sa != sb and float(np.dot(a["embedding"], b["embedding"])) >= COPIA_SIMILARIDADE_IA:
+                    pai[max(sa, sb)] = min(sa, sb)
+    return {i: raiz(sha) for i, sha in chave.items()}
 
 
 def agrupar_rajadas(fotos: list[dict]) -> dict[int, int]:

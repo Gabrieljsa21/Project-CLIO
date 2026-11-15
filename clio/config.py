@@ -33,4 +33,5 @@ DISTANCIA_VIAGEM_KM = 150.0      # distância da "casa" (lugar com mais fotos)
 RAJADA_SEGUNDOS = 30             # fotos com até 30 s de diferença...
 RAJADA_DHASH_MAX = 12            # ...e diferença de imagem até 12 bits (de 64)
 RAJADA_SIMILARIDADE_IA = 0.92    # ou embeddings do CLIP quase iguais
+COPIA_SIMILARIDADE_IA = 0.995    # mesma foto recomprimida (cópia do Google): mesma resolução, dHash igual e CLIP acima disto
 RAJADA_DHASH_COPIA = 4           # a mesma foto em duas rajadas (cópia reenviada): juntam num grupo

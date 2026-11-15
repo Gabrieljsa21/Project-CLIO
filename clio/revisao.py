@@ -51,9 +51,9 @@ def grupos(banco: Banco, raiz: Path, tipo: str) -> list[dict]:
     """Grupos a revisar, em ordem de data, com a sugestão e a decisão salva."""
     if tipo == "duplicatas":
         linhas = banco.consultar(
-            f"SELECT {_CAMPOS} FROM arquivos WHERE raiz = ? AND categoria != 'copia_album' AND sha256 IN "
-            "(SELECT sha256 FROM arquivos WHERE raiz = ? AND categoria = 'duplicatas')", (str(raiz), str(raiz)))
-        chave_de = lambda l: l["sha256"]  # noqa: E731
+            f"SELECT {_CAMPOS}, grupo_copia FROM arquivos_copia WHERE raiz = ? AND categoria != 'copia_album' AND grupo_copia IN "
+            "(SELECT grupo_copia FROM arquivos_copia WHERE raiz = ? AND categoria = 'duplicatas')", (str(raiz), str(raiz)))
+        chave_de = lambda l: l["grupo_copia"]  # noqa: E731
         sugerida = lambda l: l["categoria"] != "duplicatas"  # noqa: E731
     elif tipo == "quase_iguais":
         linhas = banco.consultar(
@@ -87,7 +87,7 @@ def grupos(banco: Banco, raiz: Path, tipo: str) -> list[dict]:
 def _ids_do_grupo(banco: Banco, raiz: Path, tipo: str, chave: str) -> list[int]:
     """Membros de um grupo só (consulta direta: decidir precisa ser instantâneo)."""
     if tipo == "duplicatas":
-        sql = "SELECT id FROM arquivos WHERE raiz = ? AND sha256 = ? AND categoria != 'copia_album'"
+        sql = "SELECT id FROM arquivos_copia WHERE raiz = ? AND grupo_copia = ? AND categoria != 'copia_album'"
     elif tipo == "quase_iguais":
         sql = "SELECT id FROM arquivos WHERE raiz = ? AND grupo_rajada = ?"
         chave = int(chave) if str(chave).isdigit() else -1

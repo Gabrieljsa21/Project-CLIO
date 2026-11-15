@@ -84,7 +84,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Duplicatas <span class="contador" style="--cor:#e9a35f">${Clio.formatarNumero(this.grupos.length)}</span>
-          <span class="info" title="Arquivos idênticos, byte a byte. A sugestão mantém o print da pasta Steam ou, nas fotos, a cópia do Google Fotos (traz data, GPS e pessoas no .json). Clique numa linha para escolher outra.">ⓘ</span></h2>
+          <span class="info" title="Arquivos idênticos, ou a mesma foto recomprimida (a cópia do Google de um print da Steam, o reenvio pelo WhatsApp). A sugestão mantém o print da pasta Steam ou, nas fotos, a cópia do Google Fotos (traz data, GPS e pessoas no .json). Clique numa linha para escolher outra.">ⓘ</span></h2>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo"><div class="comp-lista">${linhas}</div></div>

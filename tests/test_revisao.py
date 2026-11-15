@@ -196,3 +196,48 @@ def test_rajadas_juntadas_somam_as_decisoes(tmp_path):
     assert len(grupos) == 1
     assert set(grupos[0]["manter"]) == {ids["r1"], w2}
     assert set(revisao.ids_para_descartar(banco)) == {ids["r2"], w1}
+
+
+def test_copia_recomprimida_do_google_vira_duplicata_do_print_da_steam(tmp_path):
+    import numpy as np
+    from clio import google_fotos
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    vetor = (np.ones(4, dtype=np.float32) / 2).tobytes()
+    comum = {"dhash": "ffff0000ffff0000", "largura": 1364, "altura": 768, "embedding": vetor}
+    steam = _registrar(banco, raiz, "Steam/Blade & Soul/p.jpg", "STEAM", conteudo=b"x" * 850, **comum)
+    google = _registrar(banco, raiz, "Google Fotos/Fotos de 2018/p.jpg", "GOOGLE", conteudo=b"x" * 400,
+                        data_foto=1000.0 + 4 * 3600, **comum)
+    outro = _registrar(banco, raiz, "Steam/Blade & Soul/q.jpg", "OUTRO", dhash="ffff0000ffff0003",
+                       largura=1364, altura=768, embedding=vetor)
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    cats = {l["id"]: l["categoria"] for l in banco.consultar("SELECT id, categoria FROM arquivos")}
+    assert cats[google] == "duplicatas" and cats[steam] != "duplicatas" and cats[outro] != "duplicatas"
+    grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
+    assert {i["id"] for i in grupo["itens"]} == {steam, google} and grupo["sugeridas"] == [steam]
+    revisao.decidir(banco, raiz, "duplicatas", grupo["chave"], [steam])
+    assert revisao.ids_para_descartar(banco) == [google]
+    # Descartada a cópia do Google, o Limpar Google ainda sabe que ela fica na Steam.
+    banco.executar("DELETE FROM arquivos WHERE id = ?", (google,))
+    assert google_fotos._onde_fica(banco, raiz, "GOOGLE") == "Steam"
+
+
+def test_decisao_antiga_de_duplicata_leva_a_copia_recomprimida(tmp_path):
+    import numpy as np
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    steam = _registrar(banco, raiz, "Steam/Jogo/p.jpg", "AAA")
+    igual = _registrar(banco, raiz, "Google Fotos/Fotos de 2018/p.jpg", "AAA")
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    revisao.decidir(banco, raiz, "duplicatas", "AAA", [steam])
+    # Depois chega a cópia recomprimida (e a IA da biblioteca toda).
+    vetor = (np.ones(4, dtype=np.float32) / 2).tobytes()
+    banco.executar("UPDATE arquivos SET embedding = ?", (vetor,))
+    recomprimida = _registrar(banco, raiz, "Google Fotos/Fotos de 2018/p2.jpg", "ZZZ", embedding=vetor)
+    analise.reclassificar(raiz)
+    grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
+    assert {i["id"] for i in grupo["itens"]} == {steam, igual, recomprimida}
+    assert grupo["manter"] == [steam]
+    assert set(revisao.ids_para_descartar(banco)) == {igual, recomprimida}

@@ -86,3 +86,16 @@ def test_rajadas_com_a_mesma_foto_viram_um_grupo():
         {"id": 6, "data_foto": 950_001, "dhash": "0000ffff0000fffe"},
     ]
     assert c.agrupar_rajadas(fotos) == {1: 1, 2: 1, 3: 1, 4: 1, 5: 5, 6: 5}
+
+
+def test_mesma_foto_recomprimida_tem_a_mesma_chave_de_copia():
+    a = np.array([1, 0, 0, 0], dtype=np.float32)
+    b = np.array([0.96, 0.28, 0, 0], dtype=np.float32)   # print parecido, mas outro (0,96)
+    base = {"erro": None, "largura": 1364, "altura": 768, "dhash": "ffff0000ffff0000"}
+    linhas = [
+        {**base, "id": 1, "sha256": "S1", "embedding": a},        # print da Steam
+        {**base, "id": 2, "sha256": "S2", "embedding": a},        # cópia do Google
+        {**base, "id": 3, "sha256": "S3", "embedding": b},
+        {**base, "id": 4, "sha256": "S4", "embedding": a, "largura": 800},
+    ]
+    assert c.chaves_de_copia(linhas) == {1: "S1", 2: "S1", 3: "S3", 4: "S4"}

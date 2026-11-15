@@ -278,9 +278,12 @@ class Analise:
 
     # ------------------------------------------------------------------
     @staticmethod
-    def resolver_copias(linhas: list[dict], raiz: Path, decisoes: dict) -> tuple[set, set, list]:
-        """Arquivos idênticos (mesmo SHA-256): um fica como "oficial" e os
-        outros são cópia de álbum (oculta, vira etiqueta) ou duplicata.
+    def resolver_copias(linhas: list[dict], raiz: Path, decisoes: dict,
+                        chave_de: dict[int, str] | None = None) -> tuple[set, set, list]:
+        """Arquivos idênticos (mesmo SHA-256, ou a mesma foto recomprimida pela
+        `chave_de`): um fica como "oficial" e os outros são cópia de álbum
+        (oculta, vira etiqueta) ou duplicata. Na mesma origem fica o maior
+        arquivo (o original, não a cópia recomprimida).
 
         Oficial: o que o usuário manteve na revisão; senão o print da pasta
         Steam (o usuário guarda prints na Steam, não no Google), depois o da
@@ -288,10 +291,12 @@ class Analise:
         do Google traz o .json com data, GPS e pessoas). Devolve (duplicatas,
         cópias de álbum, [(id oficial, nome do álbum)])."""
         prioridade = {"steam": 0, "ano": 1, "album": 2, "outro": 3, "celular": 4}
+        if chave_de is None:
+            chave_de = {l["id"]: l["sha256"] for l in linhas if l["sha256"] and not l["erro"]}
         por_sha: dict[str, list[dict]] = defaultdict(list)
         for linha in linhas:
-            if linha["sha256"] and not linha["erro"]:
-                por_sha[linha["sha256"]].append(linha)
+            if linha["id"] in chave_de:
+                por_sha[chave_de[linha["id"]]].append(linha)
         duplicatas: set[int] = set()
         copias_album: set[int] = set()
         albuns: list[tuple[int, str]] = []
@@ -299,7 +304,7 @@ class Analise:
             origens = {l["id"]: estrutura.origem(Path(l["caminho"]), raiz) for l in grupo}
             mantidos = decisoes.get(("duplicatas", sha), set()) & set(origens)
             candidatos = [l for l in grupo if l["id"] in mantidos] or grupo
-            oficial = min(candidatos, key=lambda l: (prioridade[origens[l["id"]][0]], l["caminho"]))
+            oficial = min(candidatos, key=lambda l: (prioridade[origens[l["id"]][0]], -(l["tamanho"] or 0), l["caminho"]))
             for linha in grupo:
                 tipo, album = origens[linha["id"]]
                 if album:
@@ -312,42 +317,42 @@ class Analise:
                     duplicatas.add(linha["id"])
         return duplicatas, copias_album, albuns
 
-    def _juntar_decisoes(self, linhas: list[dict], grupos: dict[int, int], decisoes: dict) -> None:
-        """Rajadas que viraram um grupo só levam junto o que já foi revisado.
+    def _juntar_decisoes(self, tipo: str, novo_de: dict[int, str], antigo_de: dict[int, str], decisoes: dict,
+                         exigir_todas: bool, fora: set[int] = frozenset()) -> None:
+        """Grupos que viraram um só levam junto o que já foi revisado: fica o
+        que foi mantido em alguma das partes.
 
-        Todas as partes decididas: fica tudo o que foi mantido em alguma delas.
-        Alguma parte sem decisão: o grupo volta para a revisão (o usuário
-        ainda não viu as fotos novas dele)."""
-        antigos: dict[int, set[str]] = defaultdict(set)
-        membros: dict[int, set[int]] = defaultdict(set)
-        for linha in linhas:
-            if linha["id"] in grupos:
-                novo = grupos[linha["id"]]
-                membros[novo].add(linha["id"])
-                if linha["grupo_rajada"] is not None:
-                    antigos[novo].add(str(linha["grupo_rajada"]))
-        atuais = {str(g) for g in grupos.values()}
-        for novo, chaves in antigos.items():
-            chave = str(novo)
+        Rajadas (`exigir_todas`): se alguma parte não estava decidida, o grupo
+        volta para a revisão (o usuário ainda não viu aquelas fotos).
+        Duplicatas: a cópia recomprimida que chegou entra na decisão e sai.
+        `fora`: ids que nunca vão para "descartar" (cópias de álbum)."""
+        antigos: dict[str, set[str]] = defaultdict(set)
+        membros: dict[str, set[int]] = defaultdict(set)
+        for arquivo, novo in novo_de.items():
+            membros[novo].add(arquivo)
+            if antigo_de.get(arquivo) is not None:
+                antigos[novo].add(antigo_de[arquivo])
+        atuais = set(novo_de.values())
+        for chave, chaves in antigos.items():
             if chaves <= {chave}:
                 continue
-            decididas = [k for k in chaves if ("quase_iguais", k) in decisoes]
+            decididas = [k for k in chaves if (tipo, k) in decisoes]
             if not decididas:
                 continue
-            tudo_decidido = len(decididas) == len(chaves)
-            manter = set().union(*(decisoes[("quase_iguais", k)] for k in decididas)) & membros[novo]
+            vale = not exigir_todas or len(decididas) == len(chaves)
+            manter = set().union(*(decisoes[(tipo, k)] for k in decididas)) & membros[chave]
             for k in chaves | {chave}:
                 if k == chave or k not in atuais:
-                    decisoes.pop(("quase_iguais", k), None)
-                    self.banco.executar("DELETE FROM revisoes WHERE tipo = 'quase_iguais' AND chave = ? AND aplicada = 0", (k,))
-            if tudo_decidido:
-                decisoes[("quase_iguais", chave)] = manter
+                    decisoes.pop((tipo, k), None)
+                    self.banco.executar("DELETE FROM revisoes WHERE tipo = ? AND chave = ? AND aplicada = 0", (tipo, k))
+            if vale:
+                decisoes[(tipo, chave)] = manter
                 self.banco.executar(
-                    "INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES ('quase_iguais', ?, ?, ?, 0) "
+                    "INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES (?, ?, ?, ?, 0) "
                     "ON CONFLICT(tipo, chave) DO UPDATE SET manter = excluded.manter, descartar = excluded.descartar, aplicada = 0",
-                    (chave, json.dumps(sorted(manter)), json.dumps(sorted(membros[novo] - manter))))
-            log.info("Rajadas %s juntadas no grupo %s (%s)", sorted(chaves), chave,
-                     "decisões somadas" if tudo_decidido else "volta para a revisão")
+                    (tipo, chave, json.dumps(sorted(manter)), json.dumps(sorted(membros[chave] - manter - fora))))
+            log.info("%s: grupos %s juntados em %s (%s)", tipo, sorted(chaves), chave,
+                     "decisões somadas" if vale else "volta para a revisão")
 
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
@@ -362,12 +367,35 @@ class Analise:
             (r["tipo"], r["chave"]): set(json.loads(r["manter"]))
             for r in self.banco.consultar("SELECT tipo, chave, manter FROM revisoes WHERE aplicada = 0")
         }
-        duplicatas, copias_album, albuns = self.resolver_copias(linhas, raiz, decisoes)
+        copia = classificacao.chaves_de_copia(linhas)
+        antes = {r["sha256"]: r["grupo"] for r in self.banco.consultar("SELECT sha256, grupo FROM copias")}
+        sha_de = {l["id"]: l["sha256"] for l in linhas if l["id"] in copia}
+        recomprimidas = {copia[i] for i, s in sha_de.items() if copia[i] != s}   # só nelas a decisão pode mudar
+        album = {l["id"] for l in linhas if copia.get(l["id"]) in recomprimidas
+                 and estrutura.origem(Path(l["caminho"]), raiz)[0] == "album"}
+        self._juntar_decisoes("duplicatas", copia, {i: antes.get(s, s) for i, s in sha_de.items()}, decisoes,
+                              exigir_todas=False, fora=album)
+        with self.banco.lock:   # sem apagar as que saíram da biblioteca: o Limpar Google ainda precisa delas
+            self.banco.conexao.executemany("INSERT OR REPLACE INTO copias (sha256, grupo) VALUES (?, ?)",
+                                           {(s, copia[i]) for i, s in sha_de.items() if copia[i] != s})
+            self.banco.conexao.executemany("DELETE FROM copias WHERE sha256 = ?",
+                                           {(s,) for i, s in sha_de.items() if copia[i] == s and s in antes})
+            self.banco.conexao.commit()
+        duplicatas, copias_album, albuns = self.resolver_copias(linhas, raiz, decisoes, copia)
 
         fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
                  and l["id"] not in duplicatas and l["id"] not in copias_album]
         grupos = classificacao.agrupar_rajadas(fotos)
-        self._juntar_decisoes(linhas, grupos, decisoes)
+        self._juntar_decisoes("quase_iguais", {i: str(g) for i, g in grupos.items()},
+                              {l["id"]: str(l["grupo_rajada"]) for l in linhas if l["grupo_rajada"] is not None},
+                              decisoes, exigir_todas=True)
+        # Rajada que deixou de existir (era o print e a própria cópia, agora
+        # duplicata): a decisão dela não pode descartar nada às escondidas.
+        atuais = {str(g) for g in grupos.values()}
+        for _, chave in [d for d in decisoes if d[0] == "quase_iguais" and d[1] not in atuais]:
+            decisoes.pop(("quase_iguais", chave))
+            self.banco.executar("DELETE FROM revisoes WHERE tipo = 'quase_iguais' AND chave = ? AND aplicada = 0", (chave,))
+            log.info("quase_iguais: decisão do grupo %s apagada (o grupo não existe mais)", chave)
         melhores = classificacao.melhores_das_rajadas(fotos, grupos)
         # Rajada já revisada: valem as fotos que o usuário escolheu manter.
         for grupo in set(grupos.values()):

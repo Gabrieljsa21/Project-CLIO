@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-15
+
+### Adicionado
+- **Cópia recomprimida vira duplicata** (pedido do usuário: "tem foto duplicada da steam e google fotos ainda, a 2 e 9 do grupo 49 por exemplo"): o Google Fotos recomprime o print da Steam (850 KB vira 400 KB, com o horário 4 h adiantado pelo fuso) e o WhatsApp reenvia fotos; os bytes mudam e o SHA não pegava. Agora a mesma resolução, o dHash igual e o CLIP acima de 0,995 contam como a mesma foto (prints diferentes tirados segundos depois ficam em 0,96). Ela sai dos quase iguais e entra em Duplicatas com o print da Steam como sugestão; na mesma origem fica o arquivo maior. Na biblioteca atual: 336 cópias, 315 grupos de duplicatas.
+- **Limpar Google reconhece a cópia recomprimida:** a tabela `copias` guarda o conjunto mesmo depois do descarte, e a cópia do Google aparece em "Fica em Steam".
+
+### Corrigido
+- Decisão de quase iguais cujo grupo deixou de existir (era o print e a própria cópia) é apagada, para não descartar nada fora da tela.
+
 ## [0.21.0] - 2026-11-15
 
 ### Adicionado

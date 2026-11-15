@@ -93,7 +93,10 @@ def _sha(banco: Banco, arquivo: Path) -> str:
 
 def _onde_fica(banco: Banco, raiz: Path, sha: str) -> str:
     """Rótulo da cópia que continua na biblioteca, ou SEM_COPIA."""
-    for linha in banco.consultar("SELECT caminho FROM arquivos WHERE sha256 = ? AND raiz = ?", (sha, str(raiz))):
+    # Também a mesma foto recomprimida (o print da Steam que o Google comprimiu).
+    for linha in banco.consultar(
+            "SELECT caminho FROM arquivos_copia WHERE raiz = ? AND grupo_copia = "
+            "COALESCE((SELECT grupo FROM copias WHERE sha256 = ?), ?)", (str(raiz), sha, sha)):
         tipo, album = estrutura.origem(Path(linha["caminho"]), raiz)
         if tipo == "album":
             continue   # cópia de álbum do Google é o mesmo item que vai para a lixeira
@@ -109,7 +112,7 @@ _cache: dict = {"assinatura": None, "itens": []}
 def _base(banco: Banco, raiz: Path) -> list[dict]:
     pasta = pasta_descartadas_google(raiz)
     pastas = sorted(os.walk(pasta))
-    assinatura = (str(raiz), tuple((atual, len(nomes), os.stat(atual).st_mtime_ns) for atual, _, nomes in pastas))
+    assinatura = (str(raiz), banco.consultar("SELECT COUNT(*) AS n FROM copias")[0]["n"], tuple((atual, len(nomes), os.stat(atual).st_mtime_ns) for atual, _, nomes in pastas))
     if _cache["assinatura"] == assinatura:
         return _cache["itens"]
     itens, vistos = [], set()

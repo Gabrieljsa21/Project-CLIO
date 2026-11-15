@@ -135,6 +135,15 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     PRIMARY KEY (tipo, chave)
 );
+
+CREATE TABLE IF NOT EXISTS copias (        -- mesma foto com bytes diferentes (recomprimida); fica mesmo depois do descarte
+    sha256 TEXT PRIMARY KEY,
+    grupo TEXT NOT NULL                    -- menor SHA do conjunto
+);
+
+CREATE VIEW IF NOT EXISTS arquivos_copia AS   -- grupo_copia: o SHA, ou o grupo da cópia recomprimida
+    SELECT arquivos.*, COALESCE(copias.grupo, arquivos.sha256) AS grupo_copia
+    FROM arquivos LEFT JOIN copias ON copias.sha256 = arquivos.sha256;
 """
 
 
