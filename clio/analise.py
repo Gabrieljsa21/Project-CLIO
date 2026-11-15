@@ -312,6 +312,43 @@ class Analise:
                     duplicatas.add(linha["id"])
         return duplicatas, copias_album, albuns
 
+    def _juntar_decisoes(self, linhas: list[dict], grupos: dict[int, int], decisoes: dict) -> None:
+        """Rajadas que viraram um grupo só levam junto o que já foi revisado.
+
+        Todas as partes decididas: fica tudo o que foi mantido em alguma delas.
+        Alguma parte sem decisão: o grupo volta para a revisão (o usuário
+        ainda não viu as fotos novas dele)."""
+        antigos: dict[int, set[str]] = defaultdict(set)
+        membros: dict[int, set[int]] = defaultdict(set)
+        for linha in linhas:
+            if linha["id"] in grupos:
+                novo = grupos[linha["id"]]
+                membros[novo].add(linha["id"])
+                if linha["grupo_rajada"] is not None:
+                    antigos[novo].add(str(linha["grupo_rajada"]))
+        atuais = {str(g) for g in grupos.values()}
+        for novo, chaves in antigos.items():
+            chave = str(novo)
+            if chaves <= {chave}:
+                continue
+            decididas = [k for k in chaves if ("quase_iguais", k) in decisoes]
+            if not decididas:
+                continue
+            tudo_decidido = len(decididas) == len(chaves)
+            manter = set().union(*(decisoes[("quase_iguais", k)] for k in decididas)) & membros[novo]
+            for k in chaves | {chave}:
+                if k == chave or k not in atuais:
+                    decisoes.pop(("quase_iguais", k), None)
+                    self.banco.executar("DELETE FROM revisoes WHERE tipo = 'quase_iguais' AND chave = ? AND aplicada = 0", (k,))
+            if tudo_decidido:
+                decisoes[("quase_iguais", chave)] = manter
+                self.banco.executar(
+                    "INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES ('quase_iguais', ?, ?, ?, 0) "
+                    "ON CONFLICT(tipo, chave) DO UPDATE SET manter = excluded.manter, descartar = excluded.descartar, aplicada = 0",
+                    (chave, json.dumps(sorted(manter)), json.dumps(sorted(membros[novo] - manter))))
+            log.info("Rajadas %s juntadas no grupo %s (%s)", sorted(chaves), chave,
+                     "decisões somadas" if tudo_decidido else "volta para a revisão")
+
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
         Também roda depois de uma correção manual."""
@@ -330,6 +367,7 @@ class Analise:
         fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
                  and l["id"] not in duplicatas and l["id"] not in copias_album]
         grupos = classificacao.agrupar_rajadas(fotos)
+        self._juntar_decisoes(linhas, grupos, decisoes)
         melhores = classificacao.melhores_das_rajadas(fotos, grupos)
         # Rajada já revisada: valem as fotos que o usuário escolheu manter.
         for grupo in set(grupos.values()):

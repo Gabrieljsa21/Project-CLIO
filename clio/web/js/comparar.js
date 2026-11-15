@@ -152,6 +152,7 @@ Clio.comparar = {
       <div class="modal-rodape">
         <button class="bt perigo" id="comp-todas" title="Descarta o grupo inteiro e vai para o próximo (Delete)">Descartar todas</button>
         <span class="espaco" id="comp-conta"></span>
+        <button class="bt" id="comp-parar" title="Parar aqui e mover as descartadas até agora; o resto continua depois">Parar aqui</button>
         <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
         <button class="bt" id="comp-pular">Pular</button>
         <button class="bt principal" id="comp-confirmar">Confirmar</button>
@@ -170,6 +171,7 @@ Clio.comparar = {
     Clio.$('comp-pular').addEventListener('click', () => this.irPara(this.indice + 1));
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
     Clio.$('comp-todas').addEventListener('click', () => this.descartarTodas());
+    Clio.$('comp-parar').addEventListener('click', () => this.final());   // pedido do usuário: "parar por hora e descartar as marcadas"
     this.focar(this.foco);
     this.carregarOlhos(this.indice);
     this.preCarregar(this.indice + 1);

@@ -16,6 +16,7 @@ from clio.config import (
     DISTANCIA_VIAGEM_KM,
     LIMIAR_CONFIANCA_IA,
     LIMIAR_NITIDEZ,
+    RAJADA_DHASH_COPIA,
     RAJADA_DHASH_MAX,
     RAJADA_SEGUNDOS,
     RAJADA_SIMILARIDADE_IA,
@@ -84,7 +85,36 @@ def agrupar_rajadas(fotos: list[dict]) -> dict[int, int]:
                 grupos[anterior["id"]] = grupo
                 grupos[foto["id"]] = grupo
         anterior = foto
-    return grupos
+    return _juntar_copias(grupos, {f["id"]: f["dhash"] for f in ordenadas})
+
+
+def _juntar_copias(grupos: dict[int, int], dhash: dict[int, str]) -> dict[int, int]:
+    """Rajadas com a mesma foto viram um grupo só (pedido do usuário, 2026-11-15:
+    "se tem parecido com ela em 2 grupos diferentes, os 2 grupos deveriam ser
+    iguais e tar em 1 grupo só"). Caso típico: a rajada original e a mesma
+    rajada reenviada pelo WhatsApp dias depois, fora da janela de 30 s.
+    O grupo que fica é o mais antigo."""
+    ordem = {g: n for n, g in enumerate(dict.fromkeys(grupos.values()))}
+    pai: dict[int, int] = {}
+
+    def raiz(g: int) -> int:
+        while pai.get(g, g) != g:
+            g = pai[g]
+        return g
+
+    ids = list(grupos)
+    if not ids:
+        return grupos
+    # Distância de Hamming entre todos os pares de uma vez (bits 0/1 em matriz).
+    bits = np.unpackbits(np.array([bytes.fromhex(dhash[i]) for i in ids], dtype="S8")
+                         .view(np.uint8).reshape(len(ids), 8), axis=1).astype(np.float32)
+    distancia = bits @ (1 - bits).T + (1 - bits) @ bits.T
+    for a, b in zip(*np.nonzero(np.triu(distancia <= RAJADA_DHASH_COPIA, k=1))):
+        ga, gb = raiz(grupos[ids[a]]), raiz(grupos[ids[b]])
+        if ga != gb:
+            fica, sai = sorted((ga, gb), key=ordem.__getitem__)
+            pai[sai] = fica
+    return {i: raiz(g) for i, g in grupos.items()}
 
 
 def melhores_das_rajadas(fotos: list[dict], grupos: dict[int, int]) -> set[int]:

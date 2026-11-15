@@ -43,6 +43,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - **Regras antes da IA.** Ordem em `classificacao.categoria_final`: correção
   manual > outros > duplicata > vídeo > print > quase igual > borrada > viagem
   > IA. Regras são baratas, explicáveis e testáveis.
+- **Rajadas que se repetem (0.21.0).** Rajadas com uma foto praticamente igual (dHash a até 4 bits, `RAJADA_DHASH_COPIA`) viram um grupo só, mesmo dias depois: é a mesma rajada reenviada pelo WhatsApp. Fica a chave do grupo mais antigo; as decisões já salvas são somadas quando todas as partes estavam decididas, senão o grupo volta para a revisão (`Analise._juntar_decisoes`). Comparação de todos os pares por matriz (0,1 s com 1.600 fotos em rajada).
 - **Rajadas.** Fotos em sequência (até 30 s) parecidas por dHash ou por
   embedding do CLIP formam um grupo; a mais nítida fica na categoria dela e as
   outras vão para "Quase iguais".

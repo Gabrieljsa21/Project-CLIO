@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-15
+
+### Adicionado
+- **Parar aqui na comparação** (pedido do usuário: "n consigo parar por hora e descartar as marcadas até então?"): botão no rodapé que abre o resumo com "Mover descartadas" e "Continuar"; os grupos que faltam ficam para depois.
+
+### Corrigido
+- **A mesma foto em grupos diferentes** (pedido do usuário: "se tem parecido com ela em 2 grupos diferentes, os 2 grupos deveriam ser iguais e tar em 1 grupo só"): a rajada original e a mesma rajada reenviada pelo WhatsApp dias depois viravam dois grupos, porque só se comparavam fotos com até 30 s de diferença. Agora rajadas com uma foto praticamente igual juntam num grupo (562 para 478 na biblioteca atual). As decisões já tomadas são somadas; se só uma parte estava decidida, o grupo volta para a revisão.
+
 ## [0.20.2] - 2026-11-14
 
 ### Alterado

@@ -73,3 +73,16 @@ def test_rajadas_e_melhor_foto():
     grupos = c.agrupar_rajadas(fotos)
     assert grupos == {1: 1, 2: 1, 3: 1}
     assert c.melhores_das_rajadas(fotos, grupos) == {2}
+
+
+def test_rajadas_com_a_mesma_foto_viram_um_grupo():
+    # A rajada original e a mesma rajada reenviada dias depois (WhatsApp).
+    fotos = [
+        {"id": 1, "data_foto": 100, "dhash": "ffff0000ffff0000"},
+        {"id": 2, "data_foto": 102, "dhash": "ffff0000ffff00ff"},
+        {"id": 3, "data_foto": 900_000, "dhash": "ffff0000ffff0001"},   # cópia da 1
+        {"id": 4, "data_foto": 900_001, "dhash": "ffff0000ffff00fe"},
+        {"id": 5, "data_foto": 950_000, "dhash": "0000ffff0000ffff"},   # outra rajada, sem cópia
+        {"id": 6, "data_foto": 950_001, "dhash": "0000ffff0000fffe"},
+    ]
+    assert c.agrupar_rajadas(fotos) == {1: 1, 2: 1, 3: 1, 4: 1, 5: 5, 6: 5}

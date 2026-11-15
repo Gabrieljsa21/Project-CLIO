@@ -175,3 +175,24 @@ def test_origem_ausente_fica_com_a_sugestao():
     assert revisao.manter_da_origem(grupo, "Celular") == {2}
     assert revisao.manter_da_origem(grupo, "Google Fotos") == {1}
     assert revisao.manter_da_origem(grupo, None) == {2}
+
+
+def test_rajadas_juntadas_somam_as_decisoes(tmp_path):
+    raiz, banco, ids = _biblioteca(tmp_path)
+    analise = Analise(banco, clip=None)
+    # Antes: duas rajadas separadas, cada uma já decidida.
+    banco.executar("UPDATE arquivos SET dhash = 'ffffffffffffffff' WHERE id IN (?, ?)", (ids["r1"], ids["r2"]))
+    w1 = _registrar(banco, raiz, "Celular/w1.jpg", "W1", data_foto=900_000.0, dhash="00ffffffffffffff")
+    w2 = _registrar(banco, raiz, "Celular/w2.jpg", "W2", data_foto=900_001.0, dhash="00fffffffffffff0")
+    analise.reclassificar(raiz)
+    assert len(revisao.grupos(banco, raiz, "quase_iguais")) == 2
+    a, b = revisao.grupos(banco, raiz, "quase_iguais")
+    revisao.decidir(banco, raiz, "quase_iguais", a["chave"], [ids["r1"]])
+    revisao.decidir(banco, raiz, "quase_iguais", b["chave"], [w2])
+    # Depois: a w1 é a mesma foto que a r1 (cópia), os grupos viram um só.
+    banco.executar("UPDATE arquivos SET dhash = 'fffffffffffffffe' WHERE id = ?", (w1,))
+    analise.reclassificar(raiz)
+    grupos = revisao.grupos(banco, raiz, "quase_iguais")
+    assert len(grupos) == 1
+    assert set(grupos[0]["manter"]) == {ids["r1"], w2}
+    assert set(revisao.ids_para_descartar(banco)) == {ids["r2"], w1}
