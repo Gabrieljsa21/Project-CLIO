@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-11-14
+
+### Corrigido
+- **`print` com vários argumentos em linhas soltas no log** (sugestão da sessão da GAIA): o `print("a", "b")` chega ao `write` em pedaços, e cada pedaço virava uma linha. O `registro.py` agora acumula por thread até a quebra de linha, e o `flush` grava o que sobrar.
+
 ## [0.20.0] - 2026-11-14
 
 ### Adicionado
