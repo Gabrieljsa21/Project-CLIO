@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-14
+
+### Adicionado
+- **Lupa na comparação** (pedido do usuário: "aquele efeito de lupa, ao passar o mouse sobre a imagem, a parte dela que tá o mouse dá um zoom"): um círculo segue o mouse sobre a foto grande e mostra aquele trecho 2,5 vezes maior, usando o arquivo original (rota `/api/original/{id}`; a prévia aparece enquanto o original carrega).
+
+### Corrigido
+- **Laço infinito no log** (a CLIO parou de responder logo depois da 0.18): iniciada pela GAIA, o processo parecia ter console (`isatty` verdadeiro), mas escrever nele dava "Função incorreta"; o erro ia para o stderr, que vira log, que tentava o console de novo. `registro.py` agora grava só no arquivo do dia, com `logging.raiseExceptions = False` e uma trava de reentrada. As sessões dos projetos que copiaram o modelo foram avisadas.
+
 ## [0.19.0] - 2026-11-14
 
 ### Adicionado

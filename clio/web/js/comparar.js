@@ -135,7 +135,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
@@ -143,6 +143,7 @@ Clio.comparar = {
       <div class="modal-corpo comp-palco">
         <div class="comp-foco" id="comp-foco" title="Clique para manter ou descartar (Espaço)">
           <img id="comp-foco-img" alt="">
+          <div class="comp-lupa" id="comp-lupa" hidden></div>
           <span class="comp-selo grande" id="comp-foco-selo"></span>
           <div class="comp-foco-info"><span id="comp-foco-meta"></span><span class="comp-olho-texto" id="comp-foco-olho"></span></div>
         </div>
@@ -163,6 +164,8 @@ Clio.comparar = {
       c.querySelector('.comp-selo').addEventListener('click', (e) => { e.stopPropagation(); this.alternar(Number(c.dataset.id)); });
     });
     Clio.$('comp-foco').addEventListener('click', () => this.alternar(grupo.itens[this.foco].id));
+    Clio.$('comp-foco').addEventListener('mousemove', (e) => this.moverLupa(e));
+    Clio.$('comp-foco').addEventListener('mouseleave', () => { Clio.$('comp-lupa').hidden = true; });
     Clio.$('comp-voltar').addEventListener('click', () => this.irPara(this.indice - 1));
     Clio.$('comp-pular').addEventListener('click', () => this.irPara(this.indice + 1));
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
@@ -177,11 +180,36 @@ Clio.comparar = {
     this.foco = (k + grupo.itens.length) % grupo.itens.length;
     const item = grupo.itens[this.foco];
     Clio.$('comp-foco-img').src = `/api/previa/${item.id}`;
+    // Lupa: o original (nítido) por cima da prévia, que aparece enquanto ele carrega.
+    Clio.$('comp-lupa').style.backgroundImage = `url(/api/original/${item.id}), url(/api/previa/${item.id})`;
+    Clio.$('comp-lupa').hidden = true;
     Clio.$('comp-foco-meta').textContent = `${this.foco + 1} de ${grupo.itens.length} · ${this.descricao(item)}`;
     document.querySelectorAll('.comp-cartao').forEach((c) => c.classList.toggle('focado', Number(c.dataset.k) === this.foco));
     const cartao = document.querySelector(`.comp-cartao[data-k="${this.foco}"]`);
     if (cartao) cartao.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.pintar();
+  },
+
+  /* Lupa (pedido do usuário: "aquele efeito de lupa, ao passar o mouse a parte
+     da imagem dá um zoom"): um círculo que segue o mouse sobre a foto grande
+     e mostra aquele ponto ampliado ZOOM_LUPA vezes. */
+  moverLupa(e) {
+    const ZOOM_LUPA = 2.5;
+    const lupa = Clio.$('comp-lupa');
+    const foto = Clio.$('comp-foco-img').getBoundingClientRect();
+    const palco = Clio.$('comp-foco').getBoundingClientRect();
+    const x = e.clientX - foto.left;
+    const y = e.clientY - foto.top;
+    if (x < 0 || y < 0 || x > foto.width || y > foto.height) { lupa.hidden = true; return; }
+    const lado = lupa.offsetWidth || 240;
+    lupa.hidden = false;
+    lupa.style.left = `${e.clientX - palco.left}px`;
+    lupa.style.top = `${e.clientY - palco.top}px`;
+    const largura = foto.width * ZOOM_LUPA;
+    const altura = foto.height * ZOOM_LUPA;
+    lupa.style.backgroundSize = `${largura}px ${altura}px, ${largura}px ${altura}px`;
+    const pos = `${lado / 2 - x * ZOOM_LUPA}px ${lado / 2 - y * ZOOM_LUPA}px`;
+    lupa.style.backgroundPosition = `${pos}, ${pos}`;
   },
 
   /* Olhos fechados do grupo (e do próximo, em segundo plano). Grupo ainda não

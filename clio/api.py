@@ -386,6 +386,17 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             raise HTTPException(404)
         return FileResponse(caminho, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
+    @app.get("/api/original/{arquivo_id}")
+    def original(arquivo_id: int):
+        """Foto original (lupa da comparação); formato que o navegador não abre cai na prévia."""
+        linha = banco.consultar("SELECT caminho, tipo FROM arquivos WHERE id = ?", (arquivo_id,))
+        if not linha or linha[0]["tipo"] != "foto":
+            raise HTTPException(404)
+        caminho = Path(linha[0]["caminho"])
+        if caminho.suffix.lower() not in {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"} or not caminho.is_file():
+            return previa(arquivo_id)
+        return FileResponse(caminho, headers={"Cache-Control": "max-age=86400"})
+
     @app.get("/api/previa/{arquivo_id}")
     def previa(arquivo_id: int):
         """Foto em até 1600 px para comparar na revisão (cache em data/previas)."""
