@@ -26,7 +26,8 @@ from clio.config import (
     PASTA_MINIATURAS,
 )
 from clio.ia import Clip
-from clio.midia import analisar_foto, analisar_video, chave_takeout, data_do_nome, ler_json_takeout, sha256_arquivo
+from clio.midia import (analisar_foto, analisar_video, chave_takeout, data_do_nome, girar_arquivo, ler_json_takeout,
+                        sha256_arquivo)
 
 log = logging.getLogger("clio.analise")
 
@@ -261,6 +262,28 @@ class Analise:
             dados["data_foto"] = data_do_nome(caminho.name) or info.st_mtime
         self.feito += 1   # por arquivo, para a barra andar sem esperar o lote
         return dados
+
+    def girar(self, arquivo_id: int, horario: bool) -> None:
+        """Gira a foto no arquivo e refaz a análise só dela, para a tela já
+        mostrar girada. Data, lugar e câmera ficam os de antes (podiam vir do
+        .json do Takeout, que aqui não é lido)."""
+        linhas = self.banco.consultar("SELECT * FROM arquivos WHERE id = ?", (arquivo_id,))
+        if not linhas or linhas[0]["tipo"] != "foto":
+            raise ValueError("Só fotos giram")
+        antes = linhas[0]
+        caminho = Path(antes["caminho"])
+        girar_arquivo(caminho, horario)
+        dados = self._analisar_arquivo(caminho, Path(antes["raiz"]), {})
+        if dados["erro"]:
+            raise ValueError(dados["erro"])
+        for chave in ("data_foto", "lat", "lng", "camera"):
+            if antes[chave] is not None:
+                dados[chave] = antes[chave]
+        if self.clip is not None:
+            self._aplicar_ia([dados])
+        dados.pop("_miniatura", None)
+        self.banco.salvar_arquivo(dados)
+        log.info("Foto girada (%s): %s", "horário" if horario else "anti-horário", caminho)
 
     def _aplicar_ia(self, resultados: list[dict]) -> None:
         if self.clip.estado != "pronta":

@@ -41,6 +41,10 @@ Clio.comparar = {
 
   decididos() { return this.grupos.filter((g) => g.manter).length; },
 
+  /* Foto girada: muda a URL para o navegador não usar a imagem antiga do cache. */
+  versao: {},
+  v(id) { return this.versao[id] ? `?v=${this.versao[id]}` : ''; },
+
   /* Fotos mantidas e excluídas nos grupos já decididos (pedido do usuário,
      2026-11-16: "ir contando quantas tão ficando em manter e quantas em
      excluir, no total"). */
@@ -88,7 +92,7 @@ Clio.comparar = {
       const manter = this.manterNaLista(g);
       const miniaturas = g.itens.map((i) => `
         <div class="comp-mini ${manter.has(i.id) ? 'manter' : 'descartar'}">
-          ${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}
+          ${i.miniatura ? `<img src="/api/miniatura/${i.id}${this.v(i.id)}" loading="lazy" alt="">` : '<div class="falso"></div>'}
           <span>${i.origem}</span>
         </div>`).join('');
       return `<div class="comp-linha ${g.manter ? 'decidida' : ''}" data-n="${n}">${miniaturas}
@@ -138,7 +142,7 @@ Clio.comparar = {
     this.foco = Math.max(0, grupo.itens.findIndex((i) => this.manter.has(i.id)));
     const cartoes = grupo.itens.map((item, k) => `
       <div class="comp-cartao" data-id="${item.id}" data-k="${k}">
-        <div class="comp-foto"><img src="/api/miniatura/${item.id}" alt="" loading="lazy"></div>
+        <div class="comp-foto"><img src="/api/miniatura/${item.id}${this.v(item.id)}" alt="" loading="lazy"></div>
         <span class="comp-num">${k + 1}</span>
         <span class="comp-sugerida" title="Sugestão da Clio" hidden>★</span>
         <span class="comp-olho" title="Alguém de olho fechado" hidden></span>
@@ -149,7 +153,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, R gira a foto (Shift+R para a esquerda), Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="comp-totais" title="Total nos grupos já decididos">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
@@ -160,6 +164,10 @@ Clio.comparar = {
           <img id="comp-foco-img" alt="">
           <div class="comp-lupa" id="comp-lupa" hidden></div>
           <span class="comp-selo grande" id="comp-foco-selo"></span>
+          <div class="comp-girar">
+            <button class="bt" id="comp-girar-esq" title="Girar para a esquerda (Shift+R)">↺</button>
+            <button class="bt" id="comp-girar-dir" title="Girar para a direita (R)">↻</button>
+          </div>
           <div class="comp-foco-info"><span id="comp-foco-meta"></span><span class="comp-olho-texto" id="comp-foco-olho"></span></div>
         </div>
         <div class="comp-fita">${cartoes}</div>
@@ -188,6 +196,8 @@ Clio.comparar = {
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
     Clio.$('comp-todas').addEventListener('click', () => this.descartarTodas());
     Clio.$('comp-manter-todas').addEventListener('click', () => this.manterTodas());
+    Clio.$('comp-girar-esq').addEventListener('click', (e) => { e.stopPropagation(); this.girar(false); });
+    Clio.$('comp-girar-dir').addEventListener('click', (e) => { e.stopPropagation(); this.girar(true); });
     Clio.$('comp-parar').addEventListener('click', () => this.final());   // pedido do usuário: "parar por hora e descartar as marcadas"
     this.focar(this.foco);
     this.carregarOlhos(this.indice);
@@ -198,9 +208,10 @@ Clio.comparar = {
     const grupo = this.grupos[this.indice];
     this.foco = (k + grupo.itens.length) % grupo.itens.length;
     const item = grupo.itens[this.foco];
-    Clio.$('comp-foco-img').src = `/api/previa/${item.id}`;
+    Clio.$('comp-foco-img').src = `/api/previa/${item.id}${this.v(item.id)}`;
     // Lupa: o original (nítido) por cima da prévia, que aparece enquanto ele carrega.
-    Clio.$('comp-lupa').style.backgroundImage = `url(/api/original/${item.id}), url(/api/previa/${item.id})`;
+    const v = this.v(item.id);
+    Clio.$('comp-lupa').style.backgroundImage = `url(/api/original/${item.id}${v}), url(/api/previa/${item.id}${v})`;
     Clio.$('comp-lupa').hidden = true;
     Clio.$('comp-foco-meta').textContent = `${this.foco + 1} de ${grupo.itens.length} · ${this.descricao(item)}`;
     document.querySelectorAll('.comp-cartao').forEach((c) => c.classList.toggle('focado', Number(c.dataset.k) === this.foco));
@@ -336,6 +347,30 @@ Clio.comparar = {
     this.confirmar();
   },
 
+  /* Gira a foto em foco 90° no próprio arquivo (pedido do usuário,
+     2026-11-16: "coloca uma opção para girar fotos 90 graus"). */
+  async girar(horario) {
+    const grupo = this.grupos[this.indice];
+    const item = grupo.itens[this.foco];
+    const img = Clio.$('comp-foco-img');
+    img.style.transition = 'transform .2s';
+    img.style.transform = `rotate(${horario ? 90 : -90}deg)`;   // retorno na hora; o arquivo gira no servidor
+    try {
+      await Clio.api(`/api/girar/${item.id}`, { method: 'POST', body: { horario } });
+      this.versao[item.id] = Date.now();
+      [item.largura, item.altura] = [item.altura, item.largura];
+      const cartao = document.querySelector(`.comp-cartao[data-id="${item.id}"] img`);
+      if (cartao) cartao.src = `/api/miniatura/${item.id}${this.v(item.id)}`;
+      if (this.grupos[this.indice] === grupo && grupo.itens[this.foco] === item) {
+        img.addEventListener('load', () => { img.style.transition = ''; img.style.transform = ''; }, { once: true });
+        this.focar(this.foco);
+      }
+    } catch (erro) {
+      img.style.transform = '';
+      Clio.aviso(`Não girou: ${erro.message}`, 'erro');
+    }
+  },
+
   /* O grupo inteiro fica (pedido do usuário, 2026-11-16: "deveria ter um
      manter todas ao lado do descartar todas"). */
   manterTodas() {
@@ -370,6 +405,7 @@ Clio.comparar = {
     if (e.key === 'Enter') this.confirmar();
     else if (e.key === 'Delete') this.descartarTodas();
     else if (e.key === 'm' || e.key === 'M') this.manterTodas();
+    else if (e.key === 'r' || e.key === 'R') this.girar(!e.shiftKey);
     else if (e.key === 'ArrowLeft') this.focar(this.foco - 1);
     else if (e.key === 'ArrowRight') this.focar(this.foco + 1);
     else if (e.key === ' ' || e.code === 'Space') this.alternar(this.grupos[this.indice].itens[this.foco].id);

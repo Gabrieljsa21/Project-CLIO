@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-16
+
+### Adicionado
+- **Girar fotos** na comparação (pedido do usuário: "coloca uma opção para girar fotos 90 graus"): ↺ ↻ no canto da foto grande, ou R e Shift+R. Gira o próprio arquivo: JPEG pela orientação EXIF, sem recomprimir; PNG, WebP e BMP pelos pixels. A miniatura, a prévia e a análise da foto são refeitas na hora.
+
 ## [0.24.0] - 2026-11-16
 
 ### Adicionado

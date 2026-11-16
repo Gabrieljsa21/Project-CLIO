@@ -200,3 +200,42 @@ def data_do_nome(nome_arquivo: str) -> float | None:
 def chave_takeout(nome_arquivo: str) -> str:
     """Nome usado para achar o .json: foto editada usa o .json da original."""
     return _SUFIXO_EDITADO.sub("", nome_arquivo).lower()
+
+
+# --- girar -----------------------------------------------------------------
+_TAG_ORIENTACAO = 274
+# Orientação EXIF depois de girar 90° no sentido horário (a anti-horária é o inverso).
+_HORARIO = {1: 6, 6: 3, 3: 8, 8: 1, 2: 7, 7: 4, 4: 5, 5: 2}
+_ANTI_HORARIO = {depois: antes for antes, depois in _HORARIO.items()}
+GIRAVEIS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def girar_arquivo(caminho: Path, horario: bool) -> None:
+    """Gira a foto 90° no próprio arquivo (pedido do usuário, 2026-11-16:
+    "coloca uma opção para girar fotos 90 graus"). JPEG: só a orientação
+    EXIF muda, sem recomprimir (Windows, navegador e Google respeitam).
+    PNG, WebP e BMP: os pixels giram, sem perda."""
+    import piexif
+
+    extensao = caminho.suffix.lower()
+    if extensao not in GIRAVEIS:
+        raise ValueError(f"Não gira {extensao or 'esse formato'}")
+    mapa = _HORARIO if horario else _ANTI_HORARIO
+    if extensao in {".jpg", ".jpeg"}:
+        try:
+            exif = piexif.load(str(caminho))
+        except Exception:
+            exif = {"0th": {}, "Exif": {}, "GPS": {}, "1st": {}, "thumbnail": None}
+        atual = exif["0th"].get(_TAG_ORIENTACAO, 1)
+        exif["0th"][_TAG_ORIENTACAO] = mapa.get(atual, mapa[1])
+        try:
+            piexif.insert(piexif.dump(exif), str(caminho))
+        except Exception:   # EXIF que o piexif não regrava: só a orientação
+            piexif.insert(piexif.dump({"0th": {_TAG_ORIENTACAO: exif["0th"][_TAG_ORIENTACAO]}}), str(caminho))
+        return
+    with Image.open(caminho) as bruta:
+        bruta.load()
+        formato = bruta.format
+        girada = bruta.transpose(Image.Transpose.ROTATE_270 if horario else Image.Transpose.ROTATE_90)
+    opcoes = {"lossless": True} if formato == "WEBP" else {}
+    girada.save(caminho, formato, **opcoes)

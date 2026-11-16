@@ -32,6 +32,10 @@ class PedidoOrganizar(BaseModel):
     modo: str
 
 
+class PedidoGirar(BaseModel):
+    horario: bool = True
+
+
 class PedidoDesfazer(BaseModel):
     lote: int | None = None   # o lote que a confirmação mostrou
 
@@ -400,6 +404,16 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         if caminho.suffix.lower() not in {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"} or not caminho.is_file():
             return previa(arquivo_id)
         return FileResponse(caminho, headers={"Cache-Control": "max-age=86400"})
+
+    @app.post("/api/girar/{arquivo_id}")
+    def girar(arquivo_id: int, pedido: PedidoGirar):
+        if analise.rodando or organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        try:
+            analise.girar(arquivo_id, pedido.horario)
+        except (ValueError, OSError) as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return {"ok": True}
 
     @app.get("/api/previa/{arquivo_id}")
     def previa(arquivo_id: int):
