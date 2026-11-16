@@ -41,6 +41,19 @@ Clio.comparar = {
 
   decididos() { return this.grupos.filter((g) => g.manter).length; },
 
+  /* Fotos mantidas e excluídas nos grupos já decididos (pedido do usuário,
+     2026-11-16: "ir contando quantas tão ficando em manter e quantas em
+     excluir, no total"). */
+  totais() {
+    let manter = 0, excluir = 0;
+    for (const g of this.grupos) {
+      if (!g.manter) continue;
+      manter += g.manter.length;
+      excluir += g.itens.length - g.manter.length;
+    }
+    return { manter, excluir };
+  },
+
   // --- lista (duplicatas) -------------------------------------------------
   /* Quem fica num grupo da lista: a decisão já tomada; senão a cópia da
      origem escolhida em "Manter" (pedido do usuário, 2026-11-14: "podia
@@ -132,10 +145,12 @@ Clio.comparar = {
         <button class="comp-selo" title="Manter ou excluir (${k + 1})"></button>
       </div>`).join('');
     const pct = Math.floor((this.decididos() / this.grupos.length) * 100);
+    const totais = this.totais();
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
           <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+        <span class="comp-totais" title="Total nos grupos já decididos">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
@@ -150,13 +165,13 @@ Clio.comparar = {
         <div class="comp-fita">${cartoes}</div>
       </div>
       <div class="modal-rodape">
-        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
-        <button class="bt" id="comp-pular" title="PageDown">Pular</button>
-        <button class="bt" id="comp-parar" title="Para aqui e abre o resumo para excluir as marcadas até agora; o resto continua depois">Finalizar</button>
-        <span class="espaco" id="comp-conta"></span>
         <button class="bt perigo" id="comp-todas" title="Exclui o grupo inteiro e vai para o próximo (Delete)">Excluir todas</button>
         <button class="bt" id="comp-manter-todas" title="Mantém o grupo inteiro e vai para o próximo (M)">Manter todas</button>
         <button class="bt principal" id="comp-confirmar" title="Enter">Confirmar</button>
+        <span class="espaco" id="comp-conta"></span>
+        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
+        <button class="bt" id="comp-pular" title="PageDown">Pular</button>
+        <button class="bt" id="comp-parar" title="Para aqui e abre o resumo para excluir as marcadas até agora; o resto continua depois">Finalizar</button>
       </div>`, 'grande');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
     this.pintarAmpliado();

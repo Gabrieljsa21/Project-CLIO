@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-16
+
+### Adicionado
+- **Total de mantidas e excluídas** no topo da comparação (pedido do usuário: "ir contando quantas tão ficando em manter e quantas em excluir, no total"): "Manter 87 · Excluir 22", somando os grupos já decididos; muda a cada Confirmar.
+
+### Alterado
+- Rodapé da comparação invertido (pedido do usuário: "o excluir, manter e confirmar na esquerda, que é próximo às fotos"): Excluir todas, Manter todas e Confirmar à esquerda; Voltar, Pular e Finalizar à direita.
+
 ## [0.23.0] - 2026-11-16
 
 ### Adicionado
