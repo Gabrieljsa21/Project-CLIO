@@ -449,9 +449,18 @@ Clio.comparar = {
       await this.abrir(tipo);
     });
     Clio.$('comp-aplicar').addEventListener('click', async () => {
+      // Prints da Steam saem também da Steam Cloud, pela HESTIA (pedido do usuário, 2026-11-16).
+      let nuvem = false;
+      let steam = '';
+      if (r.steam) {
+        nuvem = await Clio.api('/api/nuvem').then((e) => e.disponivel, () => false);
+        steam = nuvem
+          ? ` ${Clio.formatarNumero(r.steam)} prints da Steam saem também da Steam Cloud; isso o Desfazer não volta.`
+          : ` A HESTIA está desligada: ${Clio.formatarNumero(r.steam)} prints continuam na Steam Cloud.`;
+      }
       const ok = await Clio.confirmar({
         titulo: `Excluir ${Clio.formatarNumero(r.descartar)} fotos?`,
-        texto: `Elas saem da biblioteca e vão para Fotos\\Clio\\Descartadas (${Clio.formatarBytes(r.bytes)}). O Desfazer volta este lote.`,
+        texto: `Elas saem da biblioteca e vão para Fotos\\Clio\\Descartadas (${Clio.formatarBytes(r.bytes)}). O Desfazer volta este lote.${steam}`,
         botao: 'Excluir',
       });
       if (!ok) { await this.final(); return; }
@@ -460,6 +469,7 @@ Clio.comparar = {
         await Clio.api('/api/revisao-aplicar', { method: 'POST' });
         await Clio.app.acompanharOrganizar('Excluindo');
         Clio.googleFotos.atualizarBotao();   // as do Google agora podem sair de lá
+        if (nuvem) Clio.aviso('Apagando os prints da Steam Cloud', 'ok');
       } catch (erro) {
         Clio.aviso(erro.message, 'erro');
       }

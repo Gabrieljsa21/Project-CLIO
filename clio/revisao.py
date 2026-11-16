@@ -12,6 +12,7 @@ que o Desfazer volta; nada é apagado.
 """
 
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -150,14 +151,16 @@ def ids_para_descartar(banco: Banco) -> list[int]:
 def resumo(banco: Banco, raiz: Path) -> dict:
     """Andamento da revisão e o que "Aplicar" vai mover."""
     descartar = ids_para_descartar(banco)
-    tamanho = 0
+    tamanho = prints = 0
+    pasta_steam = str(raiz / estrutura.PASTA_STEAM) + os.sep
     for inicio in range(0, len(descartar), 500):
         parte = descartar[inicio:inicio + 500]
-        tamanho += banco.consultar(
-            f"SELECT COALESCE(SUM(tamanho), 0) AS t FROM arquivos WHERE id IN ({','.join('?' * len(parte))})",
-            parte)[0]["t"]
+        for linha in banco.consultar(
+                f"SELECT tamanho, caminho FROM arquivos WHERE id IN ({','.join('?' * len(parte))})", parte):
+            tamanho += linha["tamanho"] or 0
+            prints += linha["caminho"].startswith(pasta_steam)
     por_tipo = {}
     for tipo in TIPOS:
         lista = grupos(banco, raiz, tipo)
         por_tipo[tipo] = {"grupos": len(lista), "decididos": sum(1 for g in lista if g["manter"] is not None)}
-    return {"descartar": len(descartar), "bytes": tamanho, **por_tipo}
+    return {"descartar": len(descartar), "bytes": tamanho, "steam": prints, **por_tipo}

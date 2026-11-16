@@ -142,3 +142,26 @@ def test_leitura_sobrevive_ao_reinicio(tmp_path):
     tarefa.recomparar(biblioteca)
     nova = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
     assert nova.lido_em == "2026-11-14T16:00:00" and [i["id"] for i in nova.itens] == ["1", "2", "3", "4"]
+
+
+def test_excluir_na_revisao_apaga_so_as_do_lote(tmp_path, monkeypatch):
+    biblioteca, banco, itens, _ = _cenario(tmp_path)
+    pedidos = []
+
+    def falsa(metodo, caminho, json=None, **kw):
+        if caminho == "/capturas/nuvem":
+            return {"paginas": 1, "itens": [dict(i) for i in itens]}
+        pedidos.append(json["ids"])
+        return {"apagadas": json["ids"], "falhas": []}
+
+    monkeypatch.setattr(nuvem, "_hestia", falsa)
+    # a "1" acaba de ser excluída; a "2" já estava em Descartadas antes (não é deste lote)
+    origem = biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg"
+    destino = biblioteca / "Clio" / "Descartadas" / "Steam" / "Cyberpunk 2077" / origem.name
+    origem.replace(destino)
+    tarefa = nuvem.Nuvem(banco, tmp_path / "nuvem.json")
+    tarefa.apagar_excluidas(biblioteca, [str(destino).upper()])
+    _esperar(tarefa)
+    assert tarefa.erro is None and pedidos == [["1"]]
+    assert tarefa.ultimo == {"acao": "apagar", "feitas": 1, "falhas": []}
+    assert [i["id"] for i in tarefa.itens] == ["2", "3", "4"]

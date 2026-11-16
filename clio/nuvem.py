@@ -20,6 +20,7 @@ novo na hora de apagar.
 
 import json
 import logging
+import os
 import socket
 import ssl
 import threading
@@ -334,6 +335,21 @@ class Nuvem:
 
     def apagar(self, appids: list[str], so_descartadas: bool = False) -> None:
         self._iniciar("apagando", self._apagar, self.ids_dos_jogos(appids, so_descartadas))
+
+    def apagar_excluidas(self, biblioteca: Path, locais: list[str]) -> None:
+        """Depois do Excluir da revisão (pedido do usuário, 2026-11-16: "as q eu
+        excluir, tem de excluir dentro da steam tbm"): lê a nuvem de novo e
+        apaga as capturas cuja cópia acabou de ir para `Clio/Descartadas`."""
+        self._iniciar("lendo", self._apagar_excluidas, biblioteca, locais)
+
+    def _apagar_excluidas(self, biblioteca: Path, locais: list[str]) -> None:
+        self._ler(biblioteca)
+        alvo = {os.path.normcase(os.path.abspath(l)) for l in locais}
+        ids = [i["id"] for i in self.itens if i["situacao"] == "descartada" and i.get("local")
+               and os.path.normcase(os.path.abspath(i["local"])) in alvo]
+        self.fase, self.feito = "apagando", 0
+        log.info("Excluídas na revisão: %d de %d estão na Steam Cloud", len(ids), len(locais))
+        self._apagar(ids)
 
     def _apagar(self, ids: list[str]) -> None:
         prontas = self.apagaveis(ids)

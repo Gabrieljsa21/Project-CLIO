@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-11-16
+
+### Adicionado
+- **Excluir na revisão apaga também da Steam Cloud** (pedido do usuário: "as imagens semelhantes, as que eu excluir, tem de excluir dentro da Steam também"): os prints da pasta Steam que vão para `Clio/Descartadas` saem da Steam Cloud pela HESTIA logo depois, só os desse lote e só com a cópia no HD conferida. A confirmação do Excluir avisa quantos prints saem da nuvem e que o Desfazer não os traz de volta; com a HESTIA desligada, avisa que eles continuam lá (o "Limpar a nuvem", com "Só as excluídas", resolve depois).
+
 ## [0.26.0] - 2026-11-16
 
 ### Adicionado

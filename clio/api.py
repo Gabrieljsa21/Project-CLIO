@@ -489,6 +489,19 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
         def _marcar_aplicadas():
             banco.executar("UPDATE revisoes SET aplicada = 1 WHERE aplicada = 0")
+            # Prints da Steam excluídos saem também da Steam Cloud (pela HESTIA).
+            prints = [l["destino"] for l in banco.consultar(
+                "SELECT destino FROM operacoes WHERE lote = ? AND destino LIKE ?",
+                (organizador.ultimo_lote, str(raiz / NOME_PASTA_SAIDA / "Descartadas" / steam.PASTA_STEAM / "%")))]
+            if not prints:
+                return
+            if not nuvem.hestia_no_ar():
+                log_api.info("%d prints da Steam excluídos; HESTIA desligada, ficam na nuvem", len(prints))
+                return
+            try:
+                capturas.apagar_excluidas(raiz, prints)
+            except RuntimeError as erro:
+                log_api.warning("Não apagou da Steam Cloud: %s", erro)
 
         organizador.descartar(raiz, ids, ao_terminar=_marcar_aplicadas)
         return {"descartar": len(ids)}

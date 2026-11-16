@@ -243,3 +243,14 @@ def test_decisao_antiga_de_duplicata_leva_a_copia_recomprimida(tmp_path):
     assert {i["id"] for i in grupo["itens"]} == {steam, igual, recomprimida}
     assert grupo["manter"] == [steam]
     assert set(revisao.ids_para_descartar(banco)) == {igual, recomprimida}
+
+
+def test_resumo_conta_os_prints_da_steam(tmp_path):
+    raiz, banco, ids = _biblioteca(tmp_path)
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    dup = revisao.grupos(banco, raiz, "duplicatas")
+    revisao.decidir(banco, raiz, "duplicatas", dup[0]["chave"], [ids["celular"]])
+    assert revisao.resumo(banco, raiz)["steam"] == 0
+    banco.executar("UPDATE arquivos SET caminho = ? WHERE id = ?", (str(raiz / "Steam" / "Jogo" / "a.jpg"), ids["ano"]))
+    assert revisao.resumo(banco, raiz)["steam"] == 1
