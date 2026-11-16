@@ -13,7 +13,7 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 | Separar (`Espaço`) | Miniaturas voam da pilha para os cards; contadores sobem até o total. |
 | Replay (`R`) | Remonta a pilha e separa de novo. |
 | Organizar | Pergunta Copiar ou Mover e leva os arquivos para `Clio/<Grupo>/<Categoria>/`. |
-| Desfazer | Volta o último Organizar (apaga só as cópias, ou devolve os movidos). |
+| Desfazer | Volta o último lote (exclusão, Organizar ou a separação da Lixeira e da Pasta trancada). Pede confirmação dizendo o que vai voltar. |
 | Números | Arquivos, fotos, vídeos, duplicatas, espaço liberável (duplicatas + quase iguais + borradas) e estado da IA. |
 | Card | Clique abre a revisão da categoria. |
 
@@ -59,19 +59,19 @@ correção fica no banco e vale nas próximas análises.
 - **Para confirmar**: álbuns de print (B&S, BDO...) e prints parecidos com os de um jogo conhecido; edite o nome e confirme, ou "Não é jogo".
 - **Enviar para a Steam** (página de um jogo que não veio da Steam, ex.: Blade & Soul do Google): escolha o jogo da Steam (nome, link da loja ou appid); com a Steam fechada, os prints vão para a pasta de prints dele. Depois, na Steam: Biblioteca → o jogo → Prints → selecione → Enviar.
 - **Privado** (página de um jogo da Steam): os prints vão para a pasta privada e somem da CLIO.
-- **Nuvem da Steam** (página Jogos; só aparece com a HESTIA ligada): mostra quantas capturas estão na Steam Cloud, quantas já têm cópia no HD e quantas só estão na nuvem, por jogo. **Baixar** traz as que faltam (jogo adulto vai para a pasta privada). **Limpar a nuvem** pede confirmação, com um jogo por linha, e apaga da nuvem só as que têm cópia no HD conferida; as cópias no HD ficam. Na confirmação: "Só as descartadas" (as repetidas descartadas na revisão de Quase iguais; a melhor fica na Steam) ou "Todas com cópia no HD".
+- **Nuvem da Steam** (página Jogos; só aparece com a HESTIA ligada): mostra quantas capturas estão na Steam Cloud, quantas já têm cópia no HD e quantas só estão na nuvem, por jogo. **Baixar** traz as que faltam (jogo adulto vai para a pasta privada). **Limpar a nuvem** pede confirmação, com um jogo por linha, e apaga da nuvem só as que têm cópia no HD conferida; as cópias no HD ficam. Na confirmação: "Só as excluídas" (as repetidas excluídas na revisão de Quase iguais; a melhor fica na Steam) ou "Todas com cópia no HD".
 
 ## Revisão de duplicatas e quase iguais
 
 - Clicar no card **Duplicatas** abre a lista de grupos de arquivos idênticos, cada um com a sugestão: o print da pasta Steam, se houver; senão a cópia do Google Fotos. Em **Manter**, no rodapé, dá para escolher outra origem para todos os grupos pendentes (ex.: "Google Fotos"); o botão vira "Manter <origem>". "Aceitar sugestões" decide todos; "Um a um" ou clicar numa linha abre a comparação.
 - Clicar no card **Quase iguais** abre a comparação: um grupo por vez, a foto em foco grande e as outras numa fita embaixo (clicar na miniatura muda o foco), ★ na sugerida, selo "Manter"/"Descartar" em cada uma.
 - **Olho fechado:** selo ◡ na foto em que alguém está de olho fechado. A sugerida é a sem olho fechado e, entre essas, a mais nítida. Só um aviso: nada é descartado por isso.
-- Teclado: ← → mudam a foto em foco, Espaço marca ou desmarca a foto em foco, 1 a 9 marca ou desmarca pelo número, Enter confirma, Delete descarta o grupo inteiro, Backspace volta ao grupo anterior, PageDown pula, F (ou o botão ⤢) amplia a comparação para a janela inteira, Esc sai e guarda. Passar o mouse sobre a foto grande abre a lupa (retangular, 4 vezes, do arquivo original). Pode ficar mais de uma ou nenhuma ("Descartar todas"). "Parar aqui" abre o resumo para mover as descartadas até o momento; o resto continua depois. A mesma rajada em duas datas (reenviada pelo WhatsApp) aparece num grupo só.
-- Ao fim (ou "Depois"), a tela mostra quantas serão descartadas e o espaço liberado; "Mover descartadas" leva para `Clio/Descartadas` (com Desfazer). Nada é apagado.
+- Teclado: ← → mudam a foto em foco, Espaço marca ou desmarca a foto em foco, 1 a 9 marca ou desmarca pelo número, Enter confirma, Delete exclui o grupo inteiro, Backspace volta ao grupo anterior, PageDown pula, F (ou o botão ⤢) amplia a comparação para a janela inteira, Esc sai e guarda. Passar o mouse sobre a foto grande abre a lupa (retangular, 4 vezes, do arquivo original). Pode ficar mais de uma ou nenhuma ("Excluir todas"). "Parar aqui" abre o resumo para excluir as marcadas até o momento; o resto continua depois. A mesma rajada em duas datas (reenviada pelo WhatsApp) aparece num grupo só.
+- Ao fim (ou "Depois"), a tela mostra quantas serão excluídas e o espaço liberado; "Excluir" pede confirmação e leva para `Clio/Descartadas` (com Desfazer). Nada é apagado de verdade.
 
 ## Limpar o Google Fotos
 
-- **Limpar Google** (topo, aparece quando há descartadas que vieram do Google): fotos descartadas na CLIO agrupadas pela cópia que fica na biblioteca. "Sem outra cópia" (quase iguais descartadas) vem desmarcado. Clique numa miniatura para marcar ou desmarcar; a caixa do grupo marca todas.
+- **Limpar Google** (topo, aparece quando há excluídas que vieram do Google): fotos excluídas na CLIO agrupadas pela cópia que fica na biblioteca. "Sem outra cópia" (quase iguais excluídas) vem desmarcado. Clique numa miniatura para marcar ou desmarcar; a caixa do grupo marca todas.
 - Rodapé: a conta do Google conectada ao Chrome da CLIO. Na primeira vez, **Entrar no Google** abre esse Chrome (perfil só da CLIO, separado do seu Chrome): entre na conta e feche a janela.
 - **Apagar no Google** pede confirmação e faz tudo em segundo plano, com andamento: confere o nome de cada foto no Google, manda para a lixeira e confere se entrou. "Falhou" fica marcado na miniatura, com o motivo no hover. As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira.
 

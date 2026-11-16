@@ -86,6 +86,7 @@ def test_aceitar_sugestoes_e_aplicar_com_desfazer(tmp_path):
     assert (raiz / "Clio/Descartadas/Celular/r2.jpg").exists()
     assert not (raiz / "Celular/r2.jpg").exists()
     assert (raiz / "Celular/r1.jpg").exists()
+    assert org.resumo_desfazer()["tipo"] == "excluir"
     org.desfazer()
     _esperar(org)
     assert (raiz / "Celular/r2.jpg").exists() and (raiz / "Celular/a.jpg").exists()
@@ -102,6 +103,7 @@ def test_lixeira_sai_e_trancada_vai_para_pasta_oculta(tmp_path):
     assert estrutura.arrumar_pastas_especiais(raiz, banco) == {"lixeira": 1, "privado": 1}
     assert (raiz / "Clio/Descartadas/Lixeira do Google/apagada.jpg").exists()
     assert (raiz / ".privado/secreta.jpg").exists()
+    assert Organizador(banco).resumo_desfazer()["tipo"] == "separar"
     assert not (raiz / "Google Fotos/Lixeira").exists() and not (raiz / "Google Fotos/Pasta trancada").exists()
     org = Organizador(banco)
     org.desfazer()

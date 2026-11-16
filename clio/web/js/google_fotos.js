@@ -24,10 +24,10 @@ Clio.googleFotos = {
     Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Limpar o Google Fotos
-          <span class="info" title="Fotos que você descartou na CLIO e que vieram do Google. As marcadas vão para a lixeira do Google Fotos (ficam lá 60 dias). A CLIO usa um Chrome só dela, em segundo plano; você entra na conta uma vez. Ela nunca esvazia a lixeira.">ⓘ</span></h2>
+          <span class="info" title="Fotos que você excluiu na CLIO e que vieram do Google. As marcadas vão para a lixeira do Google Fotos (ficam lá 60 dias). A CLIO usa um Chrome só dela, em segundo plano; você entra na conta uma vez. Ela nunca esvazia a lixeira.">ⓘ</span></h2>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
-      <div class="modal-corpo goo" id="goo-corpo"><small>Lendo as descartadas...</small></div>
+      <div class="modal-corpo goo" id="goo-corpo"><small>Lendo as excluídas...</small></div>
       <div class="modal-rodape" id="goo-rodape"></div>`, 'grande');
     await this.carregar(true);
     const t = this.tarefa;
@@ -44,7 +44,7 @@ Clio.googleFotos = {
     this.tarefa = this.dados.tarefa;
     if (!this.aberto()) return;
     // Marcadas de início: só as que têm outra cópia na biblioteca. "Sem outra
-    // cópia" (quase iguais descartadas) o usuário marca de propósito.
+    // cópia" (quase iguais excluídas) o usuário marca de propósito.
     if (marcarTudo) this.marcadas = new Set(this.dados.itens.filter((i) => i.situacao !== 'na_lixeira'
       && i.fica !== 'Sem outra cópia').map((i) => i.media_key));
     if (this.tarefa.fase === 'apagando') this.andamento(); else this.desenhar();
@@ -97,7 +97,7 @@ Clio.googleFotos = {
     Clio.$('goo-corpo').innerHTML = grupos.length ? grupos.map(([fica, itens]) => {
       const todas = itens.every((i) => this.marcadas.has(i.media_key));
       const aviso = fica === 'Sem outra cópia'
-        ? ' <span class="info" title="A única outra cópia é a do HD, em Clio\\Descartadas (quase iguais descartadas). Apagar do Google deixa só essa.">ⓘ</span>' : '';
+        ? ' <span class="info" title="A única outra cópia é a do HD, em Clio\\Descartadas (quase iguais excluídas). Apagar do Google deixa só essa.">ⓘ</span>' : '';
       return `<section class="goo-grupo">
         <label class="goo-titulo"><input type="checkbox" data-grupo="${fica}" ${todas ? 'checked' : ''}>
           Fica em <b>${fica}</b>${aviso} <small>${n(itens.length)}</small></label>
@@ -107,7 +107,7 @@ Clio.googleFotos = {
             <img src="/api/google/miniatura?caminho=${encodeURIComponent(i.caminho)}" loading="lazy" alt="">
             ${i.situacao === 'falha' ? '<span class="goo-selo falha">Falhou</span>' : ''}
           </div>`).join('')}</div></section>`;
-    }).join('') : `<p class="goo-vazio">Nada para apagar no Google. ${c.na_lixeira ? `${n(c.na_lixeira)} já estão na lixeira de lá.` : 'Descarte fotos na revisão e use Mover descartadas.'}</p>`;
+    }).join('') : `<p class="goo-vazio">Nada para apagar no Google. ${c.na_lixeira ? `${n(c.na_lixeira)} já estão na lixeira de lá.` : 'Exclua fotos na revisão.'}</p>`;
     Clio.$('goo-corpo').querySelectorAll('.goo-item').forEach((el) => el.addEventListener('click', () => {
       const chave = el.dataset.chave;
       if (this.marcadas.has(chave)) this.marcadas.delete(chave); else this.marcadas.add(chave);

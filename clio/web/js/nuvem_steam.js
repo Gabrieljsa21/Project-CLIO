@@ -105,8 +105,8 @@ Clio.nuvemSteam = {
       </table>
       <div class="nuvem-rodinha">
         <small>Lido em ${hora}</small> <button class="bt pequeno" id="nuvem-reler">Ler de novo</button>
-        ${r.ignorada ? `<small>${n(r.ignorada)} ignoradas <span class="info" title="Já foram copiadas antes e você descartou; não são baixadas de novo nem apagadas da nuvem.">ⓘ</span></small>` : ''}
-        ${r.descartada ? `<small>${n(r.descartada)} descartadas <span class="info" title="A cópia no HD está em Clio\\Descartadas: não são baixadas de novo, mas podem ser apagadas da nuvem.">ⓘ</span></small>` : ''}
+        ${r.ignorada ? `<small>${n(r.ignorada)} ignoradas <span class="info" title="Já foram copiadas antes e você excluiu; não são baixadas de novo nem apagadas da nuvem.">ⓘ</span></small>` : ''}
+        ${r.descartada ? `<small>${n(r.descartada)} excluídas <span class="info" title="A cópia no HD está em Clio\\Descartadas: não são baixadas de novo, mas podem ser apagadas da nuvem.">ⓘ</span></small>` : ''}
       </div>`;
     const apagaveis = r.hd + r.descartada;
     Clio.$('nuvem-rodape').innerHTML = `
@@ -132,12 +132,12 @@ Clio.nuvemSteam = {
     Clio.$('nuvem-corpo').innerHTML = `
       <div class="nuvem-modo">
         <label class="envio-opcao"><input type="radio" name="nuvem-modo" value="desc" ${soDescartadas ? 'checked' : ''} ${r.descartada ? '' : 'disabled'}>
-          Só as descartadas <span class="info" title="As que você descartou na revisão da CLIO (as repetidas). As melhores continuam na Steam.">ⓘ</span>
+          Só as excluídas <span class="info" title="As que você excluiu na revisão da CLIO (as repetidas). As melhores continuam na Steam.">ⓘ</span>
           <small>${n(r.descartada)}</small></label>
         <label class="envio-opcao"><input type="radio" name="nuvem-modo" value="todas" ${soDescartadas ? '' : 'checked'}>
           Todas com cópia no HD <small>${n(r.hd + r.descartada)}</small></label>
       </div>
-      <p class="nuvem-aviso">${soDescartadas ? 'Apaga da Steam Cloud as capturas descartadas na CLIO.' : 'Apaga da Steam Cloud todas as capturas que já têm cópia no HD.'} As cópias no HD ficam. Não dá para desfazer.</p>
+      <p class="nuvem-aviso">${soDescartadas ? 'Apaga da Steam Cloud as capturas excluídas na CLIO.' : 'Apaga da Steam Cloud todas as capturas que já têm cópia no HD.'} As cópias no HD ficam. Não dá para desfazer.</p>
       <div class="nuvem-jogos">${jogos.map((j) => `
         <label class="envio-opcao"><input type="checkbox" value="${j.appid}" checked> ${j.jogo}
           ${j.publicas ? `<span class="nuvem-publica" title="Visíveis no seu perfil da Steam">${n(j.publicas)} públicas</span>` : ''}

@@ -32,6 +32,10 @@ class PedidoOrganizar(BaseModel):
     modo: str
 
 
+class PedidoDesfazer(BaseModel):
+    lote: int | None = None   # o lote que a confirmação mostrou
+
+
 class PedidoDecisao(BaseModel):
     chave: str
     manter: list[int]
@@ -498,11 +502,11 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         return {"ok": True}
 
     @app.post("/api/desfazer")
-    def desfazer():
+    def desfazer(pedido: PedidoDesfazer | None = None):
         if analise.rodando or organizador.rodando:
             raise HTTPException(409, "Aguarde a operação atual terminar")
         try:
-            organizador.desfazer()
+            organizador.desfazer(pedido.lote if pedido else None)
         except RuntimeError as erro:
             raise HTTPException(409, str(erro)) from erro
         return {"ok": True}

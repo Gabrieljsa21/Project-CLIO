@@ -129,19 +129,19 @@ Clio.comparar = {
         <span class="comp-num">${k + 1}</span>
         <span class="comp-sugerida" title="Sugestão da Clio" hidden>★</span>
         <span class="comp-olho" title="Alguém de olho fechado" hidden></span>
-        <button class="comp-selo" title="Manter ou descartar (${k + 1})"></button>
+        <button class="comp-selo" title="Manter ou excluir (${k + 1})"></button>
       </div>`).join('');
     const pct = Math.floor((this.decididos() / this.grupos.length) * 100);
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou descartar. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete descarta o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
       </div>
       <div class="modal-corpo comp-palco">
-        <div class="comp-foco" id="comp-foco" title="Clique para manter ou descartar (Espaço)">
+        <div class="comp-foco" id="comp-foco" title="Clique para manter ou excluir (Espaço)">
           <img id="comp-foco-img" alt="">
           <div class="comp-lupa" id="comp-lupa" hidden></div>
           <span class="comp-selo grande" id="comp-foco-selo"></span>
@@ -150,9 +150,9 @@ Clio.comparar = {
         <div class="comp-fita">${cartoes}</div>
       </div>
       <div class="modal-rodape">
-        <button class="bt perigo" id="comp-todas" title="Descarta o grupo inteiro e vai para o próximo (Delete)">Descartar todas</button>
+        <button class="bt perigo" id="comp-todas" title="Exclui o grupo inteiro e vai para o próximo (Delete)">Excluir todas</button>
         <span class="espaco" id="comp-conta"></span>
-        <button class="bt" id="comp-parar" title="Parar aqui e mover as descartadas até agora; o resto continua depois">Parar aqui</button>
+        <button class="bt" id="comp-parar" title="Parar aqui e excluir as marcadas até agora; o resto continua depois">Parar aqui</button>
         <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
         <button class="bt" id="comp-pular">Pular</button>
         <button class="bt principal" id="comp-confirmar">Confirmar</button>
@@ -271,7 +271,7 @@ Clio.comparar = {
       const mantida = this.manter.has(item.id);
       c.classList.toggle('manter', mantida);
       c.classList.toggle('descartar', !mantida);
-      c.querySelector('.comp-selo').textContent = mantida ? 'Manter' : 'Descartar';
+      c.querySelector('.comp-selo').textContent = mantida ? 'Manter' : 'Excluir';
       c.querySelector('.comp-sugerida').hidden = !grupo.sugeridas.includes(item.id);
       const olho = c.querySelector('.comp-olho');
       olho.hidden = !(item.olhos && item.olhos.fechados);
@@ -281,7 +281,7 @@ Clio.comparar = {
     if (focado) {
       const mantida = this.manter.has(focado.id);
       const selo = Clio.$('comp-foco-selo');
-      selo.textContent = mantida ? 'Manter' : 'Descartar';
+      selo.textContent = mantida ? 'Manter' : 'Excluir';
       selo.classList.toggle('manter', mantida);
       Clio.$('comp-foco').classList.toggle('descartar', !mantida);
       const o = focado.olhos;
@@ -290,7 +290,7 @@ Clio.comparar = {
     }
     const descartar = grupo.itens.length - this.manter.size;
     Clio.$('comp-conta').textContent = this.manter.size
-      ? `Mantém ${this.manter.size} · descarta ${descartar}` : `Descarta todas as ${descartar}`;
+      ? `Mantém ${this.manter.size} · exclui ${descartar}` : `Exclui todas as ${descartar}`;
   },
 
   preCarregar(n) {
@@ -369,16 +369,16 @@ Clio.comparar = {
       </div>
       <div class="modal-corpo comp-fim">
         <div class="comp-fim-numero">${Clio.formatarNumero(r.descartar)}</div>
-        <div>para descartar · ${Clio.formatarBytes(r.bytes)} liberados</div>
+        <div>para excluir · ${Clio.formatarBytes(r.bytes)} liberados</div>
         <div class="comp-fim-detalhe">
           Duplicatas ${r.duplicatas.decididos}/${r.duplicatas.grupos} · Quase iguais ${r.quase_iguais.decididos}/${r.quase_iguais.grupos}
-          <span class="info" title="As descartadas vão para Fotos\\Clio\\Descartadas, com as subpastas de origem. Nada é apagado e o Desfazer volta tudo. Quando tiver certeza, apague essa pasta para liberar o espaço.">ⓘ</span>
+          <span class="info" title="As excluídas vão para Fotos\\Clio\\Descartadas, com as subpastas de origem. Nada é apagado de verdade e o Desfazer volta o último lote. Quando tiver certeza, apague essa pasta para liberar o espaço.">ⓘ</span>
         </div>
       </div>
       <div class="modal-rodape">
         ${faltam ? `<button class="bt" id="comp-continuar">Continuar (${faltam})</button>` : ''}
         <button class="bt" data-fechar>Depois</button>
-        <button class="bt principal" id="comp-aplicar" ${r.descartar ? '' : 'disabled'}>Mover descartadas</button>
+        <button class="bt principal" id="comp-aplicar" ${r.descartar ? '' : 'disabled'}>Excluir</button>
       </div>`, 'pequeno');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
     const continuar = Clio.$('comp-continuar');
@@ -387,11 +387,16 @@ Clio.comparar = {
       await this.abrir(tipo);
     });
     Clio.$('comp-aplicar').addEventListener('click', async () => {
+      const ok = await Clio.confirmar({
+        titulo: `Excluir ${Clio.formatarNumero(r.descartar)} fotos?`,
+        texto: `Elas saem da biblioteca e vão para Fotos\\Clio\\Descartadas (${Clio.formatarBytes(r.bytes)}). O Desfazer volta este lote.`,
+        botao: 'Excluir',
+      });
+      if (!ok) { await this.final(); return; }
       this.ativo = false;
-      Clio.modal.fechar();
       try {
         await Clio.api('/api/revisao-aplicar', { method: 'POST' });
-        await Clio.app.acompanharOrganizar('Descartando');
+        await Clio.app.acompanharOrganizar('Excluindo');
         Clio.googleFotos.atualizarBotao();   // as do Google agora podem sair de lá
       } catch (erro) {
         Clio.aviso(erro.message, 'erro');

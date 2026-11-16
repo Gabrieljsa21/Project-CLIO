@@ -1,5 +1,7 @@
 import time
 
+import pytest
+
 from clio.banco import Banco
 from clio.organizar import Organizador, nome_livre
 
@@ -51,7 +53,11 @@ def test_mover_e_desfazer(tmp_path):
     _esperar(org)
     assert not (raiz / "a.jpg").exists()
     assert (raiz / "Clio/Momentos/Pets/a.jpg").exists()
-    org.desfazer()
+    resumo = org.resumo_desfazer()
+    assert (resumo["tipo"], resumo["modo"], resumo["arquivos"]) == ("organizar", "mover", 2)   # sem o .json
+    with pytest.raises(RuntimeError):
+        org.desfazer(lote_esperado=resumo["lote"] + 1)    # a confirmação mostrou outro lote
+    org.desfazer(lote_esperado=resumo["lote"])
     _esperar(org)
     assert (raiz / "a.jpg").read_bytes() == b"foto a"
     assert (raiz / "a.jpg.json").exists()

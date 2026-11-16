@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-11-16
+
+### Corrigido
+- **Desfazer confundido com descartar** (pedido do usuário: "confundi o nome descarte com desfazer, renomeia para excluir, e pede confirmação para ambos, avisando o que vai ser feito"): o Desfazer voltou sem aviso 353 fotos que tinham acabado de sair. Agora a ação da revisão se chama **Excluir** (Excluir todas, Excluir, excluídas no Limpar Google e na Steam) e as duas pedem confirmação: "Excluir 354 fotos?" diz para onde elas vão, e "Desfazer?" diz o que volta e de quando (exclusão, Organizar ou a separação da Lixeira e da Pasta trancada). A pasta continua `Clio/Descartadas`.
+
 ## [0.22.0] - 2026-11-15
 
 ### Adicionado

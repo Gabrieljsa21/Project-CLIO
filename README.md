@@ -15,7 +15,7 @@ O nome vem de Clio, a musa da história, filha de Mnemosyne (a memória).
 3. **Separar** (ou `Espaço`): as miniaturas voam da pilha para os cards. `R` repete.
 4. Clique num card para revisar e mover fotos que caíram no lugar errado.
 5. **Organizar**: escolha Copiar ou Mover. Os arquivos vão para `<pasta>/Clio/<Grupo>/<Categoria>/`.
-6. **Desfazer** volta a última organização.
+6. **Desfazer** volta o último lote (exclusão ou organização), depois de confirmar.
 
 **Demo** mostra a animação com uma biblioteca falsa, sem tocar em arquivos.
 

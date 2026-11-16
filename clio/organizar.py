@@ -72,7 +72,26 @@ class Organizador:
 
     def estado(self) -> dict:
         return {"fase": self.fase, "feito": self.feito, "total": self.total, "detalhe": self.detalhe,
-                "lote_desfazivel": self.lote_desfazivel()}
+                "lote_desfazivel": self.lote_desfazivel(), "desfazer": self.resumo_desfazer()}
+
+    def resumo_desfazer(self) -> dict | None:
+        """O que o Desfazer vai voltar, para a confirmação (pedido do usuário,
+        2026-11-16: confundiu Desfazer com descartar e voltou 658 fotos).
+        `tipo`: excluir (revisão), organizar ou separar (Lixeira e Pasta
+        trancada do Takeout). Conta só fotos e vídeos, sem os JSON do Takeout."""
+        lote = self.lote_desfazivel()
+        if lote is None:
+            return None
+        ops = self.banco.consultar("SELECT modo, destino, criado_em FROM operacoes WHERE lote = ? AND desfeita = 0", (lote,))
+        destinos = [op["destino"] for op in ops]
+        if any(f"{os.sep}.privado{os.sep}" in d or "Lixeira do Google" in d for d in destinos):
+            tipo = "separar"
+        elif any(f"{NOME_PASTA_SAIDA}{os.sep}Descartadas{os.sep}" in d for d in destinos):
+            tipo = "excluir"
+        else:
+            tipo = "organizar"
+        return {"lote": lote, "tipo": tipo, "modo": ops[0]["modo"], "quando": min(op["criado_em"] for op in ops),
+                "arquivos": sum(1 for d in destinos if not d.lower().endswith(".json"))}
 
     def lote_desfazivel(self) -> int | None:
         linha = self.banco.consultar("SELECT MAX(lote) AS lote FROM operacoes WHERE desfeita = 0")
@@ -151,10 +170,12 @@ class Organizador:
         self.fase = "pronta"
 
     # ------------------------------------------------------------------
-    def desfazer(self) -> None:
+    def desfazer(self, lote_esperado: int | None = None) -> None:
         lote = self.lote_desfazivel()
         if lote is None:
             raise RuntimeError("Nada para desfazer")
+        if lote_esperado is not None and lote != lote_esperado:
+            raise RuntimeError("O último lote mudou; confira de novo")
         self._rodar(self._desfazer, "desfazendo", lote)
 
     def _desfazer(self, lote: int) -> None:

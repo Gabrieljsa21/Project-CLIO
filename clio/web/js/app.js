@@ -258,7 +258,7 @@ Clio.app = {
   },
 
   /* Cards já preenchidos, sem animação: fim da separação ou volta de uma
-     ação (Mover descartadas, Organizar, Desfazer) com a tela já separada
+     ação (Excluir, Organizar, Desfazer) com a tela já separada
      (relato do usuário: "tive que fazer a separação toda de novo"). */
   mostrarSeparado() {
     Clio.pilha.limpar();
@@ -313,8 +313,21 @@ Clio.app = {
   },
 
   async desfazer() {
+    const d = (await Clio.api('/api/estado')).organizar.desfazer;
+    if (!d) return;
+    const n = Clio.formatarNumero(d.arquivos);
+    const [dia, hora] = d.quando.split(' ');
+    const quando = `${dia.split('-').reverse().slice(0, 2).join('/')} às ${hora.slice(0, 5)}`;
+    const texto = {
+      excluir: `Volta para as pastas de origem as ${n} fotos excluídas em ${quando}.`,
+      organizar: d.modo === 'copiar'
+        ? `Apaga as ${n} cópias feitas pelo Organizar em ${quando}. Os originais ficam.`
+        : `Volta para as pastas de origem os ${n} arquivos organizados em ${quando}.`,
+      separar: `Volta para a biblioteca a Lixeira e a Pasta trancada do Google (${n} arquivos).`,
+    }[d.tipo];
+    if (!await Clio.confirmar({ titulo: 'Desfazer?', texto, botao: 'Desfazer' })) return;
     try {
-      await Clio.api('/api/desfazer', { method: 'POST' });
+      await Clio.api('/api/desfazer', { method: 'POST', body: { lote: d.lote } });
       await this.acompanharOrganizar('Desfazendo');
     } catch (erro) {
       Clio.aviso(erro.message, 'erro');

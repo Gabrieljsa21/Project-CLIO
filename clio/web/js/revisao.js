@@ -79,6 +79,26 @@ Clio.revisao = {
   },
 };
 
+/* Confirmação de ação que mexe em arquivos: diz o que vai acontecer antes
+   (pedido do usuário, 2026-11-16: "pede confirmação para ambos, avisando o
+   que vai ser feito"). Resolve true no botão de ação. */
+Clio.confirmar = function ({ titulo, texto, botao }) {
+  return new Promise((resolver) => {
+    const modal = Clio.modal.abrir(`
+      <div class="modal-topo">
+        <h2>${titulo}</h2>
+        <button class="fechar" data-fechar>×</button>
+      </div>
+      <div class="modal-corpo"><p class="confirmar-texto">${texto}</p></div>
+      <div class="modal-rodape">
+        <button class="bt" data-fechar>Cancelar</button>
+        <button class="bt perigo" id="confirmar-sim">${botao}</button>
+      </div>`, 'pequeno');
+    modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => resolver(false)));
+    Clio.$('confirmar-sim').addEventListener('click', () => { Clio.modal.fechar(); resolver(true); });
+  });
+};
+
 Clio.confirmarOrganizar = function (total) {
   return new Promise((resolver) => {
     let modo = 'copiar';

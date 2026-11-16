@@ -394,6 +394,7 @@ select {
 .nuvem-tabela td.falta { color: var(--ouro); }
 .nuvem-rodinha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--texto-fraco); }
 .nuvem-aviso { margin: 0; color: var(--aviso); }
+.confirmar-texto { margin: 0; line-height: 1.5; }
 .nuvem-erro { margin: 0; color: var(--perigo); }
 .nuvem-jogos { display: flex; flex-direction: column; gap: 2px; }
 .nuvem-publica { color: var(--aviso); font-size: 12px; }
