@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-16
+
+### Adicionado
+- **Manter todas** na comparação de Duplicatas e Quase iguais (pedido do usuário: "deveria ter um manter todas ao lado do descartar todas, e o confirmar lá perto também"): mantém o grupo inteiro e vai para o próximo; atalho M.
+
+### Alterado
+- Rodapé da comparação: Voltar, Pular e Finalizar (antes "Parar aqui") à esquerda; Excluir todas, Manter todas e Confirmar juntos à direita.
+
 ## [0.22.1] - 2026-11-16
 
 ### Corrigido

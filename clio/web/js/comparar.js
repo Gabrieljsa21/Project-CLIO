@@ -135,7 +135,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
         <button class="fechar" data-fechar title="Sair (Esc)">×</button>
@@ -150,12 +150,13 @@ Clio.comparar = {
         <div class="comp-fita">${cartoes}</div>
       </div>
       <div class="modal-rodape">
-        <button class="bt perigo" id="comp-todas" title="Exclui o grupo inteiro e vai para o próximo (Delete)">Excluir todas</button>
-        <span class="espaco" id="comp-conta"></span>
-        <button class="bt" id="comp-parar" title="Parar aqui e excluir as marcadas até agora; o resto continua depois">Parar aqui</button>
         <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
-        <button class="bt" id="comp-pular">Pular</button>
-        <button class="bt principal" id="comp-confirmar">Confirmar</button>
+        <button class="bt" id="comp-pular" title="PageDown">Pular</button>
+        <button class="bt" id="comp-parar" title="Para aqui e abre o resumo para excluir as marcadas até agora; o resto continua depois">Finalizar</button>
+        <span class="espaco" id="comp-conta"></span>
+        <button class="bt perigo" id="comp-todas" title="Exclui o grupo inteiro e vai para o próximo (Delete)">Excluir todas</button>
+        <button class="bt" id="comp-manter-todas" title="Mantém o grupo inteiro e vai para o próximo (M)">Manter todas</button>
+        <button class="bt principal" id="comp-confirmar" title="Enter">Confirmar</button>
       </div>`, 'grande');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
     this.pintarAmpliado();
@@ -171,6 +172,7 @@ Clio.comparar = {
     Clio.$('comp-pular').addEventListener('click', () => this.irPara(this.indice + 1));
     Clio.$('comp-confirmar').addEventListener('click', () => this.confirmar());
     Clio.$('comp-todas').addEventListener('click', () => this.descartarTodas());
+    Clio.$('comp-manter-todas').addEventListener('click', () => this.manterTodas());
     Clio.$('comp-parar').addEventListener('click', () => this.final());   // pedido do usuário: "parar por hora e descartar as marcadas"
     this.focar(this.foco);
     this.carregarOlhos(this.indice);
@@ -319,6 +321,14 @@ Clio.comparar = {
     this.confirmar();
   },
 
+  /* O grupo inteiro fica (pedido do usuário, 2026-11-16: "deveria ter um
+     manter todas ao lado do descartar todas"). */
+  manterTodas() {
+    this.manter = new Set(this.grupos[this.indice].itens.map((i) => i.id));
+    this.pintar();
+    this.confirmar();
+  },
+
   /* Ampliar: a comparação ocupa a janela inteira (pedido do usuário: "deixa
      ser possível maximizar a janela também p ver ainda melhor"). Fica
      lembrado entre os grupos e as aberturas; F alterna, como em players. */
@@ -344,6 +354,7 @@ Clio.comparar = {
     if (!this.ativo || !Clio.modal.aberto() || !document.querySelector('.comp-fita')) return false;
     if (e.key === 'Enter') this.confirmar();
     else if (e.key === 'Delete') this.descartarTodas();
+    else if (e.key === 'm' || e.key === 'M') this.manterTodas();
     else if (e.key === 'ArrowLeft') this.focar(this.foco - 1);
     else if (e.key === 'ArrowRight') this.focar(this.foco + 1);
     else if (e.key === ' ' || e.code === 'Space') this.alternar(this.grupos[this.indice].itens[this.foco].id);
