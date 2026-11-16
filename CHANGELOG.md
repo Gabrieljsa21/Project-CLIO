@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-16
+
+### Adicionado
+- **A mesma foto em outra resolução vira duplicata** (pedido do usuário: "tem algumas fotos que são as mesmas mas em resolução diferente, deveriam ter entrado no duplicadas, e priorizado a de melhor resolução"): o original da câmera (3456×4608) e a cópia que voltou pelo WhatsApp (864×1152) saem dos quase iguais e viram duplicata, e a sugestão é a de maior resolução. Na biblioteca atual: 33 grupos novos, quase iguais de 375 para 297.
+
+### Alterado
+- Nas duplicatas, a maior resolução vem antes da origem na escolha de qual fica.
+
 ## [0.25.0] - 2026-11-16
 
 ### Adicionado

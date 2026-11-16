@@ -305,8 +305,10 @@ class Analise:
                         chave_de: dict[int, str] | None = None) -> tuple[set, set, list]:
         """Arquivos idênticos (mesmo SHA-256, ou a mesma foto recomprimida pela
         `chave_de`): um fica como "oficial" e os outros são cópia de álbum
-        (oculta, vira etiqueta) ou duplicata. Na mesma origem fica o maior
-        arquivo (o original, não a cópia recomprimida).
+        (oculta, vira etiqueta) ou duplicata. Fica a de maior resolução
+        (pedido do usuário, 2026-11-16: "priorizado a de melhor resolução");
+        empatada, a origem abaixo e, na mesma origem, o maior arquivo (o
+        original, não a cópia recomprimida).
 
         Oficial: o que o usuário manteve na revisão; senão o print da pasta
         Steam (o usuário guarda prints na Steam, não no Google), depois o da
@@ -327,7 +329,8 @@ class Analise:
             origens = {l["id"]: estrutura.origem(Path(l["caminho"]), raiz) for l in grupo}
             mantidos = decisoes.get(("duplicatas", sha), set()) & set(origens)
             candidatos = [l for l in grupo if l["id"] in mantidos] or grupo
-            oficial = min(candidatos, key=lambda l: (prioridade[origens[l["id"]][0]], -(l["tamanho"] or 0), l["caminho"]))
+            oficial = min(candidatos, key=lambda l: (-((l["largura"] or 0) * (l["altura"] or 0)),
+                                                     prioridade[origens[l["id"]][0]], -(l["tamanho"] or 0), l["caminho"]))
             for linha in grupo:
                 tipo, album = origens[linha["id"]]
                 if album:

@@ -99,3 +99,32 @@ def test_mesma_foto_recomprimida_tem_a_mesma_chave_de_copia():
         {**base, "id": 4, "sha256": "S4", "embedding": a, "largura": 800},
     ]
     assert c.chaves_de_copia(linhas) == {1: "S1", 2: "S1", 3: "S3", 4: "S4"}
+
+
+def test_mesma_foto_reduzida_tem_a_mesma_chave_de_copia():
+    a = np.array([1, 0, 0, 0], dtype=np.float32)
+    perto = np.array([0.996, 0.089, 0, 0], dtype=np.float32)   # a mesma foto reduzida (0,996)
+    irma = np.array([0.996, -0.089, 0, 0], dtype=np.float32)   # foto da rajada: 0,996 com a original, 0,98 com a reduzida
+    linhas = [
+        {"id": 1, "sha256": "S1", "erro": None, "largura": 3456, "altura": 4608, "dhash": "ed731e563ea60423", "embedding": a},
+        {"id": 2, "sha256": "S2", "erro": None, "largura": 864, "altura": 1152, "dhash": "ed731e563ea60422", "embedding": perto},
+        # mesma resolução e dHash a 1 bit: foto da rajada, não cópia
+        {"id": 3, "sha256": "S3", "erro": None, "largura": 3456, "altura": 4608, "dhash": "ed731e563ea60421", "embedding": irma},
+        # outra proporção
+        {"id": 4, "sha256": "S4", "erro": None, "largura": 1152, "altura": 1152, "dhash": "ed731e563ea60423", "embedding": a},
+    ]
+    chaves = c.chaves_de_copia(linhas)
+    assert chaves[1] == chaves[2] == "S1"
+    assert chaves[3] == "S3" and chaves[4] == "S4"
+
+
+def test_duplicata_fica_com_a_maior_resolucao(tmp_path):
+    from clio.analise import Analise
+
+    raiz = tmp_path / "Fotos"
+    linhas = [
+        {"id": 1, "caminho": str(raiz / "Steam/pequena.jpg"), "sha256": "S", "erro": None, "tamanho": 900, "largura": 864, "altura": 1152},
+        {"id": 2, "caminho": str(raiz / "Google Fotos/Fotos de 2023/grande.jpg"), "sha256": "S2", "erro": None, "tamanho": 700, "largura": 3456, "altura": 4608},
+    ]
+    duplicatas, _, _ = Analise.resolver_copias(linhas, raiz, {}, {1: "S", 2: "S"})
+    assert duplicatas == {1}   # a maior resolução fica, mesmo vindo de uma origem de menor prioridade

@@ -13,6 +13,7 @@ from collections import Counter
 import numpy as np
 
 from clio.config import (
+    COPIA_DHASH_REDUZIDA,
     COPIA_SIMILARIDADE_IA,
     DISTANCIA_VIAGEM_KM,
     LIMIAR_CONFIANCA_IA,
@@ -66,6 +67,13 @@ def calcular_casa(coordenadas: list[tuple[float, float]]) -> tuple[float, float]
     return sum(p[0] for p in dentro) / len(dentro), sum(p[1] for p in dentro) / len(dentro)
 
 
+def _distancias_dhash(hashes: list[str]) -> np.ndarray:
+    """Distância de Hamming entre todos os pares de uma vez (bits 0/1 em matriz)."""
+    bits = np.unpackbits(np.array([bytes.fromhex(h) for h in hashes], dtype="S8")
+                         .view(np.uint8).reshape(len(hashes), 8), axis=1).astype(np.float32)
+    return bits @ (1 - bits).T + (1 - bits) @ bits.T
+
+
 def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
     """Chave de cópia de cada arquivo: o SHA-256 ou, para a mesma foto
     recomprimida, o menor SHA do conjunto (pedido do usuário, 2026-11-15:
@@ -73,7 +81,12 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
     recomprime o print da Steam (850 KB vira 400 KB) e o WhatsApp reenvia a
     foto; os bytes mudam, a imagem não. Mesma foto: mesma resolução, dHash
     igual e CLIP acima de COPIA_SIMILARIDADE_IA (prints diferentes tirados
-    segundos depois ficam em 0,96)."""
+    segundos depois ficam em 0,96).
+
+    Também a mesma foto reduzida (pedido do usuário, 2026-11-16: "fotos que
+    são as mesmas mas em resolução diferente"; o WhatsApp manda 864×1152 da
+    foto de 3456×4608): mesma proporção, dHash a até COPIA_DHASH_REDUZIDA bits
+    (reduzir muda um bit ou outro; medido: 0 e 1) e o mesmo CLIP."""
     chave = {l["id"]: l["sha256"] for l in linhas if l["sha256"] and not l["erro"]}
     pai: dict[str, str] = {}
 
@@ -82,18 +95,24 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
             sha = pai[sha]
         return sha
 
-    baldes: dict[tuple, list[dict]] = {}
+    baldes: dict[tuple, list[dict]] = {}   # mesma proporção e orientação
     for linha in linhas:
-        if linha["id"] in chave and linha.get("dhash") and linha.get("embedding") is not None:
-            baldes.setdefault((linha["dhash"], linha.get("largura"), linha.get("altura")), []).append(linha)
+        largura, altura = linha.get("largura"), linha.get("altura")
+        if linha["id"] in chave and linha.get("dhash") and linha.get("embedding") is not None and largura and altura:
+            proporcao = round(1000 * min(largura, altura) / max(largura, altura))
+            baldes.setdefault((proporcao, largura >= altura), []).append(linha)
     for lista in baldes.values():
         if len({l["sha256"] for l in lista}) < 2:
             continue
-        for n, a in enumerate(lista):
-            for b in lista[n + 1:]:
-                sa, sb = raiz(a["sha256"]), raiz(b["sha256"])
-                if sa != sb and float(np.dot(a["embedding"], b["embedding"])) >= COPIA_SIMILARIDADE_IA:
-                    pai[max(sa, sb)] = min(sa, sb)
+        distancia = _distancias_dhash([l["dhash"] for l in lista])
+        for n, m in np.argwhere(np.triu(distancia <= COPIA_DHASH_REDUZIDA, k=1)):
+            a, b = lista[n], lista[m]
+            mesma_resolucao = (a["largura"], a["altura"]) == (b["largura"], b["altura"])
+            if mesma_resolucao and distancia[n, m] > 0:
+                continue   # na mesma resolução, só o dHash igual (rajada parecida não é cópia)
+            sa, sb = raiz(a["sha256"]), raiz(b["sha256"])
+            if sa != sb and float(np.dot(a["embedding"], b["embedding"])) >= COPIA_SIMILARIDADE_IA:
+                pai[max(sa, sb)] = min(sa, sb)
     return {i: raiz(sha) for i, sha in chave.items()}
 
 
@@ -137,10 +156,7 @@ def _juntar_copias(grupos: dict[int, int], dhash: dict[int, str]) -> dict[int, i
     ids = list(grupos)
     if not ids:
         return grupos
-    # Distância de Hamming entre todos os pares de uma vez (bits 0/1 em matriz).
-    bits = np.unpackbits(np.array([bytes.fromhex(dhash[i]) for i in ids], dtype="S8")
-                         .view(np.uint8).reshape(len(ids), 8), axis=1).astype(np.float32)
-    distancia = bits @ (1 - bits).T + (1 - bits) @ bits.T
+    distancia = _distancias_dhash([dhash[i] for i in ids])
     for a, b in zip(*np.nonzero(np.triu(distancia <= RAJADA_DHASH_COPIA, k=1))):
         ga, gb = raiz(grupos[ids[a]]), raiz(grupos[ids[b]])
         if ga != gb:

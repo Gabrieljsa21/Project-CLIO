@@ -30,7 +30,7 @@ correção fica no banco e vale nas próximas análises.
 - **Lugares:** Paisagens, Cidade (IA); Viagens (GPS longe de casa).
 - **Utilitários:** Prints (nome, PNG sem câmera no formato de tela, ou IA), Documentos, Memes (IA).
 - **Vídeos:** Curtos (até 10 s), Médios (10 a 60 s), Longos (mais de 60 s).
-- **Limpeza:** Duplicatas (SHA-256, mais a mesma foto recomprimida, como a cópia do Google de um print da Steam), Quase iguais (rajadas), Borradas (nitidez), Outros arquivos.
+- **Limpeza:** Duplicatas (SHA-256, mais a mesma foto recomprimida, como a cópia do Google de um print da Steam, ou reduzida, como a que voltou pelo WhatsApp; fica a de maior resolução), Quase iguais (rajadas), Borradas (nitidez), Outros arquivos.
 
 ## Pessoas
 

@@ -1,6 +1,6 @@
 [project]
 name = "clio"
-version = "0.25.0"
+version = "0.26.0"
 description = "Organizador de fotos pessoal (CLIO): separa a biblioteca em categorias com IA local, acha duplicatas e rajadas e organiza as pastas sem apagar nada."
 requires-python = ">=3.11"
 dependencies = [
