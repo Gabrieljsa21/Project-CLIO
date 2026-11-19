@@ -19,6 +19,11 @@ Clio.visiveis = function () {
 
 Clio.$ = (id) => document.getElementById(id);
 
+/* Abre o Explorer com o arquivo selecionado; não mexe no arquivo. */
+Clio.mostrarNaPasta = async function (id) {
+  try { await Clio.api(`/api/mostrar/${id}`, { method: 'POST' }); } catch (erro) { Clio.aviso(erro.message, 'erro'); }
+};
+
 Clio.api = async function (caminho, opcoes = {}) {
   const resposta = await fetch(caminho, {
     headers: { 'Content-Type': 'application/json' },

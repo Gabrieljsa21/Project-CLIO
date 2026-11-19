@@ -239,6 +239,7 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .ampliada[hidden] { display: none; }
 .ampliada img { max-width: 94vw; max-height: 86vh; object-fit: contain; }
 .ampliada-legenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: var(--prata); font-size: 13px; }
+.ampliada-pasta { position: absolute; top: 14px; left: 20px; }
 .ampliada .fechar { position: absolute; top: 14px; right: 20px; font-size: 28px; }
 
 /* ---- revisão: comparação lado a lado --------------------------------- */
@@ -347,6 +348,11 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .miniatura .selo {
   position: absolute; top: 4px; left: 4px; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, .65);
 }
+.mini-pasta {
+  position: absolute; top: 4px; right: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .65);
+  font-size: 13px; line-height: 20px; cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.miniatura:hover .mini-pasta { opacity: 1; }
 .miniatura.sem-imagem { display: flex; align-items: center; justify-content: center; color: var(--texto-fraco); font-size: 12px; text-align: center; padding: 6px; }
 
 select {

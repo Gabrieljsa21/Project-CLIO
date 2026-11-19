@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-11-19
+
+### Adicionado
+- **Mostrar na pasta** (pedido do usuário: "eu cliquei em mover um vídeo, o que aconteceu com ele? Só queria ver ele na pasta"): 📂 nas miniaturas da revisão de categoria (ao passar o mouse), na foto grande da comparação e na foto ampliada das coleções. Abre o Explorer com o arquivo selecionado, sem mexer nele.
+
+### Alterado
+- O botão "Mover" da revisão de categoria virou "Mudar categoria", e o aviso diz "Categoria de N alterada": ele só troca a categoria na CLIO, o arquivo fica onde está.
+
 ## [0.27.0] - 2026-11-16
 
 ### Adicionado

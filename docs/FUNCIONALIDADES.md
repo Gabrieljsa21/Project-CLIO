@@ -19,8 +19,10 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 
 ## Revisão
 
-Grade com as miniaturas da categoria. Clique marca; "Mover" leva as marcadas
-para a categoria escolhida. "Devolver para a IA" apaga a correção manual. A
+Grade com as miniaturas da categoria. Clique marca; "Mudar categoria" leva as
+marcadas para a categoria escolhida (o arquivo fica onde está). O 📂 de cada
+miniatura abre o Explorer com o arquivo selecionado; ele também aparece na foto
+grande da comparação e na foto ampliada das coleções. "Devolver para a IA" apaga a correção manual. A
 correção fica no banco e vale nas próximas análises.
 
 ## Categorias

@@ -167,6 +167,7 @@ Clio.comparar = {
           <div class="comp-girar">
             <button class="bt" id="comp-girar-esq" title="Girar para a esquerda (Shift+R)">↺</button>
             <button class="bt" id="comp-girar-dir" title="Girar para a direita (R)">↻</button>
+            <button class="bt" id="comp-pasta" title="Mostrar na pasta">📂</button>
           </div>
           <div class="comp-foco-info"><span id="comp-foco-meta"></span><span class="comp-olho-texto" id="comp-foco-olho"></span></div>
         </div>
@@ -198,6 +199,10 @@ Clio.comparar = {
     Clio.$('comp-manter-todas').addEventListener('click', () => this.manterTodas());
     Clio.$('comp-girar-esq').addEventListener('click', (e) => { e.stopPropagation(); this.girar(false); });
     Clio.$('comp-girar-dir').addEventListener('click', (e) => { e.stopPropagation(); this.girar(true); });
+    Clio.$('comp-pasta').addEventListener('click', (e) => {
+      e.stopPropagation();
+      Clio.mostrarNaPasta(this.grupos[this.indice].itens[this.foco].id);
+    });
     Clio.$('comp-parar').addEventListener('click', () => this.final());   // pedido do usuário: "parar por hora e descartar as marcadas"
     this.focar(this.foco);
     this.carregarOlhos(this.indice);

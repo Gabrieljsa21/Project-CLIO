@@ -512,7 +512,10 @@ Clio.colecoes = {
       camada = document.createElement('div');
       camada.id = 'ampliada';
       camada.className = 'ampliada';
-      camada.innerHTML = '<img alt=""><div class="ampliada-legenda"></div><button class="fechar">×</button>';
+      camada.innerHTML = '<img alt=""><div class="ampliada-legenda"></div><button class="bt ampliada-pasta">📂 Mostrar na pasta</button><button class="fechar">×</button>';
+      camada.querySelector('.ampliada-pasta').addEventListener('click', () => {
+        if (this.ampliada) Clio.mostrarNaPasta(this.ampliada.lista[this.ampliada.indice].id);
+      });
       camada.addEventListener('click', (e) => { if (e.target === camada || e.target.classList.contains('fechar')) this.fecharAmpliada(); });
       document.body.appendChild(camada);
     }

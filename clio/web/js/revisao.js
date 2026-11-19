@@ -35,7 +35,7 @@ Clio.revisao = {
       <div class="modal-rodape">
         <span class="espaco" id="rev-selecao">Nenhuma selecionada</span>
         <select id="rev-destino">${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option>'}</select>
-        <button class="bt principal" id="rev-mover" disabled>Mover</button>
+        <button class="bt principal" id="rev-mover" disabled title="Só muda a categoria na CLIO; o arquivo fica onde está">Mudar categoria</button>
       </div>`);
     const grade = modal.querySelector('.grade');
     const marcados = new Set();
@@ -59,6 +59,14 @@ Clio.revisao = {
         selo.textContent = 'Manual';
         el.appendChild(selo);
       }
+      if (!Clio.demo) {
+        const pasta = document.createElement('button');
+        pasta.className = 'mini-pasta';
+        pasta.title = 'Mostrar na pasta';
+        pasta.textContent = '📂';
+        pasta.addEventListener('click', (e) => { e.stopPropagation(); Clio.mostrarNaPasta(item.id); });
+        el.appendChild(pasta);
+      }
       el.addEventListener('click', () => {
         if (marcados.has(item.id)) marcados.delete(item.id); else marcados.add(item.id);
         el.classList.toggle('marcada');
@@ -71,7 +79,7 @@ Clio.revisao = {
       try {
         await Clio.app.corrigirCategoria([...marcados], destino);
         Clio.modal.fechar();
-        Clio.aviso(`${marcados.size} movida(s)`, 'ok');
+        Clio.aviso(`Categoria de ${marcados.size} alterada`, 'ok');
       } catch (erro) {
         Clio.aviso(erro.message, 'erro');
       }

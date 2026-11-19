@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import subprocess
 import time
 import webbrowser
 from pathlib import Path
@@ -413,6 +414,16 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             analise.girar(arquivo_id, pedido.horario)
         except (ValueError, OSError) as erro:
             raise HTTPException(400, str(erro)) from erro
+        return {"ok": True}
+
+    @app.post("/api/mostrar/{arquivo_id}")
+    def mostrar_na_pasta(arquivo_id: int):
+        """Abre o Explorer com o arquivo selecionado (pedido do usuário,
+        2026-11-19: "só queria ver ele na pasta"). Não mexe no arquivo."""
+        linhas = banco.consultar("SELECT caminho FROM arquivos WHERE id = ?", (arquivo_id,))
+        if not linhas or not Path(linhas[0]["caminho"]).is_file():
+            raise HTTPException(404, "Arquivo não encontrado")
+        subprocess.Popen(f'explorer /select,"{linhas[0]["caminho"]}"')
         return {"ok": True}
 
     @app.get("/api/previa/{arquivo_id}")
