@@ -59,6 +59,12 @@ def nitidez(imagem: Image.Image) -> float:
     return float(cv2.Laplacian(np.asarray(copia), cv2.CV_64F).var())
 
 
+def luz_perdida(imagem: Image.Image) -> float:
+    """Fração de pixels pretos (< 20) ou estourados (> 245): mede exposição."""
+    cinza = np.asarray(imagem.convert("L"))
+    return float(((cinza < 20) | (cinza > 245)).mean())
+
+
 def _para_graus(valor, referencia) -> float | None:
     try:
         graus = float(valor[0]) + float(valor[1]) / 60 + float(valor[2]) / 3600

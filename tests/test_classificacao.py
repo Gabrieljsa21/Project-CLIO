@@ -128,3 +128,32 @@ def test_duplicata_fica_com_a_maior_resolucao(tmp_path):
     ]
     duplicatas, _, _ = Analise.resolver_copias(linhas, raiz, {}, {1: "S", 2: "S"})
     assert duplicatas == {1}   # a maior resolução fica, mesmo vindo de uma origem de menor prioridade
+
+
+def test_rajada_compara_com_toda_a_janela():
+    # A, X (diferente), B: A e B parecidas ficam no mesmo grupo.
+    fotos = [
+        {"id": 1, "data_foto": 100, "dhash": "ffff0000ffff0000"},
+        {"id": 2, "data_foto": 105, "dhash": "0f0f0f0f0f0f0f0f"},
+        {"id": 3, "data_foto": 110, "dhash": "ffff0000ffff0001"},
+    ]
+    assert c.agrupar_rajadas(fotos) == {1: 1, 3: 1}
+
+
+def test_mesma_cena_em_outra_data_so_entre_as_soltas():
+    a = np.array([1, 0, 0, 0], dtype=np.float32)
+    b = np.array([0.97, 0.243, 0, 0], dtype=np.float32)   # 0,97: a mesma cena cortada
+    fotos = [
+        {"id": 1, "data_foto": 100, "dhash": "ffff0000ffff0000", "embedding": a},
+        {"id": 2, "data_foto": 9_000_000, "dhash": "0f0f0f0f0f0f0f0f", "embedding": b},
+        {"id": 3, "data_foto": 200_000, "dhash": "f0f0f0f0f0f0f0f0", "embedding": a},   # print: fora da regra
+    ]
+    assert c.agrupar_rajadas(fotos, soltas={1, 2}) == {1: 1, 2: 1}
+    assert c.agrupar_rajadas(fotos) == {}
+
+
+def test_mal_exposta_e_relativa_ao_grupo():
+    assert c.mal_expostas({1: 0.70, 2: 0.75}) == set()   # noite: as duas escuras de propósito
+    assert c.mal_expostas({1: 0.05, 2: 0.40}) == {2}
+    fotos = [{"id": 1, "nitidez": 900}, {"id": 2, "nitidez": 300}]
+    assert c.melhores_das_rajadas(fotos, {1: 1, 2: 1}, {1: 0.6, 2: 0.1}) == {2}

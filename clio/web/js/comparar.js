@@ -153,7 +153,7 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, R gira a foto (Shift+R para a esquerda), Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a mais nítida.">ⓘ</span></h2>
+          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, R gira a foto (Shift+R para a esquerda), Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a bem exposta, depois a mais nítida.">ⓘ</span></h2>
         <span class="comp-totais" title="Total nos grupos já decididos">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
@@ -259,10 +259,10 @@ Clio.comparar = {
       grupo.olhosCarregados = true;
       const comRosto = grupo.itens.filter((i) => i.olhos && i.olhos.rostos);
       if (comRosto.length && !grupo.manter) {
-        const nota = (i) => [i.olhos && i.olhos.rostos ? i.olhos.fechados : 99, -(i.nitidez || 0)];
+        const nota = (i) => [i.olhos && i.olhos.rostos ? i.olhos.fechados : 99, i.mal_exposta ? 1 : 0, -(i.nitidez || 0)];
         const melhor = [...grupo.itens].sort((a, b) => {
           const [x, y] = [nota(a), nota(b)];
-          return x[0] - y[0] || x[1] - y[1];
+          return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
         })[0];
         grupo.sugeridas = [melhor.id];
         if (indice === this.indice && !this.mexeu) {
@@ -318,8 +318,10 @@ Clio.comparar = {
       selo.classList.toggle('manter', mantida);
       Clio.$('comp-foco').classList.toggle('descartar', !mantida);
       const o = focado.olhos;
-      Clio.$('comp-foco-olho').textContent = o && o.fechados
-        ? (o.fechados > 1 ? `${o.fechados} pessoas de olho fechado` : 'Olho fechado') : '';
+      const avisos = [];
+      if (o && o.fechados) avisos.push(o.fechados > 1 ? `${o.fechados} pessoas de olho fechado` : 'Olho fechado');
+      if (focado.mal_exposta) avisos.push('Escura ou estourada');
+      Clio.$('comp-foco-olho').textContent = avisos.join(' · ');
     }
     const descartar = grupo.itens.length - this.manter.size;
     Clio.$('comp-conta').textContent = this.manter.size

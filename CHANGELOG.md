@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-23
+
+### Adicionado
+- **A mesma cena em qualquer data cai em Quase iguais** (pedido do usuário: a foto tirada num dia e baixada de novo meses depois, cortada ou editada): fotos com CLIP ≥ 0,95 se juntam mesmo com anos de diferença. Prints ficam de fora dessa regra, porque telas diferentes do mesmo jogo também passam de 0,95.
+- **Exposição na sugestão:** a foto bem mais escura ou estourada que a melhor do grupo perde a ★ e mostra "Escura ou estourada". A comparação é dentro do grupo, então fotos de noite não são penalizadas.
+
+### Alterado
+- **Rajada compara com todas as fotos dos 30 s**, não só com a anterior: na sequência A, X, B com X diferente, A e B ficam no mesmo grupo desde o início (antes só se juntavam depois que X era excluída).
+- **Fim dos grupos de cenas escuras diferentes:** o dHash só junta fotos quando o CLIP também concorda (≥ 0,84). Imagem quase preta engana o dHash.
+- Na biblioteca atual: 118 grupos para revisar (341 fotos), além dos 122 já resolvidos que continuam escondidos.
+
 ## [0.29.1] - 2026-11-23
 
 ### Corrigido

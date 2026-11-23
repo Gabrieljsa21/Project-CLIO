@@ -6,10 +6,6 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 - **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** Takeout importado (E:\Fotos); falta conferir as categorias com o usuário
 - Os limiares (`LIMIAR_CONFIANCA_IA`, `LIMIAR_NITIDEZ`) e os prompts foram ajustados com uma pasta de teste quase sem fotos reais.
 
-## Nota de qualidade além da nitidez
-- **Prioridade:** Baixa · **Complexidade:** Média
-- Na sugestão de "Quase iguais", considerar também a exposição (olho fechado já conta desde a 0.12.0).
-
 ## Pessoas por rosto (sem marcação do Google)
 - **Prioridade:** Baixa · **Complexidade:** Alta
 - Para fotos que nunca passaram pelo Google (só celular): detecção e agrupamento de rostos (InsightFace em ONNX, mesmo runtime).

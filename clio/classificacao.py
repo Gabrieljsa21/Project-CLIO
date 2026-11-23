@@ -16,8 +16,11 @@ from clio.config import (
     COPIA_DHASH_REDUZIDA,
     COPIA_SIMILARIDADE_IA,
     DISTANCIA_VIAGEM_KM,
+    EXPOSICAO_TOLERANCIA,
     LIMIAR_CONFIANCA_IA,
     LIMIAR_NITIDEZ,
+    PARECIDA_SIMILARIDADE_IA,
+    RAJADA_CLIP_MINIMO,
     RAJADA_DHASH_COPIA,
     RAJADA_DHASH_MAX,
     RAJADA_SEGUNDOS,
@@ -116,26 +119,64 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
     return {i: raiz(sha) for i, sha in chave.items()}
 
 
-def agrupar_rajadas(fotos: list[dict]) -> dict[int, int]:
-    """Agrupa fotos tiradas em sequência e parecidas entre si.
+def agrupar_rajadas(fotos: list[dict], soltas: set[int] = frozenset()) -> dict[int, int]:
+    """Agrupa fotos parecidas. Três regras, somadas:
+
+    1. Rajada: tiradas a até RAJADA_SEGUNDOS uma da outra e parecidas (CLIP
+       alto, ou dHash perto com CLIP acima de RAJADA_CLIP_MINIMO). Cada foto é comparada com todas as da janela, não só com a
+       anterior: na sequência A, X, B com X diferente, A e B se juntam (antes
+       ficavam em grupos separados e se juntavam depois do descarte de X).
+    2. Mesma cena em qualquer data (pedido do usuário, 2026-11-23: a foto
+       baixada de novo meses depois, cortada ou editada): CLIP acima de
+       PARECIDA_SIMILARIDADE_IA, só entre as `soltas` (fotos que não são
+       print; telas diferentes do mesmo jogo passam de 0,95).
+    3. A mesma foto em duas rajadas (cópia reenviada): ver `_juntar_copias`.
 
     `fotos`: dicts com id, data_foto, dhash e, se houver, embedding (np.ndarray).
     Devolve {id: grupo} só para fotos que têm ao menos uma parceira. O grupo é
-    o id da primeira foto da sequência.
+    o id da foto mais antiga.
     """
     ordenadas = sorted((f for f in fotos if f.get("data_foto") and f.get("dhash")), key=lambda f: f["data_foto"])
-    grupos: dict[int, int] = {}
-    anterior = None
-    for foto in ordenadas:
-        if anterior is not None and foto["data_foto"] - anterior["data_foto"] <= RAJADA_SEGUNDOS:
-            parecida = distancia_dhash(foto["dhash"], anterior["dhash"]) <= RAJADA_DHASH_MAX
-            if not parecida and foto.get("embedding") is not None and anterior.get("embedding") is not None:
-                parecida = float(np.dot(foto["embedding"], anterior["embedding"])) >= RAJADA_SIMILARIDADE_IA
+    ordem = {f["id"]: n for n, f in enumerate(ordenadas)}
+    pai: dict[int, int] = {}
+
+    def raiz(i: int) -> int:
+        while pai.get(i, i) != i:
+            i = pai[i]
+        return i
+
+    def unir(a: int, b: int) -> None:
+        ra, rb = raiz(a), raiz(b)
+        if ra != rb:
+            fica, sai = sorted((ra, rb), key=ordem.__getitem__)
+            pai[sai] = fica
+
+    for n, foto in enumerate(ordenadas):
+        k = n - 1
+        while k >= 0 and foto["data_foto"] - ordenadas[k]["data_foto"] <= RAJADA_SEGUNDOS:
+            outra = ordenadas[k]
+            if foto.get("embedding") is not None and outra.get("embedding") is not None:
+                ia = float(np.dot(foto["embedding"], outra["embedding"]))
+                parecida = ia >= RAJADA_SIMILARIDADE_IA or (
+                    ia >= RAJADA_CLIP_MINIMO and distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX)
+            else:
+                parecida = distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX
             if parecida:
-                grupo = grupos.get(anterior["id"], anterior["id"])
-                grupos[anterior["id"]] = grupo
-                grupos[foto["id"]] = grupo
-        anterior = foto
+                unir(outra["id"], foto["id"])
+            k -= 1
+
+    candidatas = [f for f in ordenadas if f["id"] in soltas and f.get("embedding") is not None]
+    if len(candidatas) > 1:
+        vetores = np.stack([f["embedding"] for f in candidatas])
+        for inicio in range(0, len(candidatas), 2000):   # em blocos: 10 mil fotos dariam 400 MB de uma vez
+            similaridade = vetores[inicio:inicio + 2000] @ vetores.T
+            for a, b in np.argwhere(similaridade >= PARECIDA_SIMILARIDADE_IA):
+                if inicio + a < b:
+                    unir(candidatas[inicio + a]["id"], candidatas[b]["id"])
+
+    grupos = {f["id"]: raiz(f["id"]) for f in ordenadas}
+    contagem = Counter(grupos.values())
+    grupos = {i: g for i, g in grupos.items() if contagem[g] > 1}
     return _juntar_copias(grupos, {f["id"]: f["dhash"] for f in ordenadas})
 
 
@@ -165,14 +206,31 @@ def _juntar_copias(grupos: dict[int, int], dhash: dict[int, str]) -> dict[int, i
     return {i: raiz(g) for i, g in grupos.items()}
 
 
-def melhores_das_rajadas(fotos: list[dict], grupos: dict[int, int]) -> set[int]:
-    """A foto mais nítida (desempate: maior resolução) de cada rajada."""
+def mal_expostas(luz: dict[int, float]) -> set[int]:
+    """Fotos de um grupo bem mais escuras ou estouradas que a melhor dele.
+    `luz`: fração de pixels perdidos (pretos ou brancos) de cada foto. A
+    comparação é dentro do grupo: noite e fogueira são escuras de propósito."""
+    if len(luz) < 2:
+        return set()
+    melhor = min(luz.values())
+    return {i for i, v in luz.items() if v > melhor + EXPOSICAO_TOLERANCIA}
+
+
+def melhores_das_rajadas(fotos: list[dict], grupos: dict[int, int], luz: dict[int, float] | None = None) -> set[int]:
+    """A melhor foto de cada grupo: fora as mal expostas, a mais nítida
+    (desempate: maior resolução)."""
+    luz = luz or {}
     por_grupo: dict[int, list[dict]] = {}
     for foto in fotos:
         if foto["id"] in grupos:
             por_grupo.setdefault(grupos[foto["id"]], []).append(foto)
-    return {max(lista, key=lambda f: (f.get("nitidez") or 0, (f.get("largura") or 0) * (f.get("altura") or 0)))["id"]
-            for lista in por_grupo.values()}
+    melhores = set()
+    for lista in por_grupo.values():
+        ruins = mal_expostas({f["id"]: luz[f["id"]] for f in lista if f["id"] in luz})
+        candidatas = [f for f in lista if f["id"] not in ruins] or lista
+        melhores.add(max(candidatas, key=lambda f: (f.get("nitidez") or 0,
+                                                    (f.get("largura") or 0) * (f.get("altura") or 0)))["id"])
+    return melhores
 
 
 def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,

@@ -136,6 +136,11 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     PRIMARY KEY (tipo, chave)
 );
 
+CREATE TABLE IF NOT EXISTS exposicao (     -- pixels perdidos (pretos ou brancos) da miniatura, por SHA
+    sha256 TEXT PRIMARY KEY,
+    perdida REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS parecidas_mantidas ( -- fotos mantidas na revisão de quase iguais (o grupo só volta com foto nova)
     sha256 TEXT PRIMARY KEY
 );

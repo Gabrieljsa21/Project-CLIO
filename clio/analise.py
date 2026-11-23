@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from clio import biblioteca as estrutura, classificacao, preferencias, steam, takeout as takeout_zip
 from clio.banco import Banco
@@ -27,7 +28,7 @@ from clio.config import (
 )
 from clio.ia import Clip
 from clio.midia import (analisar_foto, analisar_video, chave_takeout, data_do_nome, girar_arquivo, ler_json_takeout,
-                        sha256_arquivo)
+                        luz_perdida, sha256_arquivo)
 
 log = logging.getLogger("clio.analise")
 
@@ -380,6 +381,25 @@ class Analise:
             log.info("%s: grupos %s juntados em %s (%s)", tipo, sorted(chaves), chave,
                      "decisões somadas" if vale else "volta para a revisão")
 
+    def luz_perdida(self, sha_de: dict[int, str]) -> dict[int, float]:
+        """Exposição das fotos (pela miniatura, com cache por SHA na tabela
+        `exposicao`). Só as dos grupos de quase iguais: é lá que ela decide."""
+        cache = {r["sha256"]: r["perdida"] for r in self.banco.consultar("SELECT sha256, perdida FROM exposicao")}
+        novas = []
+        for sha in set(sha_de.values()) - set(cache):
+            try:
+                with Image.open(caminho_miniatura(sha)) as imagem:
+                    cache[sha] = luz_perdida(imagem)
+            except OSError:
+                continue
+            novas.append((sha, cache[sha]))
+        if novas:
+            with self.banco.lock:
+                self.banco.conexao.executemany("INSERT OR REPLACE INTO exposicao (sha256, perdida) VALUES (?, ?)", novas)
+                self.banco.conexao.commit()
+            log.info("exposição calculada de %d miniaturas", len(novas))
+        return {i: cache[s] for i, s in sha_de.items() if s in cache}
+
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
         Também roda depois de uma correção manual."""
@@ -411,7 +431,10 @@ class Analise:
 
         fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
                  and l["id"] not in duplicatas and l["id"] not in copias_album]
-        grupos = classificacao.agrupar_rajadas(fotos)
+        soltas = {l["id"] for l in fotos if l["categoria_ia"] != "prints"
+                  and estrutura.origem(Path(l["caminho"]), raiz)[0] != "steam"
+                  and not classificacao.parece_print(l["nome"], l["camera"], l["largura"], l["altura"])}
+        grupos = classificacao.agrupar_rajadas(fotos, soltas)
         self._juntar_decisoes("quase_iguais", {i: str(g) for i, g in grupos.items()},
                               {l["id"]: str(l["grupo_rajada"]) for l in linhas if l["grupo_rajada"] is not None},
                               decisoes, exigir_todas=True)
@@ -422,7 +445,8 @@ class Analise:
             decisoes.pop(("quase_iguais", chave))
             self.banco.executar("DELETE FROM revisoes WHERE tipo = 'quase_iguais' AND chave = ? AND aplicada = 0", (chave,))
             log.info("quase_iguais: decisão do grupo %s apagada (o grupo não existe mais)", chave)
-        melhores = classificacao.melhores_das_rajadas(fotos, grupos)
+        luz = self.luz_perdida({l["id"]: l["sha256"] for l in fotos if l["id"] in grupos and l["sha256"]})
+        melhores = classificacao.melhores_das_rajadas(fotos, grupos, luz)
         membros_de: dict[int, set[int]] = defaultdict(set)
         for i, g in grupos.items():
             membros_de[g].add(i)

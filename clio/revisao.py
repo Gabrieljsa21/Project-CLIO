@@ -17,7 +17,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
-from clio import biblioteca as estrutura
+from clio import biblioteca as estrutura, classificacao
 from clio.analise import caminho_miniatura
 from clio.banco import Banco, etiquetar_parecidas
 
@@ -72,15 +72,20 @@ def grupos(banco: Banco, raiz: Path, tipo: str) -> list[dict]:
     por_chave: dict[str, list] = defaultdict(list)
     for linha in linhas:
         por_chave[chave_de(linha)].append(linha)
+    luz = {r["sha256"]: r["perdida"] for r in banco.consultar("SELECT sha256, perdida FROM exposicao")}
     resultado = []
     for chave, membros in por_chave.items():
         if len(membros) < 2:
             continue
         membros.sort(key=lambda l: (l["data_foto"] or 0, l["nome"]))
         sugeridas = [l["id"] for l in membros if sugerida(l)] or [max(membros, key=lambda l: l["nitidez"] or 0)["id"]]
+        mal_expostas = classificacao.mal_expostas({l["id"]: luz[l["sha256"]] for l in membros if l["sha256"] in luz})
+        itens = [_item(l, raiz) for l in membros]
+        for item in itens:
+            item["mal_exposta"] = item["id"] in mal_expostas
         resultado.append({
             "chave": chave,
-            "itens": [_item(l, raiz) for l in membros],
+            "itens": itens,
             "sugeridas": sugeridas,
             "manter": decisoes.get(chave),
         })
