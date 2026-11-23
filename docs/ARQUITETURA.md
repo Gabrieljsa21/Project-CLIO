@@ -179,6 +179,8 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - Na reclassificação, grupo sem decisão pendente com 2+ etiquetadas fica com todas as etiquetadas como melhores: sem foto nova, ninguém cai em Quase iguais e o grupo some da revisão; com foto nova, ela cai e o grupo volta com as etiquetadas como sugestão (mesmo se a nova for mais nítida, para o usuário vê-la).
 - Na criação da tabela, uma carga única etiqueta as mantidas das decisões já aplicadas com 2+ (biblioteca real: 158 grupos, 356 fotos; Quase iguais pendentes de 240 para 109).
 
+- 0.29.1: a 0.29.0 etiquetava só na reclassificação, mas o Excluir aplica a decisão antes dela, e a etiqueta nunca era gravada; além disso, o descarte tira a foto do meio de uma sequência e dois grupos já revisados viram um só, que voltava. Agora `revisao._gravar` etiqueta junto com a decisão (mantidas entram, descartadas saem; `banco.etiquetar_parecidas`), qualquer quantidade de mantidas conta, e grupo sem decisão pendente com todas as fotos etiquetadas some. Carga única (`PRAGMA user_version` 1) refaz as etiquetas com todas as revisões de quase iguais, na ordem de decisão (biblioteca real: 625 fotos; pendentes de 4 para 1, uma foto nunca revisada). Log da reclassificação: grupos escondidos e cada grupo que volta, com as fotos novas.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

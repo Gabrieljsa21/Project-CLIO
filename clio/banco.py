@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     PRIMARY KEY (tipo, chave)
 );
 
-CREATE TABLE IF NOT EXISTS parecidas_mantidas ( -- quase iguais que o usuário manteve juntas (o grupo só volta com foto nova)
+CREATE TABLE IF NOT EXISTS parecidas_mantidas ( -- fotos mantidas na revisão de quase iguais (o grupo só volta com foto nova)
     sha256 TEXT PRIMARY KEY
 );
 
@@ -151,6 +151,18 @@ CREATE VIEW IF NOT EXISTS arquivos_copia AS   -- grupo_copia: o SHA, ou o grupo 
 """
 
 
+def etiquetar_parecidas(conexao: sqlite3.Connection, manter: list[int], descartar: list[int]) -> None:
+    """Etiqueta "parecidas mantidas" (por SHA): põe nas mantidas e tira das
+    descartadas de uma decisão de quase iguais. Não faz commit."""
+    for ids, sql in ((descartar, "DELETE FROM parecidas_mantidas WHERE sha256 = ?"),
+                     (manter, "INSERT OR IGNORE INTO parecidas_mantidas (sha256) VALUES (?)")):
+        for inicio in range(0, len(ids), 500):
+            parte = ids[inicio:inicio + 500]
+            shas = conexao.execute(f"SELECT sha256 FROM arquivos WHERE sha256 IS NOT NULL AND id IN "
+                                   f"({','.join('?' * len(parte))})", parte).fetchall()
+            conexao.executemany(sql, [(r[0],) for r in shas])
+
+
 class Banco:
     """Conexão única protegida por lock (a análise roda numa thread à parte)."""
 
@@ -159,16 +171,20 @@ class Banco:
         self.conexao = sqlite3.connect(caminho, check_same_thread=False)
         self.conexao.row_factory = sqlite3.Row
         self.conexao.execute("PRAGMA journal_mode=WAL")
-        etiqueta_nova = not self.conexao.execute(
-            "SELECT 1 FROM sqlite_master WHERE name = 'parecidas_mantidas'").fetchone()
         self.conexao.executescript(ESQUEMA)
-        if etiqueta_nova:   # uma vez: grupos já aplicados com 2+ mantidas também param de voltar
-            self.conexao.execute(
-                "INSERT OR IGNORE INTO parecidas_mantidas (sha256) SELECT a.sha256 FROM revisoes r, json_each(r.manter) j "
-                "JOIN arquivos a ON a.id = j.value WHERE r.tipo = 'quase_iguais' AND r.aplicada = 1 "
-                "AND json_array_length(r.manter) >= 2 AND a.sha256 IS NOT NULL")
-            self.conexao.commit()
+        if self.conexao.execute("PRAGMA user_version").fetchone()[0] < 1:
+            self._carregar_parecidas()
+            self.conexao.execute("PRAGMA user_version = 1")
         self.lock = threading.Lock()
+
+    def _carregar_parecidas(self) -> None:
+        """Uma vez: etiqueta as fotos mantidas em todas as revisões de quase
+        iguais já feitas, na ordem em que foram decididas (a última manda)."""
+        import json
+        for r in self.conexao.execute("SELECT manter, descartar FROM revisoes WHERE tipo = 'quase_iguais' "
+                                      "ORDER BY atualizado_em").fetchall():
+            etiquetar_parecidas(self.conexao, json.loads(r["manter"]), json.loads(r["descartar"]))
+        self.conexao.commit()
 
     def executar(self, sql: str, parametros=()) -> sqlite3.Cursor:
         with self.lock:

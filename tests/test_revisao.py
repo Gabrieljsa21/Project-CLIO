@@ -262,8 +262,7 @@ def test_parecidas_mantidas_nao_voltam_sem_foto_nova(tmp_path):
     analise.reclassificar(raiz)
     grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
     revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [ids["r1"], ids["r2"]])
-    analise.reclassificar(raiz)
-    banco.executar("UPDATE revisoes SET aplicada = 1")   # o Aplicar já rodou: a decisão não vale mais
+    banco.executar("UPDATE revisoes SET aplicada = 1")   # Excluir direto, sem reclassificar antes
     analise.reclassificar(raiz)
     assert revisao.grupos(banco, raiz, "quase_iguais") == []   # só as duas: não voltam
 
@@ -275,4 +274,20 @@ def test_parecidas_mantidas_nao_voltam_sem_foto_nova(tmp_path):
 
     revisao.decidir(banco, raiz, "quase_iguais", grupos[0]["chave"], [r3])   # agora fica só uma
     analise.reclassificar(raiz)
-    assert {l["sha256"] for l in banco.consultar("SELECT sha256 FROM parecidas_mantidas")} == set()
+    assert {l["sha256"] for l in banco.consultar("SELECT sha256 FROM parecidas_mantidas")} == {"R3"}
+
+
+def test_mantidas_em_grupos_separados_nao_voltam_juntas(tmp_path):
+    """Grupos que se juntam (o descarte tirou a foto do meio) não voltam se
+    todas as fotos já foram mantidas em alguma revisão."""
+    raiz, banco, ids = _biblioteca(tmp_path)
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
+    revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [ids["r1"]])
+    _registrar(banco, raiz, "Celular/r3.jpg", "R3", data_foto=5004.0, nitidez=950.0)
+    banco.executar("INSERT INTO parecidas_mantidas (sha256) VALUES ('R3')")   # mantida noutro grupo
+    banco.executar("UPDATE revisoes SET aplicada = 1")
+    banco.executar("DELETE FROM arquivos WHERE id = ?", (ids["r2"],))   # a descartada saiu da biblioteca
+    analise.reclassificar(raiz)
+    assert revisao.grupos(banco, raiz, "quase_iguais") == []

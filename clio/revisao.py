@@ -12,13 +12,16 @@ que o Desfazer volta; nada é apagado.
 """
 
 import json
+import logging
 import os
 from collections import defaultdict
 from pathlib import Path
 
 from clio import biblioteca as estrutura
 from clio.analise import caminho_miniatura
-from clio.banco import Banco
+from clio.banco import Banco, etiquetar_parecidas
+
+log = logging.getLogger("clio.revisao")
 
 TIPOS = ("duplicatas", "quase_iguais")
 _CAMPOS = ("id, nome, caminho, tipo, tamanho, largura, altura, data_foto, nitidez, duracao, "
@@ -104,7 +107,23 @@ def decidir(banco: Banco, raiz: Path, tipo: str, chave: str, manter: list[int]) 
     # Manter nenhuma é permitido: "Descartar todas" (pedido do usuário,
     # 2026-11-13: "no quase iguais, quero poder excluir todas").
     manter_set = set(manter) & set(ids)
-    banco.executar(_SQL_DECISAO, _linha_decisao(tipo, chave, ids, manter_set))
+    _gravar(banco, [_linha_decisao(tipo, chave, ids, manter_set)])
+    if tipo == "quase_iguais":
+        log.info("quase_iguais: grupo %s, mantidas %s, descartadas %s", chave, sorted(manter_set),
+                 sorted(set(ids) - manter_set))
+
+
+def _gravar(banco: Banco, linhas: list[tuple]) -> None:
+    """Grava as decisões e, nas de quase iguais, a etiqueta "parecidas
+    mantidas" na mesma hora (pedido do usuário, 2026-11-23: as mantidas não
+    voltam a menos que chegue foto nova parecida). Gravar só na reclassificação
+    falhava: o Excluir aplica antes e a decisão deixa de valer."""
+    with banco.lock:
+        banco.conexao.executemany(_SQL_DECISAO, linhas)
+        for tipo, _, manter, descartar in linhas:
+            if tipo == "quase_iguais":
+                etiquetar_parecidas(banco.conexao, json.loads(manter), json.loads(descartar))
+        banco.conexao.commit()
 
 
 _SQL_DECISAO = (
@@ -135,9 +154,7 @@ def aceitar_sugestoes(banco: Banco, raiz: Path, tipo: str, origem: str | None = 
     pendentes = [g for g in grupos(banco, raiz, tipo) if g["manter"] is None]
     linhas = [_linha_decisao(tipo, g["chave"], [i["id"] for i in g["itens"]], manter_da_origem(g, origem))
               for g in pendentes]
-    with banco.lock:
-        banco.conexao.executemany(_SQL_DECISAO, linhas)
-        banco.conexao.commit()
+    _gravar(banco, linhas)
     return len(pendentes)
 
 

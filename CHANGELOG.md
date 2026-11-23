@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-11-23
+
+### Corrigido
+- **Quase iguais voltando a cada revisão** (relato do usuário: "ainda esta aparecendo fotos la a cd nova passada. E sempre as msm fotos, soq em menor qnt"): a etiqueta "parecidas mantidas" da 0.29.0 só era gravada se a CLIO reclassificasse antes do Excluir, o que não acontecia. Agora ela entra no momento da decisão. Fotos mantidas em grupos diferentes que se juntam depois de um descarte também não voltam mais.
+
+### Adicionado
+- Log da reclassificação com quantos grupos de quase iguais ficaram escondidos e quais voltam, com as fotos novas de cada um.
+
 ## [0.29.0] - 2026-11-23
 
 ### Adicionado
