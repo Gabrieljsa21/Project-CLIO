@@ -254,3 +254,25 @@ def test_resumo_conta_os_prints_da_steam(tmp_path):
     assert revisao.resumo(banco, raiz)["steam"] == 0
     banco.executar("UPDATE arquivos SET caminho = ? WHERE id = ?", (str(raiz / "Steam" / "Jogo" / "a.jpg"), ids["ano"]))
     assert revisao.resumo(banco, raiz)["steam"] == 1
+
+
+def test_parecidas_mantidas_nao_voltam_sem_foto_nova(tmp_path):
+    raiz, banco, ids = _biblioteca(tmp_path)
+    analise = Analise(banco, clip=None)
+    analise.reclassificar(raiz)
+    grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
+    revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [ids["r1"], ids["r2"]])
+    analise.reclassificar(raiz)
+    banco.executar("UPDATE revisoes SET aplicada = 1")   # o Aplicar já rodou: a decisão não vale mais
+    analise.reclassificar(raiz)
+    assert revisao.grupos(banco, raiz, "quase_iguais") == []   # só as duas: não voltam
+
+    r3 = _registrar(banco, raiz, "Celular/r3.jpg", "R3", data_foto=5004.0, nitidez=950.0)
+    analise.reclassificar(raiz)
+    grupos = revisao.grupos(banco, raiz, "quase_iguais")
+    assert len(grupos) == 1 and r3 in [i["id"] for i in grupos[0]["itens"]]   # foto nova parecida: volta
+    assert sorted(grupos[0]["sugeridas"]) == sorted([ids["r1"], ids["r2"]])
+
+    revisao.decidir(banco, raiz, "quase_iguais", grupos[0]["chave"], [r3])   # agora fica só uma
+    analise.reclassificar(raiz)
+    assert {l["sha256"] for l in banco.consultar("SELECT sha256 FROM parecidas_mantidas")} == set()

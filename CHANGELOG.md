@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-11-23
+
+### Adicionado
+- **Parecidas mantidas** (pedido do usuário: "qnd manter mais de uma imagem parecida, coloca elas com uma tag nova, p elas n voltarem a aparecer a menos q tenha uma nova imagem parecida com elas"): o grupo de quase iguais em que você manteve duas ou mais não volta à revisão depois do Excluir. Ele só reaparece se chegar uma foto nova parecida, com as mantidas como sugestão. Os grupos já revisados assim também ganham a etiqueta: na biblioteca atual, os Quase iguais pendentes caem de 240 para 109.
+
 ## [0.28.0] - 2026-11-19
 
 ### Adicionado

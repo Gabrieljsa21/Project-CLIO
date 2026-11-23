@@ -380,6 +380,32 @@ class Analise:
             log.info("%s: grupos %s juntados em %s (%s)", tipo, sorted(chaves), chave,
                      "decisões somadas" if vale else "volta para a revisão")
 
+    def _marcar_parecidas(self, linhas: list[dict], membros_de: dict[int, set[int]], decisoes: dict) -> set[int]:
+        """Etiqueta "parecidas mantidas" (por SHA, sobrevive ao Aplicar e a
+        mover arquivos): grupo de quase iguais em que o usuário manteve duas
+        ou mais (pedido do usuário, 2026-11-23: "qnd manter mais de uma imagem
+        parecida, coloca elas com uma tag nova, p elas n voltarem a aparecer a
+        menos q tenha uma nova imagem parecida"). A decisão pendente manda:
+        refazer o grupo mantendo uma só tira a etiqueta. Devolve os ids
+        etiquetados."""
+        sha_de = {l["id"]: l["sha256"] for l in linhas if l["sha256"]}
+        tirar, por = set(), set()
+        for grupo, membros in membros_de.items():
+            mantidas = decisoes.get(("quase_iguais", str(grupo)))
+            if mantidas is None:
+                continue
+            tirar |= {sha_de[i] for i in membros - mantidas if i in sha_de}
+            if len(mantidas & membros) >= 2:
+                por |= {sha_de[i] for i in mantidas & membros if i in sha_de}
+            else:
+                tirar |= {sha_de[i] for i in mantidas & membros if i in sha_de}
+        with self.banco.lock:
+            self.banco.conexao.executemany("DELETE FROM parecidas_mantidas WHERE sha256 = ?", [(s,) for s in tirar - por])
+            self.banco.conexao.executemany("INSERT OR IGNORE INTO parecidas_mantidas (sha256) VALUES (?)", [(s,) for s in por])
+            self.banco.conexao.commit()
+        etiquetadas = {r["sha256"] for r in self.banco.consultar("SELECT sha256 FROM parecidas_mantidas")}
+        return {i for i, s in sha_de.items() if s in etiquetadas}
+
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
         Também roda depois de uma correção manual."""
@@ -423,12 +449,19 @@ class Analise:
             self.banco.executar("DELETE FROM revisoes WHERE tipo = 'quase_iguais' AND chave = ? AND aplicada = 0", (chave,))
             log.info("quase_iguais: decisão do grupo %s apagada (o grupo não existe mais)", chave)
         melhores = classificacao.melhores_das_rajadas(fotos, grupos)
-        # Rajada já revisada: valem as fotos que o usuário escolheu manter.
-        for grupo in set(grupos.values()):
+        membros_de: dict[int, set[int]] = defaultdict(set)
+        for i, g in grupos.items():
+            membros_de[g].add(i)
+        mantidas_antes = self._marcar_parecidas(linhas, membros_de, decisoes)
+        for grupo, membros in membros_de.items():
             mantidas = decisoes.get(("quase_iguais", str(grupo)))
-            if mantidas is not None:   # vazio = "Descartar todas"
-                membros = {i for i, g in grupos.items() if g == grupo}
+            if mantidas is not None:   # rajada já revisada: vale o que o usuário manteve (vazio = "Descartar todas")
                 melhores = (melhores - membros) | (mantidas & membros)
+            elif len(membros & mantidas_antes) >= 2:
+                # Parecidas mantidas juntas numa revisão anterior: ficam todas e
+                # o grupo só volta à revisão se chegou foto nova (que cai em
+                # quase iguais, com as mantidas como sugestão).
+                melhores = (melhores - membros) | (membros & mantidas_antes)
         casa = classificacao.calcular_casa([(l["lat"], l["lng"]) for l in fotos if l["lat"] is not None])
 
         with self.banco.lock:

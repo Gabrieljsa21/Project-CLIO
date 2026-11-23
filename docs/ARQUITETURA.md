@@ -172,6 +172,13 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - O middleware HTTP registra toda ação (POST) e toda consulta lenta (mais de 2 s) ou com erro, com o tempo; `POST /api/log` recebe da tela os erros de JavaScript (`error`, `unhandledrejection`) e os avisos mostrados (`Clio.aviso`). Tudo no log da CLIO, para acompanhar o uso sem o usuário precisar descrever.
 - 0.18.0: o log saiu do repositório para `%LOCALAPPDATA%\Ecossistema\CLIO\Logs\AAAA-MM-DD.log` (30 dias), padrão do ecossistema definido no CLAUDE.md global. `registro.py` é o modelo copiado pelos outros projetos (sem pacote compartilhado, para não acoplar os repositórios).
 
+## Parecidas mantidas (0.29.0, 2026-11-23)
+
+- Problema: a decisão de uma rajada só vale enquanto não foi aplicada (`revisoes.aplicada = 0`). Depois do Aplicar, um grupo em que o usuário manteve duas ou mais voltava a ter "a mais nítida" e as outras caíam de novo em Quase iguais.
+- Tabela `parecidas_mantidas` (por SHA-256, sobrevive a mover arquivos e ao Aplicar). `Analise._marcar_parecidas` sincroniza com as decisões pendentes: 2+ mantidas etiqueta as mantidas; o resto do grupo (ou o grupo refeito com uma só) perde a etiqueta.
+- Na reclassificação, grupo sem decisão pendente com 2+ etiquetadas fica com todas as etiquetadas como melhores: sem foto nova, ninguém cai em Quase iguais e o grupo some da revisão; com foto nova, ela cai e o grupo volta com as etiquetadas como sugestão (mesmo se a nova for mais nítida, para o usuário vê-la).
+- Na criação da tabela, uma carga única etiqueta as mantidas das decisões já aplicadas com 2+ (biblioteca real: 158 grupos, 356 fotos; Quase iguais pendentes de 240 para 109).
+
 ## Pendências
 
 Ver `docs/TODO.md`.

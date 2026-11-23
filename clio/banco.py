@@ -136,6 +136,10 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     PRIMARY KEY (tipo, chave)
 );
 
+CREATE TABLE IF NOT EXISTS parecidas_mantidas ( -- quase iguais que o usuário manteve juntas (o grupo só volta com foto nova)
+    sha256 TEXT PRIMARY KEY
+);
+
 CREATE TABLE IF NOT EXISTS copias (        -- mesma foto com bytes diferentes (recomprimida); fica mesmo depois do descarte
     sha256 TEXT PRIMARY KEY,
     grupo TEXT NOT NULL                    -- menor SHA do conjunto
@@ -155,7 +159,15 @@ class Banco:
         self.conexao = sqlite3.connect(caminho, check_same_thread=False)
         self.conexao.row_factory = sqlite3.Row
         self.conexao.execute("PRAGMA journal_mode=WAL")
+        etiqueta_nova = not self.conexao.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'parecidas_mantidas'").fetchone()
         self.conexao.executescript(ESQUEMA)
+        if etiqueta_nova:   # uma vez: grupos já aplicados com 2+ mantidas também param de voltar
+            self.conexao.execute(
+                "INSERT OR IGNORE INTO parecidas_mantidas (sha256) SELECT a.sha256 FROM revisoes r, json_each(r.manter) j "
+                "JOIN arquivos a ON a.id = j.value WHERE r.tipo = 'quase_iguais' AND r.aplicada = 1 "
+                "AND json_array_length(r.manter) >= 2 AND a.sha256 IS NOT NULL")
+            self.conexao.commit()
         self.lock = threading.Lock()
 
     def executar(self, sql: str, parametros=()) -> sqlite3.Cursor:
