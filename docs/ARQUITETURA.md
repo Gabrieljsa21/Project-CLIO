@@ -182,6 +182,16 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 - 0.29.1: a 0.29.0 etiquetava só na reclassificação, mas o Excluir aplica a decisão antes dela, e a etiqueta nunca era gravada; além disso, o descarte tira a foto do meio de uma sequência e dois grupos já revisados viram um só, que voltava. Agora `revisao._gravar` etiqueta junto com a decisão (mantidas entram, descartadas saem; `banco.etiquetar_parecidas`), qualquer quantidade de mantidas conta, e grupo sem decisão pendente com todas as fotos etiquetadas some. Carga única (`PRAGMA user_version` 1) refaz as etiquetas com todas as revisões de quase iguais, na ordem de decisão (biblioteca real: 625 fotos; pendentes de 4 para 1, uma foto nunca revisada). Log da reclassificação: grupos escondidos e cada grupo que volta, com as fotos novas.
 
+## Categorias calibradas (0.31.0, 2026-11-23)
+
+- Calibração com a biblioteca real (folhas de miniaturas por categoria e por mudança, testando prompts sobre os vetores salvos, sem reabrir fotos). Achados: Prints era quase só captura de jogo; Dia a dia tinha ~300 capturas de jogo e artes com confiança < 0,30; Memes era arte de anime e desenho a lápis.
+- Decisões do usuário: categoria **Jogos** separada de Prints; **Memes** renomeada para **Artes** (id `artes`; `PRAGMA user_version` 2 migra `categoria`, `categoria_manual` e `categoria_ia`).
+- Jogos: prompts de jogo (sem "personagem 3D", que puxava arte de anime 2D) e tudo da pasta Steam (`categoria_final(..., steam=True)`, depois de quase iguais). Artes ganhou prompts de ilustração de anime, fan art e desenho a lápis.
+- `CATEGORIAS_TELA` (prints, jogos): foto com câmera que a IA põe em tela é reavaliada sem essas categorias em `Clip.classificar`; se a segunda opção é de pessoa (selfie no escuro), fica nela; senão segue tela e `categoria_final` a manda para Dia a dia (foto de monitor). Só 730 de 3.856 fotos têm câmera no EXIF (o Takeout perde), então a regra é rede de segurança.
+- `LIMIAR_CONFIANCA_IA` 0,30 para 0,25: as fotos entre os dois eram retratos e festas reais. Descartado: prompts de documento de identidade (puxavam cartas de jogo de tabuleiro e fotos de monitor; só 2 identidades na biblioteca).
+- Prompts mudaram, classificação refeita: `Analise._refazer_ia_se_mudou` compara `Clip.assinatura()` (hash dos prompts) com a tabela `estado` e reclassifica todos os vetores salvos (5.713 fotos em segundos).
+- Resultado: Jogos 2.270, Prints 1.839 para 146, Dia a dia 535 para 198, Grupos 497 para 404 (cenas de jogo).
+
 ## Pendências
 
 Ver `docs/TODO.md`.

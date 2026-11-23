@@ -43,8 +43,12 @@ CATEGORIAS = [
      "prompts": ["a screenshot of a phone screen", "a screenshot of a computer screen", "a screenshot of a chat conversation"]},
     {"id": "documentos", "nome": "Documentos", "grupo": "utilitarios", "info": "Papéis, recibos, notas fiscais, quadros.",
      "prompts": ["a photo of a document", "a photo of a receipt", "a photo of handwritten notes", "a photo of a whiteboard"]},
-    {"id": "memes", "nome": "Memes", "grupo": "utilitarios", "info": "Memes, figurinhas, ilustrações e imagens com texto.",
-     "prompts": ["a meme with text", "a cartoon illustration", "an anime drawing", "a sticker", "digital art"]},
+    {"id": "jogos", "nome": "Jogos", "grupo": "utilitarios", "info": "Capturas de jogos (as da pasta Steam sempre).",
+     "prompts": ["a screenshot of a video game", "a video game screenshot with a HUD and menus",
+                 "a screenshot of a 3D video game"]},
+    {"id": "artes", "nome": "Artes", "grupo": "utilitarios", "info": "Ilustrações, desenhos, memes e figurinhas.",
+     "prompts": ["a meme with text", "a cartoon illustration", "an anime drawing", "a sticker", "digital art",
+                 "an anime illustration of a character", "fan art", "a pencil sketch"]},
 
     {"id": "video_curto", "nome": "Curtos", "grupo": "videos", "info": "Até 10 segundos.", "prompts": []},
     {"id": "video_medio", "nome": "Médios", "grupo": "videos", "info": "De 10 a 60 segundos.", "prompts": []},
@@ -57,6 +61,8 @@ CATEGORIAS = [
 ]
 
 POR_ID = {c["id"]: c for c in CATEGORIAS}
+# Capturas de tela: foto com câmera não entra nelas (é foto de uma tela).
+CATEGORIAS_TELA = {"prints", "jogos"}
 GRUPO_POR_ID = {g["id"]: g for g in GRUPOS}
 
 

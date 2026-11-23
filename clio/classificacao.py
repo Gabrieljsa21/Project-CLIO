@@ -26,13 +26,14 @@ from clio.config import (
     RAJADA_SEGUNDOS,
     RAJADA_SIMILARIDADE_IA,
 )
+from clio.categorias import CATEGORIAS_TELA
 from clio.midia import distancia_dhash
 
 _NOME_PRINT = re.compile(r"screenshot|screen[ _-]?shot|captura|print[ _-]?screen|^scr_|^snip", re.IGNORECASE)
 # Proporções de tela comuns (altura/largura do lado maior pelo menor).
 _PROPORCOES_TELA = (16 / 9, 16 / 10, 19.5 / 9, 20 / 9, 19 / 9, 18 / 9, 21 / 9, 4 / 3)
 # Categorias em que pouca nitidez é normal (céu liso, texto, desenho).
-_SEM_TESTE_NITIDEZ = {"paisagens", "prints", "documentos", "memes"}
+_SEM_TESTE_NITIDEZ = {"paisagens", "prints", "jogos", "documentos", "artes"}
 _VIRAM_VIAGEM = {"paisagens", "cidade", "dia_a_dia", "comida"}
 
 
@@ -234,7 +235,7 @@ def melhores_das_rajadas(fotos: list[dict], grupos: dict[int, int], luz: dict[in
 
 
 def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
-                    casa: tuple[float, float] | None) -> str:
+                    casa: tuple[float, float] | None, steam: bool = False) -> str:
     """Decide a categoria de um arquivo a partir dos dados já calculados."""
     if arquivo.get("categoria_manual"):
         return arquivo["categoria_manual"]
@@ -248,11 +249,13 @@ def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
         return "prints"
     if rajada_descartada:
         return "quase_iguais"
+    if steam:
+        return "jogos"   # tudo na pasta Steam é captura de jogo
 
     ia = arquivo.get("categoria_ia")
     confianca = arquivo.get("confianca") or 0
     categoria = ia if ia and confianca >= LIMIAR_CONFIANCA_IA else "dia_a_dia"
-    if ia == "prints" and arquivo.get("camera"):
+    if ia in CATEGORIAS_TELA and arquivo.get("camera"):
         categoria = "dia_a_dia"  # foto de uma tela tirada com câmera não é print
 
     nitidez = arquivo.get("nitidez")

@@ -16,7 +16,7 @@ import numpy as np
 import truststore
 from PIL import Image
 
-from clio.categorias import CATEGORIAS
+from clio.categorias import CATEGORIAS, CATEGORIAS_TELA, POR_ID
 from clio.config import PASTA_MODELOS
 
 log = logging.getLogger("clio.ia")
@@ -149,11 +149,34 @@ class Clip:
         saida = self._visao.run([nome_saida], {self._visao.get_inputs()[0].name: lote})[0]
         return _normalizar(saida.astype(np.float32))
 
-    def classificar(self, embeddings: np.ndarray) -> list[tuple[str, float]]:
-        """Para cada foto: (categoria, confiança = probabilidade do softmax)."""
+    def classificar(self, embeddings: np.ndarray, com_camera: list[bool] | None = None) -> list[tuple[str, float]]:
+        """Para cada foto: (categoria, confiança = probabilidade do softmax).
+
+        Foto com câmera que a IA acha que é tela (print ou jogo): se, sem as
+        categorias de tela, ela é de pessoa (selfie no escuro, retrato com luz
+        de jogo), fica nessa; senão segue como tela e a regra de
+        `categoria_final` a manda para Dia a dia (foto de um monitor)."""
         logits = _ESCALA_LOGIT * embeddings @ self._textos.T
-        logits -= logits.max(axis=1, keepdims=True)
-        probabilidades = np.exp(logits)
-        probabilidades /= probabilidades.sum(axis=1, keepdims=True)
-        melhores = probabilidades.argmax(axis=1)
-        return [(self._categorias[i], float(linha[i])) for i, linha in zip(melhores, probabilidades)]
+        resultado = _melhores(logits, self._categorias)
+        tela = np.array([c in CATEGORIAS_TELA for c in self._categorias])
+        for n, (categoria, _) in enumerate(resultado):
+            if com_camera and com_camera[n] and categoria in CATEGORIAS_TELA:
+                sem_tela = _melhores(np.where(tela, -np.inf, logits[n:n + 1]), self._categorias)[0]
+                if POR_ID[sem_tela[0]]["grupo"] == "pessoas":
+                    resultado[n] = sem_tela
+        return resultado
+
+    @staticmethod
+    def assinatura() -> str:
+        """Muda quando os prompts mudam: aí a classificação salva é refeita."""
+        import hashlib
+        import json
+        prompts = {c["id"]: c["prompts"] for c in CATEGORIAS if c["prompts"]}
+        return hashlib.sha1(json.dumps(prompts, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def _melhores(logits: np.ndarray, categorias: list[str]) -> list[tuple[str, float]]:
+    logits = logits - logits.max(axis=1, keepdims=True)
+    probabilidades = np.exp(logits)
+    probabilidades /= probabilidades.sum(axis=1, keepdims=True)
+    return [(categorias[i], float(linha[i])) for i, linha in zip(probabilidades.argmax(axis=1), probabilidades)]

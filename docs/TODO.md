@@ -2,9 +2,9 @@
 
 Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 
-## Calibrar a IA com fotos reais
-- **Prioridade:** Alta · **Complexidade:** Baixa · **Status:** Takeout importado (E:\Fotos); falta conferir as categorias com o usuário
-- Os limiares (`LIMIAR_CONFIANCA_IA`, `LIMIAR_NITIDEZ`) e os prompts foram ajustados com uma pasta de teste quase sem fotos reais.
+## Calibrar Borradas
+- **Prioridade:** Baixa · **Complexidade:** Baixa
+- `LIMIAR_NITIDEZ` ainda é o da pasta de teste; conferir a categoria Borradas (34 fotos) com o usuário. As outras categorias foram calibradas na 0.31.0.
 
 ## Pessoas por rosto (sem marcação do Google)
 - **Prioridade:** Baixa · **Complexidade:** Alta

@@ -136,6 +136,11 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     PRIMARY KEY (tipo, chave)
 );
 
+CREATE TABLE IF NOT EXISTS estado (        -- valores soltos (ex.: assinatura dos prompts da IA)
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS exposicao (     -- pixels perdidos (pretos ou brancos) da miniatura, por SHA
     sha256 TEXT PRIMARY KEY,
     perdida REAL NOT NULL
@@ -177,9 +182,14 @@ class Banco:
         self.conexao.row_factory = sqlite3.Row
         self.conexao.execute("PRAGMA journal_mode=WAL")
         self.conexao.executescript(ESQUEMA)
-        if self.conexao.execute("PRAGMA user_version").fetchone()[0] < 1:
+        versao = self.conexao.execute("PRAGMA user_version").fetchone()[0]
+        if versao < 1:
             self._carregar_parecidas()
-            self.conexao.execute("PRAGMA user_version = 1")
+        if versao < 2:   # 0.31.0: Memes virou Artes
+            for coluna in ("categoria", "categoria_manual", "categoria_ia"):
+                self.conexao.execute(f"UPDATE arquivos SET {coluna} = 'artes' WHERE {coluna} = 'memes'")
+            self.conexao.execute("PRAGMA user_version = 2")
+            self.conexao.commit()
         self.lock = threading.Lock()
 
     def _carregar_parecidas(self) -> None:

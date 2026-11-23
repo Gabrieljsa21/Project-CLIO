@@ -157,3 +157,22 @@ def test_mal_exposta_e_relativa_ao_grupo():
     assert c.mal_expostas({1: 0.05, 2: 0.40}) == {2}
     fotos = [{"id": 1, "nitidez": 900}, {"id": 2, "nitidez": 300}]
     assert c.melhores_das_rajadas(fotos, {1: 1, 2: 1}, {1: 0.6, 2: 0.1}) == {2}
+
+
+def test_jogos_pela_pasta_steam_e_tela_com_camera():
+    assert c.categoria_final(_foto(categoria_ia="paisagens"), duplicata=False, rajada_descartada=False,
+                             casa=None, steam=True) == "jogos"
+    assert _final(_foto(categoria_ia="jogos", confianca=0.9, camera="Samsung")) == "dia_a_dia"   # foto de um monitor
+    assert _final(_foto(categoria_ia="jogos", confianca=0.9, camera=None)) == "jogos"
+
+
+def test_foto_com_camera_confundida_com_jogo_volta_para_pessoas():
+    from clio.ia import Clip
+    clip = Clip.__new__(Clip)
+    clip._categorias = ["selfies", "jogos", "comida"]
+    clip._textos = np.eye(3, dtype=np.float32)
+    selfie_escura = np.array([[0.30, 0.31, 0.0]], dtype=np.float32)   # jogo por pouco; sem tela, selfie
+    monitor = np.array([[0.0, 0.31, 0.30]], dtype=np.float32)         # sem tela, comida: segue como tela
+    assert clip.classificar(selfie_escura, [True])[0][0] == "selfies"
+    assert clip.classificar(selfie_escura, [False])[0][0] == "jogos"
+    assert clip.classificar(monitor, [True])[0][0] == "jogos"

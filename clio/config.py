@@ -27,7 +27,7 @@ ARQUIVOS_SISTEMA = {"desktop.ini", "thumbs.db", ".ds_store"}
 LADO_MINIATURA = 256
 
 # Limiares de classificação. Calibrados à mão; ajustar com fotos reais.
-LIMIAR_CONFIANCA_IA = 0.30       # abaixo disso a foto vai para "Dia a dia"
+LIMIAR_CONFIANCA_IA = 0.25       # abaixo disso a foto vai para "Dia a dia" (0,30 deixava retratos reais lá)
 LIMIAR_NITIDEZ = 60.0            # variância do Laplaciano numa versão de 512 px
 DISTANCIA_VIAGEM_KM = 150.0      # distância da "casa" (lugar com mais fotos)
 RAJADA_SEGUNDOS = 30             # fotos com até 30 s de diferença...

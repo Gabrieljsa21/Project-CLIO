@@ -19,6 +19,7 @@ import numpy as np
 
 from clio import steam
 from clio.banco import Banco
+from clio.categorias import CATEGORIAS_TELA
 
 FRACAO_PRINTS_ALBUM = 0.6
 SIMILARIDADE_MINIMA = 0.86
@@ -59,7 +60,7 @@ def sugestoes(banco: Banco, raiz: str) -> list[dict]:
             por_album[linha["nome"]].append(linha["arquivo_id"])
     usados: set[int] = set()
     for album, ids in por_album.items():
-        prints = sum(1 for i in ids if categorias[i] == "prints")
+        prints = sum(1 for i in ids if categorias[i] in CATEGORIAS_TELA)
         candidatos = livres(ids)
         if len(ids) >= 5 and prints / len(ids) >= FRACAO_PRINTS_ALBUM and candidatos:
             resultado.append({"jogo": album, "fonte": "album", "ids": candidatos})
@@ -70,7 +71,7 @@ def sugestoes(banco: Banco, raiz: str) -> list[dict]:
         "SELECT id, embedding, categoria FROM arquivos WHERE raiz = ? AND embedding IS NOT NULL "
         "AND categoria != 'copia_album'", (raiz,))
     rotulados = [(l["id"], por_id[l["id"]]) for l in linhas if l["id"] in por_id]
-    alvos = [l for l in linhas if l["categoria"] == "prints" and l["id"] not in por_id
+    alvos = [l for l in linhas if l["categoria"] in CATEGORIAS_TELA and l["id"] not in por_id
              and l["id"] not in decididos and l["id"] not in usados]
     if rotulados and alvos:
         vetores = {l["id"]: np.frombuffer(l["embedding"], dtype=np.float32) for l in linhas}

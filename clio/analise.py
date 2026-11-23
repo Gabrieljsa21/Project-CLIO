@@ -19,6 +19,7 @@ from PIL import Image
 
 from clio import biblioteca as estrutura, classificacao, preferencias, steam, takeout as takeout_zip
 from clio.banco import Banco
+from clio.categorias import CATEGORIAS_TELA
 from clio.config import (
     ARQUIVOS_SISTEMA,
     EXTENSOES_FOTO,
@@ -128,6 +129,7 @@ class Analise:
                     for dados in resultados:
                         dados.pop("_miniatura", None)
                         self.banco.salvar_arquivo(dados)
+            self._refazer_ia_se_mudou()
             self.fase, self.detalhe = "classificando", ""
             self._gravar_pessoas(raiz, takeout)
             self.reclassificar(raiz)
@@ -286,6 +288,27 @@ class Analise:
         self.banco.salvar_arquivo(dados)
         log.info("Foto girada (%s): %s", "horário" if horario else "anti-horário", caminho)
 
+    def _refazer_ia_se_mudou(self) -> None:
+        """Prompts novos (categoria nova, renomeada ou ajustada) valem também
+        para as fotos já analisadas: refaz a classificação com os vetores
+        salvos, sem reabrir as fotos (segundos para a biblioteca toda)."""
+        assinatura = Clip.assinatura()
+        salva = self.banco.consultar("SELECT valor FROM estado WHERE chave = 'prompts_ia'")
+        if salva and salva[0]["valor"] == assinatura:
+            return
+        if not self.clip.carregar():
+            return
+        linhas = self.banco.consultar("SELECT id, embedding, camera FROM arquivos WHERE embedding IS NOT NULL")
+        if linhas:
+            vetores = np.stack([np.frombuffer(l["embedding"], dtype=np.float32) for l in linhas])
+            resultado = self.clip.classificar(vetores, [bool(l["camera"]) for l in linhas])
+            with self.banco.lock:
+                self.banco.conexao.executemany("UPDATE arquivos SET categoria_ia = ?, confianca = ? WHERE id = ?",
+                                               [(c, p, l["id"]) for l, (c, p) in zip(linhas, resultado)])
+                self.banco.conexao.commit()
+        self.banco.executar("INSERT OR REPLACE INTO estado (chave, valor) VALUES ('prompts_ia', ?)", (assinatura,))
+        log.info("IA: classificação refeita com os prompts novos (%d fotos)", len(linhas))
+
     def _aplicar_ia(self, resultados: list[dict]) -> None:
         if self.clip.estado != "pronta":
             return
@@ -294,7 +317,8 @@ class Analise:
             return
         try:
             embeddings = self.clip.embeddings([d["_miniatura"] for d in fotos])
-            for dados, vetor, (categoria, confianca) in zip(fotos, embeddings, self.clip.classificar(embeddings)):
+            com_camera = [bool(d.get("camera")) for d in fotos]
+            for dados, vetor, (categoria, confianca) in zip(fotos, embeddings, self.clip.classificar(embeddings, com_camera)):
                 dados["embedding"] = vetor.astype(np.float32).tobytes()
                 dados["categoria_ia"], dados["confianca"] = categoria, confianca
         except Exception:
@@ -431,7 +455,7 @@ class Analise:
 
         fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
                  and l["id"] not in duplicatas and l["id"] not in copias_album]
-        soltas = {l["id"] for l in fotos if l["categoria_ia"] != "prints"
+        soltas = {l["id"] for l in fotos if l["categoria_ia"] not in CATEGORIAS_TELA
                   and estrutura.origem(Path(l["caminho"]), raiz)[0] != "steam"
                   and not classificacao.parece_print(l["nome"], l["camera"], l["largura"], l["altura"])}
         grupos = classificacao.agrupar_rajadas(fotos, soltas)
@@ -489,6 +513,7 @@ class Analise:
                         duplicata=linha["id"] in duplicatas,
                         rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
                         casa=casa,
+                        steam=estrutura.origem(Path(linha["caminho"]), raiz)[0] == "steam",
                     )
                 self.banco.conexao.execute(
                     "UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?",

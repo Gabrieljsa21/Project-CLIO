@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-23
+
+### Adicionado
+- **Categoria Jogos** (decisão do usuário na calibração): capturas de jogo saem de Prints, que fica só para telas de celular e PC. Tudo da pasta Steam vai para Jogos. Na biblioteca atual: Jogos 2.270, Prints de 1.839 para 146.
+- Mudar os prompts da IA refaz a classificação das fotos já analisadas, com os vetores salvos (sem reabrir as fotos).
+
+### Alterado
+- **Memes virou Artes** (ilustrações, desenhos, memes e figurinhas), com prompts para arte de anime e desenho a lápis.
+- **Categorias calibradas com a biblioteca real:** confiança mínima da IA de 0,30 para 0,25 (retratos e festas reais saem do Dia a dia, que cai de 535 para 198). Foto com câmera que a IA confunde com jogo volta para Selfies, Grupos ou Retratos quando é de pessoa; foto de monitor fica no Dia a dia.
+
 ## [0.30.0] - 2026-11-23
 
 ### Adicionado
