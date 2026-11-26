@@ -78,6 +78,23 @@ Clio.comparar = {
     return Object.entries(conta).sort((a, b) => b[1] - a[1]);
   },
 
+  /* Por que a cópia que fica foi escolhida, na ordem da regra do servidor
+     (`resolver_copias`): maior resolução, origem, arquivo maior. `campo`
+     destaca na ficha o dado que decidiu (pedido do usuário, 2026-11-26:
+     "poderia conferir se a seleção está correta só de ver as infos"). */
+  motivo(g, manter) {
+    if (!manter.size) return { texto: 'Excluir todas', campo: null };
+    if (manter.size > 1) return { texto: manter.size === g.itens.length ? 'Manter todas' : `Manter ${manter.size}`, campo: null };
+    const fica = g.itens.find((i) => manter.has(i.id));
+    const outras = g.itens.filter((i) => !manter.has(i.id));
+    if (!g.manter && this.origem && fica.origem === this.origem) return { texto: `Manter ${this.origem}`, campo: 'origem' };
+    const area = (i) => (i.largura || 0) * (i.altura || 0);
+    if (outras.every((o) => area(fica) > area(o))) return { texto: 'Maior resolução', campo: 'resolucao' };
+    if (outras.some((o) => area(o) > area(fica))) return { texto: 'Menor resolução', campo: null };   // escolha sua contra a regra
+    if (outras.every((o) => o.origem !== fica.origem)) return { texto: `Origem ${fica.origem}`, campo: 'origem' };
+    return { texto: 'Arquivo maior', campo: 'tamanho' };
+  },
+
   lista() {
     const origens = this.origensPendentes();
     if (this.origem && !origens.some(([o]) => o === this.origem)) this.origem = null;
@@ -90,18 +107,30 @@ Clio.comparar = {
       </div>` : '';
     const linhas = this.grupos.map((g, n) => {
       const manter = this.manterNaLista(g);
-      const miniaturas = g.itens.map((i) => `
-        <div class="comp-mini ${manter.has(i.id) ? 'manter' : 'descartar'}">
+      const { texto, campo } = this.motivo(g, manter);
+      const fichas = g.itens.map((i) => {
+        const fica = manter.has(i.id);
+        const destaque = (c) => (fica && campo === c ? ' class="decisivo"' : '');
+        const data = i.data_foto ? new Date(i.data_foto * 1000).toLocaleDateString('pt-BR') : '';
+        return `
+        <div class="dup-ficha ${fica ? 'manter' : 'descartar'}">
           ${i.miniatura ? `<img src="/api/miniatura/${i.id}${this.v(i.id)}" loading="lazy" alt="">` : '<div class="falso"></div>'}
-          <span>${i.origem}</span>
-        </div>`).join('');
-      return `<div class="comp-linha ${g.manter ? 'decidida' : ''}" data-n="${n}">${miniaturas}
-        <span class="comp-estado">${g.manter ? 'Decidido' : 'Sugestão'}</span></div>`;
+          <div class="dup-info">
+            <span class="dup-selo">${fica ? 'Manter' : 'Excluir'}</span>
+            <span${destaque('resolucao')}>${i.largura && i.altura ? `${i.largura}×${i.altura}` : 'Sem resolução'}</span>
+            <span${destaque('tamanho')}>${i.tamanho ? Clio.formatarBytes(i.tamanho) : ''}${data ? ` · ${data}` : ''}</span>
+            <span${destaque('origem')}>${i.origem}</span>
+            <span class="dup-nome" title="${i.nome.replace(/"/g, '&quot;')}">${i.nome}</span>
+          </div>
+        </div>`;
+      }).join('');
+      return `<div class="comp-linha ${g.manter ? 'decidida' : ''}" data-n="${n}">${fichas}
+        <div class="dup-motivo"><b>${texto}</b><span>${g.manter ? 'Decidido' : 'Sugestão'}</span></div></div>`;
     }).join('');
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Duplicatas <span class="contador" style="--cor:#e9a35f">${Clio.formatarNumero(this.grupos.length)}</span>
-          <span class="info" title="Arquivos idênticos, ou a mesma foto recomprimida (a cópia do Google de um print da Steam, o reenvio pelo WhatsApp). A sugestão mantém o print da pasta Steam ou, nas fotos, a cópia do Google Fotos (traz data, GPS e pessoas no .json). Clique numa linha para escolher outra.">ⓘ</span></h2>
+          <span class="info" title="Arquivos idênticos, ou a mesma foto recomprimida (a cópia do Google de um print da Steam, o reenvio pelo WhatsApp). A sugestão fica com a maior resolução; empatada, a origem (Steam, depois Google Fotos, que traz data, GPS e pessoas no .json) e por fim o arquivo maior. O motivo aparece à direita de cada linha, e o dado que decidiu fica em dourado. Clique numa linha para escolher outra.">ⓘ</span></h2>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo"><div class="comp-lista">${linhas}</div></div>
@@ -280,7 +309,7 @@ Clio.comparar = {
   descricao(item) {
     const partes = [];
     if (item.largura && item.altura) partes.push(`${item.largura}×${item.altura}`);
-    if (item.tamanho) partes.push(item.tamanho >= 1e6 ? `${(item.tamanho / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.round(item.tamanho / 1e3)} KB`);
+    if (item.tamanho) partes.push(Clio.formatarBytes(item.tamanho));
     if (item.nitidez) partes.push(`nitidez ${Math.round(item.nitidez)}`);
     if (item.data_foto) partes.push(new Date(item.data_foto * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }));
     partes.push(item.origem);

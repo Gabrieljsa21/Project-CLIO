@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-11-26
+
+### Alterado
+- **Lista de duplicatas com as informações para conferir** (pedido do usuário: "essa tela fraca, sem info relevante p o espaço dela. Eu poderia conferir se a seleção está correta só de ver as infos"): cada cópia mostra resolução, tamanho, data, origem e nome do arquivo, com o dado que decidiu em dourado, e a linha diz o motivo da escolha ("Maior resolução", "Origem Steam", "Arquivo maior"). "Menor resolução" avisa quando a cópia mantida é a pior.
+- Tamanhos abaixo de 1 MB aparecem em KB (antes, "0 MB").
+
 ## [0.31.1] - 2026-11-26
 
 ### Corrigido

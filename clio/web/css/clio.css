@@ -314,11 +314,18 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 }
 .comp-linha:hover { border-color: var(--prata); }
 .comp-linha.decidida { opacity: .6; }
-.comp-mini { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--texto-fraco); }
-.comp-mini img, .comp-mini .falso { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 2px solid transparent; }
-.comp-mini.manter img { border-color: var(--ouro); }
-.comp-mini.descartar img { opacity: .45; }
-.comp-estado { margin-left: auto; font-size: 12px; color: var(--texto-fraco); }
+.dup-ficha { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 0 1 300px; }
+.dup-ficha img, .dup-ficha .falso { width: 84px; height: 84px; flex: none; object-fit: cover; border-radius: 6px; border: 2px solid transparent; }
+.dup-ficha.manter img { border-color: var(--ouro); }
+.dup-ficha.descartar img { opacity: .45; }
+.dup-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
+.dup-ficha.manter .dup-info { color: var(--texto); }
+.dup-info .decisivo { color: var(--ouro); font-weight: 600; }
+.dup-selo { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-fraco); }
+.dup-ficha.manter .dup-selo { color: var(--ouro); }
+.dup-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.dup-motivo { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: var(--texto-fraco); flex: none; }
+.dup-motivo b { color: var(--texto); font-weight: 600; font-size: 13px; }
 .comp-fim { text-align: center; display: flex; flex-direction: column; gap: 6px; padding: 26px 18px; }
 .comp-fim-numero { font-size: 44px; font-weight: 600; color: var(--ouro); font-variant-numeric: tabular-nums; }
 .comp-fim-detalhe { color: var(--texto-fraco); font-size: 13px; margin-top: 6px; }

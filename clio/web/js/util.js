@@ -65,7 +65,9 @@ Clio.aviso = function (texto, tipo = '', acao = null) {
 
 Clio.formatarBytes = function (bytes) {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB`;
-  return `${Math.round(bytes / 1e6)} MB`;
+  if (bytes >= 1e7) return `${Math.round(bytes / 1e6)} MB`;
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1).replace('.', ',')} MB`;
+  return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 };
 
 Clio.formatarNumero = (n) => n.toLocaleString('pt-BR');
