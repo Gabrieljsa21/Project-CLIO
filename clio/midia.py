@@ -59,6 +59,13 @@ def nitidez(imagem: Image.Image) -> float:
     return float(cv2.Laplacian(np.asarray(copia), cv2.CV_64F).var())
 
 
+def assinatura_pixels(imagem: Image.Image) -> np.ndarray:
+    """Miniatura cinza de 48×48 suavizada: duas cópias da mesma foto em
+    resoluções diferentes dão quase o mesmo vetor."""
+    pequena = np.asarray(imagem.convert("L").resize((48, 48), Image.BILINEAR), dtype=np.float32)
+    return cv2.GaussianBlur(pequena, (3, 3), 0)
+
+
 def luz_perdida(imagem: Image.Image) -> float:
     """Fração de pixels pretos (< 20) ou estourados (> 245): mede exposição."""
     cinza = np.asarray(imagem.convert("L"))

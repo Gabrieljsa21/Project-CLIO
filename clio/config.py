@@ -35,6 +35,7 @@ RAJADA_DHASH_MAX = 12            # ...e diferença de imagem até 12 bits (de 64
 RAJADA_SIMILARIDADE_IA = 0.92    # ou embeddings do CLIP quase iguais
 RAJADA_CLIP_MINIMO = 0.84        # dHash parecido com CLIP abaixo disto é outra cena (imagem escura engana o dHash)
 COPIA_DHASH_REDUZIDA = 2         # a mesma foto em resolução menor (WhatsApp): dHash a até 2 bits
+COPIA_DIFERENCA_PIXELS = 1.6     # ...ou miniaturas iguais nos pixels (0 a 255; a mesma foto dá até 1,4, outra foto 9+)
 COPIA_SIMILARIDADE_IA = 0.995    # mesma foto recomprimida (cópia do Google): mesma resolução, dHash igual e CLIP acima disto
 RAJADA_DHASH_COPIA = 4           # a mesma foto em duas rajadas (cópia reenviada): juntam num grupo
 PARECIDA_SIMILARIDADE_IA = 0.95  # mesma cena em qualquer data (cortada, editada, baixada de novo); prints de jogo ficam de fora

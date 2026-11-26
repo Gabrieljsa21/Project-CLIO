@@ -29,7 +29,7 @@ from clio.config import (
 )
 from clio.ia import Clip
 from clio.midia import (analisar_foto, analisar_video, chave_takeout, data_do_nome, girar_arquivo, ler_json_takeout,
-                        luz_perdida, sha256_arquivo)
+                        assinatura_pixels, luz_perdida, sha256_arquivo)
 
 log = logging.getLogger("clio.analise")
 
@@ -405,6 +405,26 @@ class Analise:
             log.info("%s: grupos %s juntados em %s (%s)", tipo, sorted(chaves), chave,
                      "decisões somadas" if vale else "volta para a revisão")
 
+    @staticmethod
+    def _diferenca_pixels():
+        """Diferença média de pixels entre as miniaturas de duas fotos (com
+        cache só durante uma reclassificação; poucas centenas de pares)."""
+        cache: dict[str, np.ndarray | None] = {}
+
+        def assinatura(sha: str):
+            if sha not in cache:
+                try:
+                    with Image.open(caminho_miniatura(sha)) as imagem:
+                        cache[sha] = assinatura_pixels(imagem)
+                except OSError:
+                    cache[sha] = None
+            return cache[sha]
+
+        def diferenca(a: dict, b: dict) -> float:
+            va, vb = assinatura(a["sha256"]), assinatura(b["sha256"])
+            return float("inf") if va is None or vb is None else float(np.abs(va - vb).mean())
+        return diferenca
+
     def luz_perdida(self, sha_de: dict[int, str]) -> dict[int, float]:
         """Exposição das fotos (pela miniatura, com cache por SHA na tabela
         `exposicao`). Só as dos grupos de quase iguais: é lá que ela decide."""
@@ -437,7 +457,7 @@ class Analise:
             (r["tipo"], r["chave"]): set(json.loads(r["manter"]))
             for r in self.banco.consultar("SELECT tipo, chave, manter FROM revisoes WHERE aplicada = 0")
         }
-        copia = classificacao.chaves_de_copia(linhas)
+        copia = classificacao.chaves_de_copia(linhas, self._diferenca_pixels())
         antes = {r["sha256"]: r["grupo"] for r in self.banco.consultar("SELECT sha256, grupo FROM copias")}
         sha_de = {l["id"]: l["sha256"] for l in linhas if l["id"] in copia}
         recomprimidas = {copia[i] for i, s in sha_de.items() if copia[i] != s}   # só nelas a decisão pode mudar

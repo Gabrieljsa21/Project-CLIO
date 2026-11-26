@@ -118,6 +118,22 @@ def test_mesma_foto_reduzida_tem_a_mesma_chave_de_copia():
     assert chaves[3] == "S3" and chaves[4] == "S4"
 
 
+def test_reduzida_confirmada_pelos_pixels_com_proporcao_arredondada_diferente():
+    a = np.array([1, 0, 0, 0], dtype=np.float32)
+    b = np.array([0.988, 0.154, 0, 0], dtype=np.float32)   # CLIP 0,988: abaixo de 0,995
+    linhas = [
+        {"id": 1, "sha256": "S1", "erro": None, "largura": 4128, "altura": 2322, "dhash": "ed731e563ea60423", "embedding": a},
+        {"id": 2, "sha256": "S2", "erro": None, "largura": 1032, "altura": 581, "dhash": "ed731e563ea60423", "embedding": b},
+        {"id": 3, "sha256": "S3", "erro": None, "largura": 2064, "altura": 1161, "dhash": "ed731e563ea60423",
+         "embedding": np.array([0.988, -0.154, 0, 0], dtype=np.float32)},
+    ]
+    pixels = {"S1": 0.0, "S2": 0.8, "S3": 12.0}   # S3: outra foto
+    diferenca = lambda x, y: abs(pixels[x["sha256"]] - pixels[y["sha256"]])  # noqa: E731
+    chaves = c.chaves_de_copia(linhas, diferenca)
+    assert chaves[1] == chaves[2] == "S1" and chaves[3] == "S3"
+    assert c.chaves_de_copia(linhas)[2] == "S2"   # sem os pixels, o CLIP sozinho não basta
+
+
 def test_duplicata_fica_com_a_maior_resolucao(tmp_path):
     from clio.analise import Analise
 

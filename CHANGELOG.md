@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-11-26
+
+### Corrigido
+- **A mesma foto em outra resolução aparecia em Quase iguais** (relato do usuário: "em quase iguais, tem varias imagens identicas porem de proporcao diferente"): a original e a cópia reduzida (ex.: 4128×2322 e 1032×581) não viravam duplicata, porque a proporção arredondava diferente e o CLIP das duas ficava abaixo do exigido. Agora a CLIP compara os pixels das miniaturas, e elas vão para Duplicatas, ficando a maior resolução. Na biblioteca atual: 42 grupos de duplicatas novos, e Quase iguais cai de 116 para 80.
+
 ## [0.31.0] - 2026-11-23
 
 ### Adicionado

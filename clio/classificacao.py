@@ -8,12 +8,14 @@ correção manual > outros > duplicata > vídeo > print > quase igual > borrada
 
 import math
 import re
+from collections.abc import Callable
 from collections import Counter
 
 import numpy as np
 
 from clio.config import (
     COPIA_DHASH_REDUZIDA,
+    COPIA_DIFERENCA_PIXELS,
     COPIA_SIMILARIDADE_IA,
     DISTANCIA_VIAGEM_KM,
     EXPOSICAO_TOLERANCIA,
@@ -78,7 +80,7 @@ def _distancias_dhash(hashes: list[str]) -> np.ndarray:
     return bits @ (1 - bits).T + (1 - bits) @ bits.T
 
 
-def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
+def chaves_de_copia(linhas: list[dict], diferenca: Callable[[dict, dict], float] | None = None) -> dict[int, str]:
     """Chave de cópia de cada arquivo: o SHA-256 ou, para a mesma foto
     recomprimida, o menor SHA do conjunto (pedido do usuário, 2026-11-15:
     "tem foto duplicada da steam e google fotos ainda"). O Google Fotos
@@ -90,7 +92,14 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
     Também a mesma foto reduzida (pedido do usuário, 2026-11-16: "fotos que
     são as mesmas mas em resolução diferente"; o WhatsApp manda 864×1152 da
     foto de 3456×4608): mesma proporção, dHash a até COPIA_DHASH_REDUZIDA bits
-    (reduzir muda um bit ou outro; medido: 0 e 1) e o mesmo CLIP."""
+    (reduzir muda um bit ou outro; medido: 0 e 1) e o mesmo CLIP.
+
+    Na resolução diferente, `diferenca(a, b)` (pixels das miniaturas) também
+    confirma: o CLIP da original e da reduzida fica entre 0,96 e 0,995
+    (pedido do usuário, 2026-11-26: "tem varias imagens identicas porem de
+    proporcao diferente" em Quase iguais). Medido: a mesma foto dá até 1,4;
+    fotos diferentes em resolução diferente, 9 ou mais. A proporção é
+    comparada com 1% de folga (4128×2322 e 1032×581 arredondavam diferente)."""
     chave = {l["id"]: l["sha256"] for l in linhas if l["sha256"] and not l["erro"]}
     pai: dict[str, str] = {}
 
@@ -99,13 +108,14 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
             sha = pai[sha]
         return sha
 
-    baldes: dict[tuple, list[dict]] = {}   # mesma proporção e orientação
+    baldes: dict[tuple, list[dict]] = {}   # proporção (de 1 em 1%) e orientação
     for linha in linhas:
         largura, altura = linha.get("largura"), linha.get("altura")
         if linha["id"] in chave and linha.get("dhash") and linha.get("embedding") is not None and largura and altura:
-            proporcao = round(1000 * min(largura, altura) / max(largura, altura))
+            proporcao = round(100 * min(largura, altura) / max(largura, altura))
             baldes.setdefault((proporcao, largura >= altura), []).append(linha)
-    for lista in baldes.values():
+    for (proporcao, deitada), lista in baldes.items():
+        lista = lista + baldes.get((proporcao + 1, deitada), [])   # vizinho: 56,2% e 56,3% caem em baldes diferentes
         if len({l["sha256"] for l in lista}) < 2:
             continue
         distancia = _distancias_dhash([l["dhash"] for l in lista])
@@ -115,7 +125,12 @@ def chaves_de_copia(linhas: list[dict]) -> dict[int, str]:
             if mesma_resolucao and distancia[n, m] > 0:
                 continue   # na mesma resolução, só o dHash igual (rajada parecida não é cópia)
             sa, sb = raiz(a["sha256"]), raiz(b["sha256"])
-            if sa != sb and float(np.dot(a["embedding"], b["embedding"])) >= COPIA_SIMILARIDADE_IA:
+            if sa == sb:
+                continue
+            mesma = float(np.dot(a["embedding"], b["embedding"])) >= COPIA_SIMILARIDADE_IA
+            if not mesma and not mesma_resolucao and diferenca is not None:
+                mesma = diferenca(a, b) <= COPIA_DIFERENCA_PIXELS
+            if mesma:
                 pai[max(sa, sb)] = min(sa, sb)
     return {i: raiz(sha) for i, sha in chave.items()}
 
