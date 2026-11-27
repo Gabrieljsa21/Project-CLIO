@@ -473,8 +473,12 @@ class Analise:
             self.banco.conexao.commit()
         duplicatas, copias_album, albuns = self.resolver_copias(linhas, raiz, decisoes, copia)
 
+        from clio import revisao   # import tardio: revisao importa analise
+        sobras = set(revisao.sobras(self.banco, raiz))   # cópias de fotos já excluídas: vão no próximo Excluir
+        if sobras:
+            log.info("quase_iguais: %d cópias de fotos já excluídas esperam o próximo Excluir", len(sobras))
         fotos = [l for l in linhas if l["tipo"] == "foto" and not l["erro"]
-                 and l["id"] not in duplicatas and l["id"] not in copias_album]
+                 and l["id"] not in duplicatas and l["id"] not in copias_album and l["id"] not in sobras]
         soltas = {l["id"] for l in fotos if l["categoria_ia"] not in CATEGORIAS_TELA
                   and estrutura.origem(Path(l["caminho"]), raiz)[0] != "steam"
                   and not classificacao.parece_print(l["nome"], l["camera"], l["largura"], l["altura"])}
@@ -527,6 +531,8 @@ class Analise:
             for linha in linhas:
                 if linha["id"] in copias_album:
                     categoria = COPIA_ALBUM
+                elif linha["id"] in sobras:
+                    categoria = "quase_iguais"
                 else:
                     categoria = classificacao.categoria_final(
                         linha,

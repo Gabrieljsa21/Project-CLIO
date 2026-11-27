@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from clio import biblioteca as estrutura, classificacao
+from clio.config import NOME_PASTA_SAIDA
+from clio.google_fotos import sha_com_cache
 from clio.analise import caminho_miniatura
 from clio.banco import Banco, etiquetar_parecidas
 
@@ -163,16 +165,72 @@ def aceitar_sugestoes(banco: Banco, raiz: Path, tipo: str, origem: str | None = 
     return len(pendentes)
 
 
-def ids_para_descartar(banco: Banco) -> list[int]:
+def _shas(banco: Banco, ids: set[int]) -> dict[int, str]:
+    lista = sorted(ids)
+    resultado = {}
+    for inicio in range(0, len(lista), 500):
+        parte = lista[inicio:inicio + 500]
+        for linha in banco.consultar(f"SELECT id, sha256 FROM arquivos WHERE sha256 IS NOT NULL AND id IN "
+                                     f"({','.join('?' * len(parte))})", parte):
+            resultado[linha["id"]] = linha["sha256"]
+    return resultado
+
+
+def _shas_mantidos(banco: Banco) -> set[str]:
+    """SHAs que o usuário manteve em alguma revisão (nunca saem sozinhos)."""
     ids: set[int] = set()
-    for linha in banco.consultar("SELECT descartar FROM revisoes WHERE aplicada = 0"):
-        ids.update(json.loads(linha["descartar"]))
+    for linha in banco.consultar("SELECT manter FROM revisoes"):
+        ids.update(json.loads(linha["manter"]))
+    return set(_shas(banco, ids).values())
+
+
+def sobras(banco: Banco, raiz: Path) -> list[int]:
+    """Cópias de fotos que o usuário já excluiu na revisão e que continuam na
+    biblioteca: o Takeout grava a mesma foto em cada álbum, e até a 0.32.0 o
+    Excluir movia só a oficial. A cópia de álbum seguinte virava a oficial e
+    voltava a Quase iguais a cada Excluir (relato do usuário, 2026-11-27: "os
+    14 itens de Quase iguais que acabei de revisar continuam reaparecendo").
+    Casadas pelo SHA do arquivo em `Clio/Descartadas` (só os com o mesmo nome
+    de algum arquivo da biblioteca, para não ler a pasta inteira)."""
+    por_nome: dict[str, list] = defaultdict(list)
+    for linha in banco.consultar("SELECT id, nome, sha256 FROM arquivos WHERE raiz = ? AND sha256 IS NOT NULL",
+                                 (str(raiz),)):
+        por_nome[linha["nome"].lower()].append(linha)
+    descartadas = raiz / NOME_PASTA_SAIDA / "Descartadas"
+    lixeira = descartadas / "Lixeira do Google"   # separada, não excluída pelo usuário
+    excluidos: set[str] = set()
+    for linha in banco.consultar("SELECT destino FROM operacoes WHERE desfeita = 0 AND destino LIKE ?",
+                                 (str(descartadas) + os.sep + "%",)):
+        destino = Path(linha["destino"])
+        if destino.name.lower() not in por_nome or destino.is_relative_to(lixeira) or not destino.exists():
+            continue
+        excluidos.add(sha_com_cache(banco, destino))
+    excluidos -= _shas_mantidos(banco)
+    return sorted(l["id"] for lista in por_nome.values() for l in lista if l["sha256"] in excluidos)
+
+
+def ids_para_descartar(banco: Banco, raiz: Path) -> list[int]:
+    """O que o Excluir move: as descartadas das decisões; nas de quase iguais,
+    também as outras cópias da mesma foto (mesmo SHA, em outro álbum), porque
+    o usuário excluiu a foto, não uma das pastas dela; e as `sobras`."""
+    ids: set[int] = set()
+    quase: set[int] = set()
+    for linha in banco.consultar("SELECT tipo, descartar FROM revisoes WHERE aplicada = 0"):
+        descartar = json.loads(linha["descartar"])
+        ids.update(descartar)
+        if linha["tipo"] == "quase_iguais":
+            quase.update(descartar)
+    shas = set(_shas(banco, quase).values()) - _shas_mantidos(banco)
+    for sha in shas:
+        ids.update(l["id"] for l in banco.consultar("SELECT id FROM arquivos WHERE raiz = ? AND sha256 = ?",
+                                                    (str(raiz), sha)))
+    ids.update(sobras(banco, raiz))
     return sorted(ids)
 
 
 def resumo(banco: Banco, raiz: Path) -> dict:
     """Andamento da revisão e o que "Aplicar" vai mover."""
-    descartar = ids_para_descartar(banco)
+    descartar = ids_para_descartar(banco, raiz)
     tamanho = prints = 0
     pasta_steam = str(raiz / estrutura.PASTA_STEAM) + os.sep
     for inicio in range(0, len(descartar), 500):
@@ -185,4 +243,4 @@ def resumo(banco: Banco, raiz: Path) -> dict:
     for tipo in TIPOS:
         lista = grupos(banco, raiz, tipo)
         por_tipo[tipo] = {"grupos": len(lista), "decididos": sum(1 for g in lista if g["manter"] is not None)}
-    return {"descartar": len(descartar), "bytes": tamanho, "steam": prints, **por_tipo}
+    return {"descartar": len(descartar), "bytes": tamanho, "steam": prints, "sobras": len(sobras(banco, raiz)), **por_tipo}

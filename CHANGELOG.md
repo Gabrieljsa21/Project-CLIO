@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-11-27
+
+### Corrigido
+- **Quase iguais revisados voltando a cada Excluir** (relato do usuário: "os 14 itens de Quase iguais que acabei de revisar continuam reaparecendo"): o Takeout guarda a mesma foto em cada álbum, e o Excluir movia só uma das cópias. A cópia do álbum seguinte virava a oficial e voltava para a revisão. Agora excluir uma foto leva junto as cópias dela nas pastas de álbum.
+- As cópias que já tinham ficado de exclusões antigas (182 na biblioteca, 158 MB, por decisão do usuário) saem da revisão e vão no próximo Excluir, que diz quantas são. Sem grupo para revisar, o card de Quase iguais abre direto o Excluir.
+
 ## [0.32.0] - 2026-11-26
 
 ### Alterado

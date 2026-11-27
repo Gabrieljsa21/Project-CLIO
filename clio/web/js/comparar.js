@@ -19,7 +19,12 @@ Clio.comparar = {
       Clio.aviso(erro.message, 'erro');
       return;
     }
-    if (!this.grupos.length) { Clio.aviso('Nada para revisar aqui', 'ok'); return; }
+    if (!this.grupos.length) {
+      // Sem grupo, mas com exclusão pendente (cópias de fotos já excluídas): vai direto ao Excluir.
+      const { descartar } = await Clio.api('/api/revisao-resumo');
+      if (descartar) { this.ativo = true; this.final(); } else Clio.aviso('Nada para revisar aqui', 'ok');
+      return;
+    }
     this.ativo = true;
     if (tipo === 'duplicatas') this.lista();
     else this.irPara(this.proximoPendente(0));
@@ -470,6 +475,8 @@ Clio.comparar = {
         <div>para excluir · ${Clio.formatarBytes(r.bytes)} liberados</div>
         <div class="comp-fim-detalhe">
           Duplicatas ${r.duplicatas.decididos}/${r.duplicatas.grupos} · Quase iguais ${r.quase_iguais.decididos}/${r.quase_iguais.grupos}
+          ${r.sobras ? `· ${Clio.formatarNumero(r.sobras)} cópias de álbum
+            <span class="info" title="Cópias, nas pastas de álbum do Takeout, de fotos que você já excluiu numa revisão. No Google é o mesmo item; saem junto para não voltarem à revisão.">ⓘ</span>` : ''}
           <span class="info" title="As excluídas vão para Fotos\\Clio\\Descartadas, com as subpastas de origem. Nada é apagado de verdade e o Desfazer volta o último lote. Quando tiver certeza, apague essa pasta para liberar o espaço.">ⓘ</span>
         </div>
       </div>

@@ -494,7 +494,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         raiz = _raiz_pronta()
         if organizador.rodando:
             raise HTTPException(409, "Aguarde a operação atual terminar")
-        ids = revisao.ids_para_descartar(banco)
+        ids = revisao.ids_para_descartar(banco, raiz)
         if not ids:
             raise HTTPException(409, "Nada para descartar")
 

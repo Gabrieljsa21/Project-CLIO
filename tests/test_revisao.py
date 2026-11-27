@@ -78,7 +78,7 @@ def test_aceitar_sugestoes_e_aplicar_com_desfazer(tmp_path):
     Analise(banco, clip=None).reclassificar(raiz)
     assert revisao.aceitar_sugestoes(banco, raiz, "duplicatas") == 1
     assert revisao.aceitar_sugestoes(banco, raiz, "quase_iguais") == 1
-    descartar = revisao.ids_para_descartar(banco)
+    descartar = revisao.ids_para_descartar(banco, raiz)
     assert set(descartar) == {ids["celular"], ids["r2"]}
     org = Organizador(banco)
     org.descartar(raiz, descartar)
@@ -132,7 +132,7 @@ def test_descartar_todas_do_grupo(tmp_path):
     analise.reclassificar(raiz)
     grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
     revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [])
-    assert set(revisao.ids_para_descartar(banco)) == {ids["r1"], ids["r2"]}
+    assert set(revisao.ids_para_descartar(banco, raiz)) == {ids["r1"], ids["r2"]}
     analise.reclassificar(raiz)
     cats = _categorias(banco)
     assert cats["r1.jpg@Celular"] == "quase_iguais" and cats["r2.jpg@Celular"] == "quase_iguais"
@@ -169,7 +169,7 @@ def test_aceitar_mantendo_a_origem_escolhida(tmp_path):
     Analise(banco, clip=None).reclassificar(raiz)
     assert revisao.grupos(banco, raiz, "duplicatas")[0]["sugeridas"] == [ids["ano"]]   # Google Fotos
     assert revisao.aceitar_sugestoes(banco, raiz, "duplicatas", origem="Celular") == 1
-    assert ids["ano"] in revisao.ids_para_descartar(banco) and ids["celular"] not in revisao.ids_para_descartar(banco)
+    assert ids["ano"] in revisao.ids_para_descartar(banco, raiz) and ids["celular"] not in revisao.ids_para_descartar(banco, raiz)
 
 
 def test_origem_ausente_fica_com_a_sugestao():
@@ -197,7 +197,7 @@ def test_rajadas_juntadas_somam_as_decisoes(tmp_path):
     grupos = revisao.grupos(banco, raiz, "quase_iguais")
     assert len(grupos) == 1
     assert set(grupos[0]["manter"]) == {ids["r1"], w2}
-    assert set(revisao.ids_para_descartar(banco)) == {ids["r2"], w1}
+    assert set(revisao.ids_para_descartar(banco, raiz)) == {ids["r2"], w1}
 
 
 def test_copia_recomprimida_do_google_vira_duplicata_do_print_da_steam(tmp_path):
@@ -219,7 +219,7 @@ def test_copia_recomprimida_do_google_vira_duplicata_do_print_da_steam(tmp_path)
     grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
     assert {i["id"] for i in grupo["itens"]} == {steam, google} and grupo["sugeridas"] == [steam]
     revisao.decidir(banco, raiz, "duplicatas", grupo["chave"], [steam])
-    assert revisao.ids_para_descartar(banco) == [google]
+    assert revisao.ids_para_descartar(banco, raiz) == [google]
     # Descartada a cópia do Google, o Limpar Google ainda sabe que ela fica na Steam.
     banco.executar("DELETE FROM arquivos WHERE id = ?", (google,))
     assert google_fotos._onde_fica(banco, raiz, "GOOGLE") == "Steam"
@@ -242,7 +242,7 @@ def test_decisao_antiga_de_duplicata_leva_a_copia_recomprimida(tmp_path):
     grupo = revisao.grupos(banco, raiz, "duplicatas")[0]
     assert {i["id"] for i in grupo["itens"]} == {steam, igual, recomprimida}
     assert grupo["manter"] == [steam]
-    assert set(revisao.ids_para_descartar(banco)) == {igual, recomprimida}
+    assert set(revisao.ids_para_descartar(banco, raiz)) == {igual, recomprimida}
 
 
 def test_resumo_conta_os_prints_da_steam(tmp_path):
@@ -291,3 +291,56 @@ def test_mantidas_em_grupos_separados_nao_voltam_juntas(tmp_path):
     banco.executar("DELETE FROM arquivos WHERE id = ?", (ids["r2"],))   # a descartada saiu da biblioteca
     analise.reclassificar(raiz)
     assert revisao.grupos(banco, raiz, "quase_iguais") == []
+
+
+def _foto_real(banco, raiz, relativo, conteudo, **extra):
+    import hashlib
+    return _registrar(banco, raiz, relativo, hashlib.sha256(conteudo).hexdigest(), conteudo, **extra)
+
+
+def test_excluir_leva_as_copias_de_album_e_nao_volta(tmp_path):
+    """A mesma foto em três pastas do Takeout: excluída na revisão, saem as
+    três (antes a cópia de álbum seguinte virava a oficial e voltava)."""
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    analise = Analise(banco, clip=None)
+    fica = _foto_real(banco, raiz, "Google Fotos/Fotos de 2021/fica.jpg", b"fica", data_foto=5000.0, nitidez=900.0)
+    sai = [_foto_real(banco, raiz, f"Google Fotos/{pasta}/sai.jpg", b"sai", data_foto=5002.0, nitidez=100.0)
+           for pasta in ("Fotos de 2021", "Casamento", "Eu")]
+    analise.reclassificar(raiz)
+    grupo = revisao.grupos(banco, raiz, "quase_iguais")[0]
+    revisao.decidir(banco, raiz, "quase_iguais", grupo["chave"], [fica])
+    assert set(revisao.ids_para_descartar(banco, raiz)) == set(sai)
+    org = Organizador(banco)
+    org.descartar(raiz, revisao.ids_para_descartar(banco, raiz))
+    _esperar(org)
+    banco.executar("UPDATE revisoes SET aplicada = 1")
+    analise.reclassificar(raiz)
+    assert revisao.grupos(banco, raiz, "quase_iguais") == []
+    assert revisao.ids_para_descartar(banco, raiz) == []
+
+
+def test_sobra_de_exclusao_antiga_vai_no_proximo_excluir(tmp_path):
+    """Biblioteca já com a sobra (a 0.32.0 movia só a oficial): ela não volta
+    para a revisão e entra no próximo Excluir; foto mantida nunca é sobra."""
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    analise = Analise(banco, clip=None)
+    fica = _foto_real(banco, raiz, "Google Fotos/Fotos de 2021/fica.jpg", b"fica", data_foto=5000.0, nitidez=900.0)
+    oficial = _foto_real(banco, raiz, "Google Fotos/Fotos de 2021/sai.jpg", b"sai", data_foto=5002.0, nitidez=100.0)
+    sobra = _foto_real(banco, raiz, "Google Fotos/Eu/sai.jpg", b"sai", data_foto=5002.0, nitidez=100.0)
+    analise.reclassificar(raiz)
+    revisao.decidir(banco, raiz, "quase_iguais", revisao.grupos(banco, raiz, "quase_iguais")[0]["chave"], [fica])
+    org = Organizador(banco)
+    org.descartar(raiz, [oficial])   # como fazia a 0.32.0: só a oficial
+    _esperar(org)
+    banco.executar("UPDATE revisoes SET aplicada = 1")
+    analise.reclassificar(raiz)
+    assert revisao.grupos(banco, raiz, "quase_iguais") == []
+    assert revisao.ids_para_descartar(banco, raiz) == [sobra]
+    assert revisao.resumo(banco, raiz)["descartar"] == 1
+
+    # Se o usuário tivesse mantido essa foto em alguma revisão, não seria sobra.
+    banco.executar("INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES ('duplicatas', 'x', ?, '[]', 1)",
+                   (f"[{sobra}]",))
+    assert revisao.sobras(banco, raiz) == []

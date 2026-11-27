@@ -73,7 +73,7 @@ def _do_json(foto: Path, jsons: list[str]) -> dict | None:
     return None
 
 
-def _sha(banco: Banco, arquivo: Path) -> str:
+def sha_com_cache(banco: Banco, arquivo: Path) -> str:
     """SHA-256 com cache por caminho + tamanho + data (as descartadas não
     estão na tabela `arquivos`)."""
     info = arquivo.stat()
@@ -132,7 +132,7 @@ def _base(banco: Banco, raiz: Path) -> list[dict]:
                 "titulo": dados["titulo"],
                 "caminho": str(arquivo),
                 "pasta": arquivo.parent.name,
-                "fica": _onde_fica(banco, raiz, _sha(banco, arquivo)),
+                "fica": _onde_fica(banco, raiz, sha_com_cache(banco, arquivo)),
             })
     _cache.update(assinatura=assinatura, itens=itens)
     return itens
