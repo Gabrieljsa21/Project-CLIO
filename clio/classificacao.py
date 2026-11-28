@@ -261,7 +261,10 @@ def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
     if arquivo["tipo"] == "video":
         return categoria_video(arquivo.get("duracao"))
     if parece_print(arquivo["nome"], arquivo.get("camera"), arquivo.get("largura"), arquivo.get("altura")):
-        return "prints"
+        # Captura de jogo também se chama "Screenshot"/"Captura de Tela": aí
+        # vale a IA (pedido do usuário, 2026-11-28: "N vejo diferença entre
+        # Jogos e Prints"; 70 das 129 de Prints eram jogo).
+        return "jogos" if arquivo.get("categoria_ia") == "jogos" else "prints"
     if rajada_descartada:
         return "quase_iguais"
     if steam:

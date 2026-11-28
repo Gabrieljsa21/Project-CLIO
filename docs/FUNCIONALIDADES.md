@@ -27,12 +27,17 @@ Ctrl+A (ou "Todas") marca todas.
 - **Confirmar** (Enter): estão no lugar certo. A categoria vira manual, a IA não
   muda mais, e elas saem de A conferir.
 - **Mudar**: leva as marcadas para a categoria escolhida (o arquivo fica onde
-  está). "Devolver para a IA" apaga a correção manual.
+  está). "Devolver para a IA" apaga a correção manual. **+ Nova categoria**, no
+  fim do seletor, pede o nome e o grupo (Pessoas, Momentos, Lugares ou
+  Utilitários), cria a categoria e move as marcadas para ela. Categoria sua não
+  recebe nada da IA: as fotos entram só pelo Mudar.
 - **Excluir** (canto esquerdo, com confirmação): as marcadas e as cópias delas
   nas pastas de álbum vão para `Clio/Descartadas`, com Desfazer; prints da Steam
   saem também da Steam Cloud, com a HESTIA ligada.
 
-A tela muda na hora e continua aberta. O 📂 de cada miniatura abre o Explorer
+A tela muda na hora e continua aberta. **Ver grande**: duplo clique, o ⤢ da
+miniatura (ao passar o mouse) ou Espaço (a última clicada) abrem a foto ampliada,
+com ← → para andar e Esc para fechar. O 📂 de cada miniatura abre o Explorer
 com o arquivo selecionado; ele também aparece na foto grande da comparação e na
 foto ampliada das coleções. A correção fica no banco e vale nas próximas análises.
 

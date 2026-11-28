@@ -60,7 +60,13 @@ Clio.revisao = {
         ${Clio.demo ? '' : '<button class="bt perigo" id="rev-excluir" disabled>Excluir</button>'}
         <span class="espaco" id="rev-selecao"></span>
         <button class="bt" id="rev-todas" title="Ctrl+A">Todas</button>
-        <select id="rev-destino">${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option>'}</select>
+        <select id="rev-destino">${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option><option value="__nova">+ Nova categoria</option>'}</select>
+        <span class="rev-nova" id="rev-nova" hidden>
+          <input id="rev-nova-nome" maxlength="40" placeholder="Nome" autocomplete="off">
+          <select id="rev-nova-grupo">${Clio.catalogo.grupos.filter((g) => ['pessoas', 'momentos', 'lugares', 'utilitarios'].includes(g.id))
+            .map((g) => `<option value="${g.id}" ${g.id === Clio.categoria(this.categoriaId).grupo ? 'selected' : ''}>${g.nome}</option>`).join('')}</select>
+          <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mudar e ficam conferidas.">ⓘ</span>
+        </span>
         <button class="bt" id="rev-mover" disabled title="Só muda a categoria na CLIO; o arquivo fica onde está">Mudar</button>
         <button class="bt principal" id="rev-confirmar" disabled title="Estão no lugar certo (Enter)">Confirmar</button>
       </div>`);
@@ -79,7 +85,17 @@ Clio.revisao = {
     modal.querySelector('.modal-corpo').scrollTop = rolagem;
     Clio.$('rev-todas').addEventListener('click', () => this.todas());
     Clio.$('rev-confirmar').addEventListener('click', () => this.mudar(this.categoriaId));
-    Clio.$('rev-mover').addEventListener('click', () => this.mudar(Clio.$('rev-destino').value || null));
+    Clio.$('rev-mover').addEventListener('click', () => this.moverOuCriar());
+    Clio.$('rev-destino').addEventListener('change', () => {
+      const nova = Clio.$('rev-destino').value === '__nova';
+      Clio.$('rev-nova').hidden = !nova;
+      Clio.$('rev-mover').textContent = nova ? 'Criar e mover' : 'Mudar';
+      if (nova) Clio.$('rev-nova-nome').focus();
+    });
+    Clio.$('rev-nova-nome').addEventListener('keydown', (e) => {
+      e.stopPropagation();   // digitar o nome não aciona os atalhos da tela
+      if (e.key === 'Enter' && this.marcados.size) this.moverOuCriar();
+    });
     if (!Clio.demo) Clio.$('rev-excluir').addEventListener('click', () => this.excluir());
     this.atualizar();
   },
@@ -108,6 +124,13 @@ Clio.revisao = {
       pasta.addEventListener('click', (e) => { e.stopPropagation(); Clio.mostrarNaPasta(item.id); });
       el.appendChild(pasta);
     }
+    const ver = document.createElement('button');
+    ver.className = 'mini-ver';
+    ver.title = 'Ver grande (duplo clique ou Espaço)';
+    ver.textContent = '⤢';
+    ver.addEventListener('click', (e) => { e.stopPropagation(); Clio.colecoes.ampliar(mostradas, n); });
+    el.appendChild(ver);
+    el.addEventListener('dblclick', () => Clio.colecoes.ampliar(mostradas, n));
     el.addEventListener('click', (e) => {
       if (e.shiftKey && this.ultimo !== null) {   // Shift: marca o intervalo desde o último clique
         const [de, ate] = [Math.min(this.ultimo, n), Math.max(this.ultimo, n)];
@@ -154,6 +177,12 @@ Clio.revisao = {
     if (!Clio.modal.aberto() || Clio.$('modal').dataset.categoria !== this.categoriaId || !Clio.$('rev-confirmar')) return false;
     if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.todas(); return true; }
     if (e.key === 'Enter' && this.marcados.size) { e.preventDefault(); this.mudar(this.categoriaId); return true; }
+    if (e.code === 'Space') {   // Espaço: vê grande a última foto clicada (ou a primeira)
+      e.preventDefault();
+      const mostradas = this.mostradas();
+      if (mostradas.length) Clio.colecoes.ampliar(mostradas, Math.min(this.ultimo ?? 0, mostradas.length - 1));
+      return true;
+    }
     return false;
   },
 
@@ -174,6 +203,24 @@ Clio.revisao = {
     try {
       await Clio.app.corrigirCategoria(ids, destino);
       if (Clio.modal.aberto() && Clio.$('modal').dataset.categoria === this.categoriaId) this.desenhar();
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
+  },
+
+  /* Mudar para a categoria do seletor ou, em "+ Nova categoria", criá-la e
+     mover as marcadas para ela (pedido do usuário, 2026-11-28). */
+  async moverOuCriar() {
+    const destino = Clio.$('rev-destino').value;
+    if (destino !== '__nova') { this.mudar(destino || null); return; }
+    const nome = Clio.$('rev-nova-nome').value.trim();
+    if (!nome) { Clio.aviso('Dê um nome à categoria', 'erro'); Clio.$('rev-nova-nome').focus(); return; }
+    try {
+      const nova = await Clio.api('/api/categorias', { method: 'POST', body: { nome, grupo: Clio.$('rev-nova-grupo').value } });
+      Clio.catalogo = await Clio.api('/api/catalogo');
+      Clio.cards.montar();
+      Clio.aviso(`Categoria ${nova.nome} criada`, 'ok');
+      this.mudar(nova.id);
     } catch (erro) {
       Clio.aviso(erro.message, 'erro');
     }

@@ -18,3 +18,21 @@ def test_mostrar_na_pasta_abre_o_explorer(tmp_path, monkeypatch):
     assert arquivo.is_file()                                  # o arquivo fica onde está
     assert cliente.post("/api/mostrar/2").status_code == 404
     assert chamadas == [chamadas[0]]
+
+
+def test_criar_categoria_propria(tmp_path):
+    from clio import categorias
+    try:
+        cliente = TestClient(api.criar_app(tmp_path / "clio.db"))
+        r = cliente.post("/api/categorias", json={"nome": "  Desenhos ", "grupo": "utilitarios"})
+        assert r.status_code == 200 and r.json()["id"] == "u_desenhos"
+        nomes = [c["nome"] for c in cliente.get("/api/catalogo").json()["categorias"]]
+        assert "Desenhos" in nomes
+        assert cliente.post("/api/categorias", json={"nome": "desenhos", "grupo": "momentos"}).status_code == 409
+        assert cliente.post("/api/categorias", json={"nome": "Lixo", "grupo": "limpeza"}).status_code == 400
+        assert cliente.post("/api/categorias", json={"nome": " ", "grupo": "momentos"}).status_code == 400
+        # Reabrir a CLIO carrega a categoria do banco.
+        api.criar_app(tmp_path / "clio.db")
+        assert "u_desenhos" in categorias.POR_ID
+    finally:
+        categorias.definir_do_usuario([])

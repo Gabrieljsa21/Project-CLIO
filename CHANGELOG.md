@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-28
+
+### Adicionado
+- **Categorias suas** (pedido do usuário: "quero poder criar categorias, as vezes eu tiro foto de desenhos q desenhei"): na tela de uma categoria, "+ Nova categoria" no seletor pede o nome e o grupo, cria o card e move as fotos marcadas. A IA não põe nada nelas; as fotos entram pelo Mudar.
+- **Ver a foto grande na tela da categoria** (pedido do usuário: "visualizar a imagem maximizada de forma fácil, sem precisar ir pra pasta"): duplo clique, o ⤢ da miniatura ou Espaço abrem a foto ampliada, com ← → e Esc.
+
+### Corrigido
+- **Prints e Jogos misturados** (relato do usuário: "N vejo diferença entre Jogos e Prints"): captura de jogo com nome de print ("Screenshot_...", "Captura de Tela") ia para Prints mesmo com a IA dizendo jogo. Agora vai para Jogos; na biblioteca, 70 das 129 fotos de Prints eram jogo.
+
 ## [0.33.0] - 2026-11-27
 
 ### Adicionado

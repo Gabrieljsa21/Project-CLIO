@@ -66,6 +66,33 @@ CATEGORIAS_TELA = {"prints", "jogos"}
 GRUPO_POR_ID = {g["id"]: g for g in GRUPOS}
 
 
+# Grupos onde o usuário pode criar categoria (vídeos e limpeza são por regra).
+GRUPOS_DO_USUARIO = ("pessoas", "momentos", "lugares", "utilitarios")
+USUARIO: list[dict] = []   # categorias criadas pelo usuário (tabela categorias_usuario)
+
+
+def definir_do_usuario(linhas) -> None:
+    """Categorias criadas pelo usuário (pedido, 2026-11-28: "quero poder criar
+    categorias, as vezes eu tiro foto de desenhos q desenhei"). Sem prompts:
+    a IA não põe nada nelas; entram só pelo Mudar/Confirmar (categoria manual)."""
+    for antiga in USUARIO:
+        POR_ID.pop(antiga["id"], None)
+    USUARIO[:] = [{"id": l["id"], "nome": l["nome"], "grupo": l["grupo"], "info": "Categoria sua: a IA não põe fotos aqui.",
+                   "prompts": [], "propria": True} for l in linhas]
+    POR_ID.update({c["id"]: c for c in USUARIO})
+
+
+def id_novo(nome: str, existentes) -> str:
+    """`u_<nome sem acento>`, com sufixo se já existir."""
+    import re
+    import unicodedata
+    base = "u_" + re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower()).strip("_")
+    candidato, n = base, 2
+    while candidato in existentes:
+        candidato, n = f"{base}_{n}", n + 1
+    return candidato
+
+
 def pasta_destino(categoria_id: str) -> str:
     """Caminho relativo dentro de `Clio/`: `<Grupo>/<Categoria>`."""
     categoria = POR_ID[categoria_id]
@@ -76,5 +103,5 @@ def catalogo_publico() -> dict:
     """O que a interface precisa para desenhar os cards."""
     return {
         "grupos": GRUPOS,
-        "categorias": [{k: v for k, v in c.items() if k != "prompts"} for c in CATEGORIAS],
+        "categorias": [{k: v for k, v in c.items() if k != "prompts"} for c in CATEGORIAS + USUARIO],
     }

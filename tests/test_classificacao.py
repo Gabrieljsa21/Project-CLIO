@@ -192,3 +192,25 @@ def test_foto_com_camera_confundida_com_jogo_volta_para_pessoas():
     assert clip.classificar(selfie_escura, [True])[0][0] == "selfies"
     assert clip.classificar(selfie_escura, [False])[0][0] == "jogos"
     assert clip.classificar(monitor, [True])[0][0] == "jogos"
+
+
+def test_captura_com_nome_de_print_vai_para_jogos_quando_a_ia_diz_jogo():
+    tela = {"nome": "Screenshot_160306_000.jpg", "camera": None}
+    assert _final(_foto(**tela, categoria_ia="jogos")) == "jogos"
+    assert _final(_foto(**tela, categoria_ia="prints")) == "prints"
+    assert _final(_foto(**tela, categoria_ia="festas")) == "prints"   # print de conversa com foto de festa
+
+
+def test_categoria_propria_entra_no_catalogo_e_na_pasta():
+    from clio import categorias as k
+    try:
+        k.definir_do_usuario([{"id": k.id_novo("Desenhos à mão", k.POR_ID), "nome": "Desenhos à mão", "grupo": "utilitarios"}])
+        assert k.USUARIO[0]["id"] == "u_desenhos_a_mao"
+        assert k.pasta_destino("u_desenhos_a_mao") == "Utilitários/Desenhos à mão"
+        assert any(c["id"] == "u_desenhos_a_mao" for c in k.catalogo_publico()["categorias"])
+        assert k.id_novo("Desenhos à mão", k.POR_ID) == "u_desenhos_a_mao_2"
+        # Categoria manual vence a IA: é assim que a foto entra numa categoria própria.
+        assert _final(_foto(categoria_manual="u_desenhos_a_mao")) == "u_desenhos_a_mao"
+    finally:
+        k.definir_do_usuario([])
+    assert "u_desenhos_a_mao" not in k.POR_ID

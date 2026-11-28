@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from clio import __version__, aniversarios, colecoes, google_fotos, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
+from clio import categorias
 from clio.categorias import POR_ID, catalogo_publico
 from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_DADOS, PASTA_WEB
 from clio.ia import Clip
@@ -91,6 +92,11 @@ class PedidoLog(BaseModel):
     texto: str
 
 
+class PedidoNovaCategoria(BaseModel):
+    nome: str
+    grupo: str
+
+
 class PedidoIds(BaseModel):
     ids: list[int]
 
@@ -116,6 +122,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     organizador = Organizador(banco)
     capturas = nuvem.Nuvem(banco)
     app.state.banco, app.state.analise, app.state.organizador = banco, analise, organizador
+    categorias.definir_do_usuario(banco.consultar("SELECT id, nome, grupo FROM categorias_usuario ORDER BY criada_em"))
 
     @app.post("/api/log")
     def registrar_log(pedido: PedidoLog):
@@ -131,6 +138,21 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/api/catalogo")
     def catalogo():
         return catalogo_publico()
+
+    @app.post("/api/categorias")
+    def criar_categoria(pedido: PedidoNovaCategoria):
+        nome = " ".join(pedido.nome.split())[:40]
+        if not nome:
+            raise HTTPException(400, "Dê um nome à categoria")
+        if pedido.grupo not in categorias.GRUPOS_DO_USUARIO:
+            raise HTTPException(400, "Grupo inválido")
+        if any(c["nome"].lower() == nome.lower() for c in POR_ID.values()):
+            raise HTTPException(409, f"Já existe a categoria {nome}")
+        novo = categorias.id_novo(nome, POR_ID)
+        banco.executar("INSERT INTO categorias_usuario (id, nome, grupo) VALUES (?, ?, ?)", (novo, nome, pedido.grupo))
+        categorias.definir_do_usuario(banco.consultar("SELECT id, nome, grupo FROM categorias_usuario ORDER BY criada_em"))
+        log_api.info("Categoria criada: %s (%s)", nome, pedido.grupo)
+        return {"id": novo, "nome": nome, "grupo": pedido.grupo}
 
     @app.get("/api/estado")
     def estado():

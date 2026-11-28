@@ -136,6 +136,13 @@ CREATE TABLE IF NOT EXISTS revisoes (      -- decisões da revisão de duplicata
     PRIMARY KEY (tipo, chave)
 );
 
+CREATE TABLE IF NOT EXISTS categorias_usuario ( -- categorias criadas pelo usuário (sem IA)
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    grupo TEXT NOT NULL,
+    criada_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 CREATE TABLE IF NOT EXISTS estado (        -- valores soltos (ex.: assinatura dos prompts da IA)
     chave TEXT PRIMARY KEY,
     valor TEXT NOT NULL
