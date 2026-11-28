@@ -58,6 +58,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 
 - Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Ano → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
 - Coleção concentrada num lugar longe de casa (mais de 5 km) puxa as outras fotos tiradas ali (ⓘ no título mostra quantas).
+- Seção **Viagens**: dias seguidos com fotos a mais de 50 km de casa (pelo GPS), com o nome da cidade e o mês ("Ouro Preto e Mariana · abr 2023"); as fotos sem GPS desses dias entram junto (prints, jogos, artes e documentos não). Abrem, renomeiam e ocultam como qualquer coleção. Só aparecem viagens com fotos que têm localização: na biblioteca atual, 3 (o Takeout e o WhatsApp perdem o GPS da maioria).
 - **Da agenda**: eventos da agenda com fotos naquelas datas. "Criar coleção" usa o nome do evento; se já existe uma coleção com esse nome (RDPA 5.0 → RDPA), as fotos entram nela. "Ignorar" esconde.
 - Na página de uma coleção: **Renomear** (Enter salva, Esc cancela, vazio volta ao nome do álbum) e **Ocultar** (com "Desfazer" no aviso). **Ocultas (N)**, no fim da lista, traz de volta com "Mostrar". Dois álbuns com o mesmo nome novo viram uma coleção só. Aniversários não se renomeia nem se oculta.
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.

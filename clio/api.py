@@ -227,7 +227,8 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             return {"colecoes": {}}
         _, info = colecoes.calcular(banco, str(analise.raiz))
         return {"colecoes": {nome: {"de_lugar": dados["lugar"] is not None, "pelo_lugar": dados["pelo_lugar"],
-                                    "recorrente": dados["recorrente"], "originais": dados["originais"]}
+                                    "recorrente": dados["recorrente"], "viagem": dados["viagem"],
+                                    "originais": dados["originais"]}
                              for nome, dados in info.items()},
                 "ocultas": colecoes.ocultas(banco, str(analise.raiz))}
 

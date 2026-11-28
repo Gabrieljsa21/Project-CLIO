@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-11-28
+
+### Adicionado
+- **Viagens com destino** (pedido do usuário: "Viagens eu acho bem genérico, vc n consegue identificar para onde foi a viagem?"): nas Coleções, a seção Viagens junta os dias seguidos com fotos a mais de 50 km de casa e dá o nome da cidade pelo GPS ("Ouro Preto e Mariana · abr 2023"); as fotos sem GPS desses dias entram junto. A base de cidades (GeoNames) é baixada uma vez e depois funciona sem internet. Na biblioteca atual: 3 viagens, porque o Takeout e o WhatsApp perdem o GPS da maioria das fotos; as do celular, pelo Syncthing, trazem.
+
 ## [0.34.0] - 2026-11-28
 
 ### Adicionado

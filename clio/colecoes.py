@@ -23,6 +23,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+from clio import cidades, viagens
 from clio.banco import Banco
 from clio.classificacao import calcular_casa
 
@@ -88,10 +89,12 @@ def calcular(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, di
     for original, dados in info_original.items():
         if original in ocultas:
             continue
-        atual = info.setdefault(nome[original], {"lugar": None, "pelo_lugar": 0, "recorrente": False, "originais": []})
+        atual = info.setdefault(nome[original], {"lugar": None, "pelo_lugar": 0, "recorrente": False, "viagem": False,
+                                                 "originais": []})
         atual["lugar"] = atual["lugar"] or dados["lugar"]
         atual["pelo_lugar"] += dados["pelo_lugar"]
         atual["recorrente"] = atual["recorrente"] or dados["recorrente"]
+        atual["viagem"] = atual["viagem"] or dados.get("viagem", False)
         atual["originais"].append(original)
     return por_arquivo, info
 
@@ -144,7 +147,7 @@ def _calcular_original(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], di
 
     info: dict[str, dict] = {}
     for colecao, ids in membros.items():
-        info[colecao] = {"lugar": None, "pelo_lugar": 0, "recorrente": colecao in recorrentes}
+        info[colecao] = {"lugar": None, "pelo_lugar": 0, "recorrente": colecao in recorrentes, "viagem": False}
         indices = [posicao[i] for i in ids if i in posicao]
         if len(indices) < MIN_FOTOS_COM_GPS:
             continue
@@ -157,6 +160,13 @@ def _calcular_original(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], di
         no_lugar = set(ids_gps[_distancias_km(lats, lngs, lat0, lng0) <= RAIO_LUGAR_KM].tolist())
         info[colecao].update(lugar=(lat0, lng0), pelo_lugar=len(no_lugar - ids))
         ids |= no_lugar
+
+    # Viagens: coleções com o nome do destino (viagens.py).
+    linhas = [dict(l) for l in banco.consultar(
+        "SELECT id, data_foto, lat, lng, categoria FROM arquivos WHERE raiz = ? AND data_foto IS NOT NULL", (raiz,))]
+    for viagem in viagens.detectar(linhas, casa, cidades.carregar()):
+        membros[viagem["nome"]] |= viagem["ids"]
+        info[viagem["nome"]] = {"lugar": None, "pelo_lugar": 0, "recorrente": False, "viagem": True}
 
     por_arquivo: dict[int, set[str]] = defaultdict(set)
     for colecao, ids in membros.items():

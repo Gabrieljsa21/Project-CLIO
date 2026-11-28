@@ -32,6 +32,17 @@ Clio.colecoes = {
   },
 
   /* Eventos da agenda com fotos naquelas datas: coleção nova ou já existente. */
+  /* Viagens com o nome do destino (pedido do usuário, 2026-11-28), da mais
+     nova para a mais antiga. Abrem como qualquer coleção (Renomear, Ocultar). */
+  secaoViagens(grupos, nomes) {
+    if (!nomes.length) return '';
+    const inicio = (n) => Math.min(...grupos[n].map((i) => i.data_foto || Infinity));
+    nomes.sort((a, b) => inicio(b) - inicio(a));
+    return `<h3 class="col-sub">Viagens
+        <span class="info" title="Dias seguidos com fotos a mais de 50 km de casa, pelo GPS, com o nome da cidade. As fotos sem GPS desses dias entram junto. Só aparecem viagens com fotos que têm localização.">ⓘ</span></h3>
+      <div class="col-grade">${nomes.map((n) => this.ladrilho(n, grupos[n], `${Clio.formatarNumero(grupos[n].length)} fotos`, 'colecao')).join('')}</div>`;
+  },
+
   secaoAgenda() {
     if (!(this.daAgenda || []).length) return '';
     const datas = (dias) => (dias.length > 1 ? `${this.dataCurta(dias[0])} a ${this.dataCurta(dias[dias.length - 1])}` : this.dataCurta(dias[0]))
@@ -133,9 +144,11 @@ Clio.colecoes = {
     } else if (colecao === this.JOGOS) {
       corpo = this.corpoJogos();
     } else if (!colecao) {
-      const nomes = Object.keys(grupos).sort((a, b) => grupos[b].length - grupos[a].length);
+      const viagem = (n) => (this.info[n] || {}).viagem;
+      const nomes = Object.keys(grupos).filter((n) => !viagem(n)).sort((a, b) => grupos[b].length - grupos[a].length);
       corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${this.ladrilhoJogos()}${nomes.map((n) => this.ladrilho(n, grupos[n],
         `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
+      corpo += this.secaoViagens(grupos, Object.keys(grupos).filter(viagem));
       corpo += this.secaoAgenda();
       if ((this.ocultas || []).length) {
         corpo += `<details class="col-ocultas"><summary>Ocultas (${this.ocultas.length})</summary>

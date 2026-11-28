@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from clio import biblioteca as estrutura, classificacao, preferencias, steam, takeout as takeout_zip
+from clio import biblioteca as estrutura, cidades, classificacao, preferencias, steam, takeout as takeout_zip
 from clio.banco import Banco
 from clio.categorias import CATEGORIAS_TELA
 from clio.config import (
@@ -130,6 +130,7 @@ class Analise:
                         dados.pop("_miniatura", None)
                         self.banco.salvar_arquivo(dados)
             self._refazer_ia_se_mudou()
+            cidades.baixar_se_faltar()   # uma vez: nome do destino das viagens (sem internet, segue sem)
             self.fase, self.detalhe = "classificando", ""
             self._gravar_pessoas(raiz, takeout)
             self.reclassificar(raiz)

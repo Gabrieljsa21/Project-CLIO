@@ -46,3 +46,7 @@ uv run pytest
 
 Arquitetura e decisões técnicas em `docs/ARQUITETURA.md`; o que o app faz hoje em
 `docs/FUNCIONALIDADES.md`; pendências em `docs/TODO.md`.
+
+## Créditos
+
+- Nomes das cidades das viagens: [GeoNames](https://www.geonames.org/) (`cities1000`, CC-BY 4.0), baixado uma vez para `data/modelos/cidades.npz`.
