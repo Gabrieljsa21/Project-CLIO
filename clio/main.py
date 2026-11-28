@@ -12,6 +12,8 @@ Log em `%LOCALAPPDATA%\\Ecossistema\\CLIO\\Logs` (ver `registro.py`).
 
 import ctypes
 import json
+import logging
+import os
 import sys
 import threading
 import time
@@ -26,6 +28,9 @@ from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA
 
 URL = f"http://127.0.0.1:{PORTA}/app/"
 ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
+ESPERA_SERVIDOR_S = 2              # ao fechar a janela, quanto o servidor tem para parar sozinho
+
+log = logging.getLogger(__name__)
 
 # Tela enquanto o servidor sobe (Doherty: a janela aparece na hora).
 _CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;
@@ -87,6 +92,9 @@ def _abrir_janela(servidor: uvicorn.Server) -> None:
             time.sleep(0.05)
         janela.load_url(URL)
 
+    # Pelo evento, não pelo retorno do start: a janela pode sumir sem o
+    # start voltar, e o processo ficava vivo com ela oculta.
+    janela.events.closed += lambda: threading.Thread(target=_encerrar, args=(servidor,), daemon=True).start()
     webview.start(_quando_abrir, gui="edgechromium", private_mode=False,
                   storage_path=str(PASTA_DADOS / "janela"))
 
@@ -152,8 +160,21 @@ def main() -> None:
         while True:
             time.sleep(3600)
     _abrir_janela(servidor)
-    # Janela fechada: encerra o servidor junto.
+    _encerrar(servidor)
+
+
+def _encerrar(servidor: uvicorn.Server) -> None:
+    """Janela fechada: encerra o processo de vez (2026-11-28). Antes só pedia
+    ao servidor para parar e esperava o resto terminar; o processo chegou a
+    ficar vivo com a janela oculta, e a engrenagem da GAIA (que traz a janela
+    à frente) não achava janela nenhuma."""
+    log.info("Janela fechada, encerrando")
     servidor.should_exit = True
+    limite = time.time() + ESPERA_SERVIDOR_S
+    while servidor.started and time.time() < limite:
+        time.sleep(0.1)
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":

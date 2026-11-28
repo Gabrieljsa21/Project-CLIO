@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-11-28
+
+### Corrigido
+- **Engrenagem da GAIA não abria a CLIO** (pedido do usuário: "qnd clico na engranagem da CLIO na bandeja, deveria abrir ela. Atualmente to tendo de desligar e ligar"): fechar a janela às vezes deixava o processo vivo com a janela oculta, e a GAIA, achando a CLIO ligada, só tentava trazer à frente uma janela que não aparecia. Agora o fechamento da janela (pelo evento `closed` do pywebview) encerra o processo em até 2 s, mesmo com requisição longa em andamento; a próxima engrenagem sobe a CLIO de novo.
+
 ## [0.35.0] - 2026-11-28
 
 ### Adicionado

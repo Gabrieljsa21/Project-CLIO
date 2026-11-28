@@ -73,7 +73,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 
 ## Janela própria (0.2.0, 2026-11-13)
 
-- **pywebview (WebView2) em vez de aba do navegador.** Pedido do usuário: "prefiro q seja uma janela". O servidor roda numa thread e a janela no processo principal; fechar a janela encerra o servidor. A janela abre na hora com uma tela de "Abrindo" e troca para a página quando o uvicorn fica pronto (Doherty). Dados da WebView (localStorage) em `data/janela/`.
+- **pywebview (WebView2) em vez de aba do navegador.** Pedido do usuário: "prefiro q seja uma janela". O servidor roda numa thread e a janela no processo principal; fechar a janela encerra o processo inteiro (0.35.1): o evento `closed` chama `_encerrar`, que dá 2 s ao uvicorn e faz `os._exit(0)`. Esperar as threads terminarem deixou o processo vivo com a janela oculta, e a bandeja da GAIA, vendo o PID, não religava. A janela abre na hora com uma tela de "Abrindo" e troca para a página quando o uvicorn fica pronto (Doherty). Dados da WebView (localStorage) em `data/janela/`.
 - **Instância única.** Se a porta 8795 já responde, o segundo início só traz a janela existente para a frente.
 - **Escolher pasta** usa `create_file_dialog` da janela; o tkinter em subprocesso fica só para `--navegador`.
 - **Ícone.** `clio/web/icone.ico`, se existir, vira o ícone da janela e da barra de tarefas (WM_SETICON); o processo tem AppUserModelID próprio para não agrupar com outros Python. O emblema da CLIO ainda vai ser criado.
