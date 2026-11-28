@@ -421,10 +421,12 @@ select {
 
 /* ---- duplicatas: escolher a origem a manter (0.15.0) ------------------- */
 .comp-origens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--texto-fraco); font-size: 13px; }
-.comp-origens .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
-.comp-origens .chip:hover { border-color: var(--prata); }
-.comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }
-.comp-origens .chip small { color: var(--texto-fraco); }
+.rev-filtro { display: flex; gap: 6px; margin-left: auto; margin-right: 14px; }
+.rev-vazio { text-align: center; color: var(--texto-fraco); padding: 40px 0; }
+.comp-origens .chip, .rev-filtro .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
+.rev-filtro .chip:hover, .comp-origens .chip:hover { border-color: var(--prata); }
+.rev-filtro .chip.ativo, .comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }
+.rev-filtro .chip small, .comp-origens .chip small { color: var(--texto-fraco); }
 
 /* ---- limpar o Google Fotos (0.16.0) ------------------------------------ */
 #bt-google .contador { margin-left: 4px; }

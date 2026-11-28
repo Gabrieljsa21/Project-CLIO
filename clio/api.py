@@ -91,6 +91,10 @@ class PedidoLog(BaseModel):
     texto: str
 
 
+class PedidoIds(BaseModel):
+    ids: list[int]
+
+
 class PedidoCategoria(BaseModel):
     ids: list[int]
     categoria: str | None   # None devolve a decisão para a IA
@@ -500,22 +504,40 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
         def _marcar_aplicadas():
             banco.executar("UPDATE revisoes SET aplicada = 1 WHERE aplicada = 0")
-            # Prints da Steam excluídos saem também da Steam Cloud (pela HESTIA).
-            prints = [l["destino"] for l in banco.consultar(
-                "SELECT destino FROM operacoes WHERE lote = ? AND destino LIKE ?",
-                (organizador.ultimo_lote, str(raiz / NOME_PASTA_SAIDA / "Descartadas" / steam.PASTA_STEAM / "%")))]
-            if not prints:
-                return
-            if not nuvem.hestia_no_ar():
-                log_api.info("%d prints da Steam excluídos; HESTIA desligada, ficam na nuvem", len(prints))
-                return
-            try:
-                capturas.apagar_excluidas(raiz, prints)
-            except RuntimeError as erro:
-                log_api.warning("Não apagou da Steam Cloud: %s", erro)
+            _apagar_da_nuvem(raiz)
 
         organizador.descartar(raiz, ids, ao_terminar=_marcar_aplicadas)
         return {"descartar": len(ids)}
+
+    def _apagar_da_nuvem(raiz: Path) -> None:
+        """Prints da Steam do último lote excluído saem também da Steam Cloud (pela HESTIA)."""
+        prints = [l["destino"] for l in banco.consultar(
+            "SELECT destino FROM operacoes WHERE lote = ? AND destino LIKE ?",
+            (organizador.ultimo_lote, str(raiz / NOME_PASTA_SAIDA / "Descartadas" / steam.PASTA_STEAM / "%")))]
+        if not prints:
+            return
+        if not nuvem.hestia_no_ar():
+            log_api.info("%d prints da Steam excluídos; HESTIA desligada, ficam na nuvem", len(prints))
+            return
+        try:
+            capturas.apagar_excluidas(raiz, prints)
+        except RuntimeError as erro:
+            log_api.warning("Não apagou da Steam Cloud: %s", erro)
+
+    @app.post("/api/excluir")
+    def excluir(pedido: PedidoIds):
+        """Exclui direto de uma categoria (pedido do usuário, 2026-11-27: "deveria
+        ser possível excluir imagens de vez por dentro das categorias"): vai para
+        `Clio/Descartadas` com as cópias de álbum da mesma foto, num lote que o
+        Desfazer volta; prints da Steam saem também da nuvem."""
+        raiz = _raiz_pronta()
+        if organizador.rodando:
+            raise HTTPException(409, "Aguarde a operação atual terminar")
+        ids = revisao.com_copias(banco, raiz, pedido.ids)
+        if not ids:
+            raise HTTPException(400, "Nada para excluir")
+        organizador.descartar(raiz, ids, ao_terminar=lambda: _apagar_da_nuvem(raiz))
+        return {"excluir": len(ids)}
 
     @app.post("/api/categoria")
     def corrigir(pedido: PedidoCategoria):

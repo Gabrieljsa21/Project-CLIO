@@ -209,6 +209,16 @@ def sobras(banco: Banco, raiz: Path) -> list[int]:
     return sorted(l["id"] for lista in por_nome.values() for l in lista if l["sha256"] in excluidos)
 
 
+def com_copias(banco: Banco, raiz: Path, ids: list[int]) -> list[int]:
+    """Os arquivos e as outras cópias da mesma foto (mesmo SHA, nas pastas de
+    álbum do Takeout): excluir uma foto é excluir todas as pastas dela."""
+    resultado = set(ids)
+    for sha in set(_shas(banco, set(ids)).values()):
+        resultado.update(l["id"] for l in banco.consultar("SELECT id FROM arquivos WHERE raiz = ? AND sha256 = ?",
+                                                          (str(raiz), sha)))
+    return sorted(resultado)
+
+
 def ids_para_descartar(banco: Banco, raiz: Path) -> list[int]:
     """O que o Excluir move: as descartadas das decisões; nas de quase iguais,
     também as outras cópias da mesma foto (mesmo SHA, em outro álbum), porque

@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-11-27
+
+### Adicionado
+- **Conferir categoria em lote** (pedido do usuário: "entrar numa categoria, selecionar várias imagens, p de fato confirmar de qual categorias elas pertencem"): a tela da categoria abre em "A conferir", com Confirmar (Enter) para marcar que estão no lugar certo. A IA não as muda mais, elas ganham o selo "Conferida" e o rodapé diz quantas faltam. Shift+clique marca um intervalo, e Ctrl+A ou o botão "Todas" marca todas.
+- **Excluir por dentro da categoria** (pedido do usuário: "deveria ser possível excluir imagens de vez por dentro das categorias"): com confirmação, as marcadas e as cópias delas nas pastas de álbum vão para `Clio/Descartadas` (com Desfazer); prints da Steam saem também da Steam Cloud. Novo `POST /api/excluir`.
+
+### Alterado
+- Confirmar e Mudar atualizam a grade na hora e a tela continua aberta (antes fechava a cada correção).
+
 ## [0.32.1] - 2026-11-27
 
 ### Corrigido

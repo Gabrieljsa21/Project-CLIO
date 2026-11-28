@@ -63,6 +63,7 @@ Clio.app = {
   teclado(e) {
     if (Clio.colecoes.teclado(e)) return;
     if (Clio.comparar.teclado(e)) return;
+    if (e.target.tagName !== 'SELECT' && Clio.revisao.tecla(e)) return;
     if (e.key === 'Escape' && Clio.modal.aberto()) {
       if (Clio.comparar.ativo) Clio.comparar.fechar(); else Clio.modal.fechar();
       return;

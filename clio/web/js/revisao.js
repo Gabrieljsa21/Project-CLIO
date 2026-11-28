@@ -12,6 +12,10 @@ Clio.modal = {
   aberto() { return !Clio.$('modal-fundo').hidden; },
 };
 
+/* Revisão de uma categoria: conferir em lote (pedido do usuário, 2026-11-27:
+   "entrar numa categoria, selecionar várias imagens, p de fato confirmar de
+   qual categorias elas pertencem"), mudar e excluir. Confirmar grava a
+   categoria como manual: a IA não mexe mais nela, e ela sai de "A conferir". */
 Clio.revisao = {
   abrir(categoriaId) {
     // Duplicatas e quase iguais: revisão grupo a grupo (ficar com o melhor).
@@ -19,71 +23,179 @@ Clio.revisao = {
       Clio.comparar.abrir(categoriaId);
       return;
     }
-    const cat = Clio.categoria(categoriaId);
-    const itens = Clio.visiveis().filter((i) => i.categoria === categoriaId);
-    if (!itens.length) return;
+    this.categoriaId = categoriaId;
+    this.marcados = new Set();
+    this.ultimo = null;
+    this.filtro = this.itens().some((i) => !this.conferida(i)) ? 'conferir' : 'todas';
+    this.desenhar();
+  },
+
+  itens() { return Clio.visiveis().filter((i) => i.categoria === this.categoriaId); },
+  conferida(item) { return item.categoria_manual === this.categoriaId; },
+  mostradas() { return this.itens().filter((i) => this.filtro === 'todas' || !this.conferida(i)); },
+
+  desenhar() {
+    const cat = Clio.categoria(this.categoriaId);
+    const todas = this.itens();
+    if (!todas.length) { Clio.modal.fechar(); return; }
+    const conferidas = todas.filter((i) => this.conferida(i)).length;
     const opcoes = Clio.catalogo.categorias
-      .filter((c) => c.id !== categoriaId)
+      .filter((c) => c.id !== this.categoriaId && !['duplicatas', 'quase_iguais'].includes(c.id))
       .map((c) => `<option value="${c.id}">${Clio.grupoDe(c.id).nome} · ${c.nome}</option>`).join('');
+    const antigo = Clio.$('modal');
+    const corpo = antigo.querySelector('.modal-corpo');
+    const rolagem = corpo && antigo.dataset.categoria === this.categoriaId ? corpo.scrollTop : 0;
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
-        <h2>${cat.nome} <span class="contador" style="--cor:${Clio.grupoDe(categoriaId).cor}">${Clio.formatarNumero(itens.length)}</span>
-          <span class="info" title="Clique nas fotos que estão no lugar errado e escolha a categoria certa. A correção vale nas próximas análises.">ⓘ</span></h2>
+        <h2>${cat.nome} <span class="contador" style="--cor:${Clio.grupoDe(this.categoriaId).cor}">${Clio.formatarNumero(todas.length)}</span>
+          <span class="info" title="Selecione fotos (Shift marca um intervalo, Ctrl+A todas) e confirme que estão no lugar certo, mude a categoria ou exclua. Foto conferida a IA não muda mais.">ⓘ</span></h2>
+        <div class="rev-filtro">
+          <button class="chip ${this.filtro === 'conferir' ? 'ativo' : ''}" data-filtro="conferir">A conferir <small>${Clio.formatarNumero(todas.length - conferidas)}</small></button>
+          <button class="chip ${this.filtro === 'todas' ? 'ativo' : ''}" data-filtro="todas">Todas <small>${Clio.formatarNumero(todas.length)}</small></button>
+        </div>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo"><div class="grade"></div></div>
       <div class="modal-rodape">
-        <span class="espaco" id="rev-selecao">Nenhuma selecionada</span>
+        ${Clio.demo ? '' : '<button class="bt perigo" id="rev-excluir" disabled>Excluir</button>'}
+        <span class="espaco" id="rev-selecao"></span>
+        <button class="bt" id="rev-todas" title="Ctrl+A">Todas</button>
         <select id="rev-destino">${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option>'}</select>
-        <button class="bt principal" id="rev-mover" disabled title="Só muda a categoria na CLIO; o arquivo fica onde está">Mudar categoria</button>
+        <button class="bt" id="rev-mover" disabled title="Só muda a categoria na CLIO; o arquivo fica onde está">Mudar</button>
+        <button class="bt principal" id="rev-confirmar" disabled title="Estão no lugar certo (Enter)">Confirmar</button>
       </div>`);
+    modal.dataset.categoria = this.categoriaId;
+    modal.querySelectorAll('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+      this.filtro = b.dataset.filtro;
+      this.marcados.clear();
+      this.ultimo = null;
+      this.desenhar();
+    }));
+    modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => { modal.dataset.categoria = ''; }));
     const grade = modal.querySelector('.grade');
-    const marcados = new Set();
-    const atualizar = () => {
-      Clio.$('rev-selecao').textContent = marcados.size ? `${marcados.size} selecionada(s)` : 'Nenhuma selecionada';
-      Clio.$('rev-mover').disabled = marcados.size === 0;
-    };
-    for (const item of itens) {
-      const el = document.createElement('div');
-      el.className = 'miniatura';
-      el.title = item.caminho || item.nome;
-      if (Clio.urlMiniatura(item)) el.appendChild(Clio.imagem(item));
-      else { el.classList.add('sem-imagem'); el.textContent = item.nome; }
-      const legenda = document.createElement('div');
-      legenda.className = 'legenda';
-      legenda.textContent = item.nome;
-      el.appendChild(legenda);
-      if (item.categoria_manual) {
-        const selo = document.createElement('span');
-        selo.className = 'selo';
-        selo.textContent = 'Manual';
-        el.appendChild(selo);
-      }
-      if (!Clio.demo) {
-        const pasta = document.createElement('button');
-        pasta.className = 'mini-pasta';
-        pasta.title = 'Mostrar na pasta';
-        pasta.textContent = '📂';
-        pasta.addEventListener('click', (e) => { e.stopPropagation(); Clio.mostrarNaPasta(item.id); });
-        el.appendChild(pasta);
-      }
-      el.addEventListener('click', () => {
-        if (marcados.has(item.id)) marcados.delete(item.id); else marcados.add(item.id);
-        el.classList.toggle('marcada');
-        atualizar();
-      });
-      grade.appendChild(el);
+    const mostradas = this.mostradas();
+    if (!mostradas.length) grade.outerHTML = `<div class="rev-vazio">Tudo conferido em ${cat.nome}.</div>`;
+    else mostradas.forEach((item, n) => grade.appendChild(this.miniatura(item, n, mostradas)));
+    modal.querySelector('.modal-corpo').scrollTop = rolagem;
+    Clio.$('rev-todas').addEventListener('click', () => this.todas());
+    Clio.$('rev-confirmar').addEventListener('click', () => this.mudar(this.categoriaId));
+    Clio.$('rev-mover').addEventListener('click', () => this.mudar(Clio.$('rev-destino').value || null));
+    if (!Clio.demo) Clio.$('rev-excluir').addEventListener('click', () => this.excluir());
+    this.atualizar();
+  },
+
+  miniatura(item, n, mostradas) {
+    const el = document.createElement('div');
+    el.className = `miniatura ${this.marcados.has(item.id) ? 'marcada' : ''}`;
+    el.title = item.caminho || item.nome;
+    if (Clio.urlMiniatura(item)) el.appendChild(Clio.imagem(item));
+    else { el.classList.add('sem-imagem'); el.textContent = item.nome; }
+    const legenda = document.createElement('div');
+    legenda.className = 'legenda';
+    legenda.textContent = item.nome;
+    el.appendChild(legenda);
+    if (this.conferida(item)) {
+      const selo = document.createElement('span');
+      selo.className = 'selo';
+      selo.textContent = 'Conferida';
+      el.appendChild(selo);
     }
-    Clio.$('rev-mover').addEventListener('click', async () => {
-      const destino = Clio.$('rev-destino').value || null;
-      try {
-        await Clio.app.corrigirCategoria([...marcados], destino);
-        Clio.modal.fechar();
-        Clio.aviso(`Categoria de ${marcados.size} alterada`, 'ok');
-      } catch (erro) {
-        Clio.aviso(erro.message, 'erro');
+    if (!Clio.demo) {
+      const pasta = document.createElement('button');
+      pasta.className = 'mini-pasta';
+      pasta.title = 'Mostrar na pasta';
+      pasta.textContent = '📂';
+      pasta.addEventListener('click', (e) => { e.stopPropagation(); Clio.mostrarNaPasta(item.id); });
+      el.appendChild(pasta);
+    }
+    el.addEventListener('click', (e) => {
+      if (e.shiftKey && this.ultimo !== null) {   // Shift: marca o intervalo desde o último clique
+        const [de, ate] = [Math.min(this.ultimo, n), Math.max(this.ultimo, n)];
+        for (let k = de; k <= ate; k++) this.marcados.add(mostradas[k].id);
+        this.pintarMarcadas(mostradas);
+      } else {
+        if (this.marcados.has(item.id)) this.marcados.delete(item.id); else this.marcados.add(item.id);
+        el.classList.toggle('marcada', this.marcados.has(item.id));
       }
+      this.ultimo = n;
+      this.atualizar();
     });
+    return el;
+  },
+
+  pintarMarcadas(mostradas) {
+    Clio.$('modal').querySelectorAll('.grade .miniatura').forEach((m, k) => m.classList.toggle('marcada', this.marcados.has(mostradas[k].id)));
+  },
+
+  todas() {
+    const mostradas = this.mostradas();
+    const tudo = mostradas.every((i) => this.marcados.has(i.id));
+    this.marcados = tudo ? new Set() : new Set(mostradas.map((i) => i.id));
+    this.pintarMarcadas(mostradas);
+    this.atualizar();
+  },
+
+  atualizar() {
+    const n = this.marcados.size;
+    const todas = this.itens();
+    const faltam = todas.filter((i) => !this.conferida(i)).length;
+    Clio.$('rev-selecao').textContent = n ? `${Clio.formatarNumero(n)} selecionada(s)`
+      : (faltam ? `Faltam ${Clio.formatarNumero(faltam)} de ${Clio.formatarNumero(todas.length)}` : 'Tudo conferido');
+    for (const id of ['rev-confirmar', 'rev-mover', 'rev-excluir']) {
+      const b = Clio.$(id);
+      if (b) b.disabled = n === 0;
+    }
+    const mostradas = this.mostradas();
+    Clio.$('rev-todas').textContent = mostradas.length && mostradas.every((i) => this.marcados.has(i.id)) ? 'Nenhuma' : 'Todas';
+  },
+
+  /* Teclado da tela (chamado pelo app): Ctrl+A marca todas, Enter confirma. */
+  tecla(e) {
+    if (!Clio.modal.aberto() || Clio.$('modal').dataset.categoria !== this.categoriaId || !Clio.$('rev-confirmar')) return false;
+    if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.todas(); return true; }
+    if (e.key === 'Enter' && this.marcados.size) { e.preventDefault(); this.mudar(this.categoriaId); return true; }
+    return false;
+  },
+
+  /* Confirmar (destino = a própria categoria) ou mudar. Doherty: a tela muda
+     na hora; o servidor reclassifica em seguida. */
+  async mudar(destino) {
+    const ids = [...this.marcados];
+    if (!ids.length) return;
+    for (const item of Clio.itens) {
+      if (!this.marcados.has(item.id)) continue;
+      item.categoria_manual = destino;
+      if (destino) item.categoria = destino;
+    }
+    this.marcados.clear();
+    this.ultimo = null;
+    this.desenhar();
+    Clio.aviso(destino === this.categoriaId ? `${ids.length} conferida(s)` : `Categoria de ${ids.length} alterada`, 'ok');
+    try {
+      await Clio.app.corrigirCategoria(ids, destino);
+      if (Clio.modal.aberto() && Clio.$('modal').dataset.categoria === this.categoriaId) this.desenhar();
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
+  },
+
+  async excluir() {
+    const ids = [...this.marcados];
+    const steam = Clio.itens.filter((i) => this.marcados.has(i.id) && /\\Steam\\/.test(i.caminho || '')).length;
+    const ok = await Clio.confirmar({
+      titulo: `Excluir ${Clio.formatarNumero(ids.length)} foto(s)?`,
+      texto: `Elas e as cópias delas nas pastas de álbum vão para Fotos\\Clio\\Descartadas. O Desfazer volta este lote.${steam ? ` ${Clio.formatarNumero(steam)} prints da Steam saem também da Steam Cloud, se a HESTIA estiver ligada; isso o Desfazer não volta.` : ''}`,
+      botao: 'Excluir',
+    });
+    if (!ok) { this.desenhar(); return; }
+    try {
+      await Clio.api('/api/excluir', { method: 'POST', body: { ids } });
+      this.marcados.clear();
+      await Clio.app.acompanharOrganizar('Excluindo');
+      Clio.googleFotos.atualizarBotao();
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
   },
 };
 

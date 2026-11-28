@@ -344,3 +344,13 @@ def test_sobra_de_exclusao_antiga_vai_no_proximo_excluir(tmp_path):
     banco.executar("INSERT INTO revisoes (tipo, chave, manter, descartar, aplicada) VALUES ('duplicatas', 'x', ?, '[]', 1)",
                    (f"[{sobra}]",))
     assert revisao.sobras(banco, raiz) == []
+
+
+def test_excluir_da_categoria_leva_as_copias_de_album(tmp_path):
+    raiz = (tmp_path / "Fotos").resolve()
+    banco = Banco(tmp_path / "clio.db")
+    a = _foto_real(banco, raiz, "Google Fotos/Fotos de 2021/a.jpg", b"a")
+    copia = _foto_real(banco, raiz, "Google Fotos/Eu/a.jpg", b"a")
+    outra = _foto_real(banco, raiz, "Google Fotos/Fotos de 2021/b.jpg", b"b")
+    assert revisao.com_copias(banco, raiz, [a]) == sorted([a, copia])
+    assert outra not in revisao.com_copias(banco, raiz, [a])
