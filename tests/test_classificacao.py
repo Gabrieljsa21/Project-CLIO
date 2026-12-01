@@ -156,6 +156,22 @@ def test_rajada_compara_com_toda_a_janela():
     assert c.agrupar_rajadas(fotos) == {1: 1, 3: 1}
 
 
+def test_mesma_cena_em_poucos_minutos_so_entre_as_soltas():
+    # Selfies na rede: 0,91 de semelhança, 2 minutos depois (fora da rajada de 30 s).
+    a = np.array([1, 0, 0, 0], dtype=np.float32)
+    b = np.array([0.91, 0.4146, 0, 0], dtype=np.float32)
+    outra_pose = np.array([0.80, -0.60, 0, 0], dtype=np.float32)      # 0,80 com a; 0,48 com b
+    fotos = [
+        {"id": 1, "data_foto": 100, "dhash": "ffff0000ffff0000", "embedding": a},
+        {"id": 2, "data_foto": 220, "dhash": "0f0f0f0f0f0f0f0f", "embedding": b},
+        {"id": 3, "data_foto": 330, "dhash": "f0f0f0f0f0f0f0f0", "embedding": outra_pose},
+        # 0,92 com a 2, mas 4 min e 40 s depois dela: fora da janela.
+        {"id": 4, "data_foto": 500, "dhash": "00ff00ff00ff00ff", "embedding": np.array([0.672, 0.74, 0, 0], dtype=np.float32)},
+    ]
+    assert c.agrupar_rajadas(fotos, soltas={1, 2, 3, 4}) == {1: 1, 2: 1}
+    assert c.agrupar_rajadas(fotos) == {}                                # prints: só a rajada de 30 s vale
+
+
 def test_mesma_cena_em_outra_data_so_entre_as_soltas():
     a = np.array([1, 0, 0, 0], dtype=np.float32)
     b = np.array([0.97, 0.243, 0, 0], dtype=np.float32)   # 0,97: a mesma cena cortada

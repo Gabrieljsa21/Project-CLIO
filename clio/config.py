@@ -33,6 +33,11 @@ DISTANCIA_VIAGEM_KM = 150.0      # distância da "casa" (lugar com mais fotos)
 RAJADA_SEGUNDOS = 30             # fotos com até 30 s de diferença...
 RAJADA_DHASH_MAX = 12            # ...e diferença de imagem até 12 bits (de 64)
 RAJADA_SIMILARIDADE_IA = 0.92    # ou embeddings do CLIP quase iguais
+# Mesma cena num intervalo maior (pedido do usuário, 2026-12-01: selfies na
+# rede tiradas ao longo de 5 minutos ficavam em grupos separados ou de fora).
+# Medido: +176 fotos em quase iguais; só entre fotos que não são print.
+CENA_SEGUNDOS = 180
+CENA_SIMILARIDADE_IA = 0.90
 RAJADA_CLIP_MINIMO = 0.84        # dHash parecido com CLIP abaixo disto é outra cena (imagem escura engana o dHash)
 COPIA_DHASH_REDUZIDA = 2         # a mesma foto em resolução menor (WhatsApp): dHash a até 2 bits
 COPIA_DIFERENCA_PIXELS = 1.6     # ...ou miniaturas iguais nos pixels (0 a 255; a mesma foto dá até 1,4, outra foto 9+)

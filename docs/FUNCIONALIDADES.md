@@ -49,7 +49,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - **Lugares:** Paisagens, Cidade (IA); Viagens (GPS longe de casa).
 - **Utilitários:** Prints (capturas de tela de celular, PC e jogos: nome, PNG sem câmera no formato de tela, tudo da pasta Steam, ou IA), Documentos, Artes (ilustrações, desenhos, memes; IA). Foto com câmera nunca vira Prints: se é de pessoa, vai para a categoria de pessoas; senão, Dia a dia. As capturas de cada jogo ficam agrupadas em Coleções.
 - **Vídeos:** Curtos (até 10 s), Médios (10 a 60 s), Longos (mais de 60 s).
-- **Limpeza:** Duplicatas (SHA-256, mais a mesma foto recomprimida, como a cópia do Google de um print da Steam, ou reduzida, como a que voltou pelo WhatsApp; fica a de maior resolução), Quase iguais (rajadas de até 30 s e a mesma cena em qualquer data, como a foto cortada ou editada baixada de novo; prints só entram pela rajada), Borradas (nitidez), Outros arquivos.
+- **Limpeza:** Duplicatas (SHA-256, mais a mesma foto recomprimida, como a cópia do Google de um print da Steam, ou reduzida, como a que voltou pelo WhatsApp; fica a de maior resolução), Quase iguais (rajadas de até 30 s, a mesma cena em até 3 minutos e a mesma cena em qualquer data, como a foto cortada ou editada baixada de novo; prints só entram pela rajada), Borradas (nitidez), Outros arquivos.
 
 ## Pessoas
 

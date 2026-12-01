@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.37.2] - 2026-12-01
+
+### Corrigido
+- **Quase iguais pega a mesma cena em poucos minutos** (pedido do usuário, com selfies na rede de 12/10/2022 fora dos grupos): além da rajada de 30 s, fotos tiradas em até 3 minutos com semelhança de 0,90 ou mais se juntam (prints não). Na biblioteca atual: 16 grupos para revisar, 8 deles grupos que você já tinha mantido e voltam com uma foto nova (como o da rede, agora num grupo só).
+
 ## [0.37.1] - 2026-12-01
 
 ### Corrigido

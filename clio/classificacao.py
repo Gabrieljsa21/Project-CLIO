@@ -14,6 +14,8 @@ from collections import Counter
 import numpy as np
 
 from clio.config import (
+    CENA_SEGUNDOS,
+    CENA_SIMILARIDADE_IA,
     COPIA_DHASH_REDUZIDA,
     COPIA_DIFERENCA_PIXELS,
     COPIA_SIMILARIDADE_IA,
@@ -136,7 +138,7 @@ def chaves_de_copia(linhas: list[dict], diferenca: Callable[[dict, dict], float]
 
 
 def agrupar_rajadas(fotos: list[dict], soltas: set[int] = frozenset()) -> dict[int, int]:
-    """Agrupa fotos parecidas. Três regras, somadas:
+    """Agrupa fotos parecidas. Quatro regras, somadas:
 
     1. Rajada: tiradas a até RAJADA_SEGUNDOS uma da outra e parecidas (CLIP
        alto, ou dHash perto com CLIP acima de RAJADA_CLIP_MINIMO). Cada foto é comparada com todas as da janela, não só com a
@@ -147,6 +149,9 @@ def agrupar_rajadas(fotos: list[dict], soltas: set[int] = frozenset()) -> dict[i
        PARECIDA_SIMILARIDADE_IA, só entre as `soltas` (fotos que não são
        print; telas diferentes do mesmo jogo passam de 0,95).
     3. A mesma foto em duas rajadas (cópia reenviada): ver `_juntar_copias`.
+    4. Mesma cena em poucos minutos (pedido do usuário, 2026-12-01): até
+       CENA_SEGUNDOS e CLIP acima de CENA_SIMILARIDADE_IA, só entre as
+       `soltas` (prints do mesmo jogo em minutos seguidos passam disso).
 
     `fotos`: dicts com id, data_foto, dhash e, se houver, embedding (np.ndarray).
     Devolve {id: grupo} só para fotos que têm ao menos uma parceira. O grupo é
@@ -169,14 +174,19 @@ def agrupar_rajadas(fotos: list[dict], soltas: set[int] = frozenset()) -> dict[i
 
     for n, foto in enumerate(ordenadas):
         k = n - 1
-        while k >= 0 and foto["data_foto"] - ordenadas[k]["data_foto"] <= RAJADA_SEGUNDOS:
+        janela = CENA_SEGUNDOS if foto["id"] in soltas else RAJADA_SEGUNDOS
+        while k >= 0 and foto["data_foto"] - ordenadas[k]["data_foto"] <= max(janela, RAJADA_SEGUNDOS):
             outra = ordenadas[k]
+            rajada = foto["data_foto"] - outra["data_foto"] <= RAJADA_SEGUNDOS
             if foto.get("embedding") is not None and outra.get("embedding") is not None:
                 ia = float(np.dot(foto["embedding"], outra["embedding"]))
-                parecida = ia >= RAJADA_SIMILARIDADE_IA or (
-                    ia >= RAJADA_CLIP_MINIMO and distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX)
+                if rajada:
+                    parecida = ia >= RAJADA_SIMILARIDADE_IA or (
+                        ia >= RAJADA_CLIP_MINIMO and distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX)
+                else:   # mesma cena em poucos minutos: as duas soltas
+                    parecida = outra["id"] in soltas and ia >= CENA_SIMILARIDADE_IA
             else:
-                parecida = distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX
+                parecida = rajada and distancia_dhash(foto["dhash"], outra["dhash"]) <= RAJADA_DHASH_MAX
             if parecida:
                 unir(outra["id"], foto["id"])
             k -= 1
