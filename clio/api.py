@@ -573,15 +573,26 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         """Exclui direto de uma categoria (pedido do usuário, 2026-11-27: "deveria
         ser possível excluir imagens de vez por dentro das categorias"): vai para
         `Clio/Descartadas` com as cópias de álbum da mesma foto, num lote que o
-        Desfazer volta; prints da Steam saem também da nuvem."""
+        Desfazer volta; prints da Steam saem também da nuvem.
+
+        Sem reanalisar a biblioteca (pedido do usuário, 2026-12-01: "removi 2
+        fotos e peguei um loading demorado e desnecessario"): mover já apaga as
+        linhas do banco, então basta reclassificar, em segundo plano, para as
+        rajadas e as cópias acharem a nova melhor foto. A tela tira as fotos na hora."""
         raiz = _raiz_pronta()
         if organizador.rodando:
             raise HTTPException(409, "Aguarde a operação atual terminar")
         ids = revisao.com_copias(banco, raiz, pedido.ids)
         if not ids:
             raise HTTPException(400, "Nada para excluir")
-        organizador.descartar(raiz, ids, ao_terminar=lambda: _apagar_da_nuvem(raiz))
-        return {"excluir": len(ids)}
+
+        def _depois():
+            _apagar_da_nuvem(raiz)
+            if not analise.rodando:
+                analise.reclassificar(raiz)
+
+        organizador.descartar(raiz, ids, ao_terminar=_depois)
+        return {"excluir": len(ids), "ids": ids}
 
     @app.post("/api/categoria")
     def corrigir(pedido: PedidoCategoria):

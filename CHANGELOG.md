@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-01
+
+### Corrigido
+- **Excluir de dentro de uma categoria sem carregamento** (pedido do usuário: "eu removi 2 fotos e peguei um loading demorado e desnecessario"): depois de excluir, a tela reanalisava a biblioteca inteira (cerca de 30 s com a tela travada). Agora as fotos somem na hora e o servidor só reclassifica, em segundo plano; o Desfazer continua valendo. Organizar e Desfazer ainda reanalisam, porque trazem arquivos de volta ao disco.
+
 ## [0.37.0] - 2026-12-01
 
 ### Adicionado

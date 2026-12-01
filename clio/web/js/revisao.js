@@ -240,9 +240,13 @@ Clio.revisao = {
     });
     if (!ok) { this.desenhar(); return; }
     try {
-      await Clio.api('/api/excluir', { method: 'POST', body: { ids } });
+      const resposta = await Clio.api('/api/excluir', { method: 'POST', body: { ids } });
       this.marcados.clear();
-      await Clio.app.acompanharOrganizar('Excluindo');
+      this.ultimo = null;
+      const espera = Clio.app.excluidas(resposta.ids);   // a tela muda na hora
+      this.desenhar();
+      Clio.aviso(`${Clio.formatarNumero(ids.length)} excluída(s)`, 'ok');
+      await espera;
       Clio.googleFotos.atualizarBotao();
     } catch (erro) {
       Clio.aviso(erro.message, 'erro');

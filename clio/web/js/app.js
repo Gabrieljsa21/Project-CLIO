@@ -359,6 +359,24 @@ Clio.app = {
     }
   },
 
+  /* Excluir de dentro de uma categoria: as fotos somem da tela na hora e o
+     servidor move os arquivos e reclassifica sozinho, sem a reanálise da
+     biblioteca que o Organizar e o Desfazer precisam (pedido do usuário,
+     2026-12-01). Espera só o lote fechar, para o Desfazer valer para ele. */
+  async excluidas(ids) {
+    const fora = new Set(ids);
+    Clio.itens = Clio.itens.filter((i) => !fora.has(i.id));
+    this.numeros();
+    Clio.cards.preencher(Clio.visiveis());
+    let org;
+    do {
+      await Clio.esperar(300);
+      org = (await Clio.api('/api/estado')).organizar;
+    } while (['organizando', 'desfazendo'].includes(org.fase) || org.feito < org.total);
+    this.atualizarDesfazer(org.lote_desfazivel);
+    if (org.detalhe) Clio.aviso(org.detalhe, 'erro');
+  },
+
   atualizarDesfazer(lote) {
     Clio.$('bt-desfazer').hidden = lote === null || lote === undefined;
   },
