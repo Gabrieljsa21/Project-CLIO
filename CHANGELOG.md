@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-01
+
+### Adicionado
+- **Álbuns que crescem e se dividem** (pedido do usuário: "acho interessante trazermos os albuns do google fotos p dentro da clio", com Shots on Shots para bares, SSS para praia e Virtual Realms para jogos):
+  - **Virtual Realms** é a coleção dos jogos, um ladrilho por jogo, no lugar do antigo "Jogos". Os álbuns BDO e B&S entram nela como Black Desert e Blade & Soul ("Black Desert SA" da Steam é o mesmo jogo); fotos sem jogo identificado ficam em "Sem jogo".
+  - **Divisões com bom senso**: RDPA por edição (2023, 2024, 2025), SSS e Shots on Shots por saída ("mai 2023 · Serra do Cipó", com Avulsas no fim), Boardgame por ano; coleções pequenas abrem direto nas fotos. O seletor no topo da coleção troca a divisão (o Eu ficou sem divisão).
+  - **Sugestões**: no fim de cada coleção, fotos da biblioteca parecidas com as dela para marcar e adicionar; as não marcadas não voltam.
+
 ## [0.36.2] - 2026-12-01
 
 ### Corrigido

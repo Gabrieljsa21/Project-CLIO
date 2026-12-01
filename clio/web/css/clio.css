@@ -366,6 +366,10 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
   color: var(--texto); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; transition: opacity .15s;
 }
 .rev-nova, .rev-acoes { display: flex; align-items: center; gap: 8px; }
+.col-divisao { font-size: 13px; padding: 4px 8px; }
+.col-sub .espaco { flex: 1; }
+.col-sub small { color: var(--texto-fraco); font-weight: normal; }
+#col-fotos-sugeridas.decidido { opacity: .4; pointer-events: none; }
 .rev-nova[hidden], .rev-acoes[hidden], .rev-link[hidden] { display: none; }
 .rev-link { background: none; border: 0; color: var(--prata); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 6px; }
 .rev-link:hover { color: var(--texto); text-decoration: underline; }

@@ -8,7 +8,12 @@ Clio.colecoes = {
   caminho: [],        // [] | [coleção] | [coleção, ano] | ["Aniversários", ano, pessoa]
   info: {},
   ANIV: 'Aniversários',
-  JOGOS: 'Jogos',
+  // Coleção dos jogos (pedido do usuário, 2026-12-01): o álbum Virtual Realms
+  // e os álbuns de jogo (BDO, B&S) ficam nela, separados por jogo. Mesmo nome
+  // de `colecoes.COLECAO_JOGOS`.
+  JOGOS: 'Virtual Realms',
+  SEM_JOGO: 'Sem jogo',
+  DIVISOES: { auto: 'Automática', ano: 'Por ano', saida: 'Por saída', edicao: 'Por edição', nenhuma: 'Sem divisão' },
   sugJogos: null,     // sugestões de /api/jogos/sugestoes
   aniv: null,         // {eventos, dono} de /api/aniversarios
   ampliada: null,     // {lista, indice} enquanto a foto ampliada está aberta
@@ -145,7 +150,8 @@ Clio.colecoes = {
       corpo = this.corpoJogos();
     } else if (!colecao) {
       const viagem = (n) => (this.info[n] || {}).viagem;
-      const nomes = Object.keys(grupos).filter((n) => !viagem(n)).sort((a, b) => grupos[b].length - grupos[a].length);
+      const deJogo = (n) => (this.info[n] || {}).jogos;
+      const nomes = Object.keys(grupos).filter((n) => !viagem(n) && !deJogo(n)).sort((a, b) => grupos[b].length - grupos[a].length);
       corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${this.ladrilhoJogos()}${nomes.map((n) => this.ladrilho(n, grupos[n],
         `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
       corpo += this.secaoViagens(grupos, Object.keys(grupos).filter(viagem));
@@ -157,22 +163,23 @@ Clio.colecoes = {
       }
     } else if (!ano) {
       const itens = grupos[colecao] || [];
-      const porAno = {};
-      for (const item of itens) (porAno[this.ano(item) || 'Sem data'] ||= []).push(item);
-      const anos = Object.keys(porAno).sort().reverse();
-      corpo = `<div class="col-grade">${anos.map((a) => this.ladrilho(a, porAno[a],
-        `${Clio.formatarNumero(porAno[a].length)} fotos`, 'ano')).join('')}</div>`;
+      const secoes = this.secoes(colecao, itens);
+      if (secoes) {
+        corpo = `<div class="col-grade">${secoes.map(([nome, lista]) => this.ladrilho(nome, lista,
+          `${Clio.formatarNumero(lista.length)} fotos`, 'ano')).join('')}</div>`;
+      } else {
+        corpo = this.grade(itens);
+      }
       if ((this.info[colecao] || {}).recorrente) corpo += '<div id="col-sugestoes"></div>';
+      corpo += '<div id="col-fotos-sugeridas"></div>';
     } else {
-      const itens = (grupos[colecao] || []).filter((i) => String(this.ano(i) || 'Sem data') === String(ano));
-      this.listaAtual = itens;
-      corpo = `<div class="grade">${itens.map((i, n) => `
-        <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : `<div class="falso"></div>`}</div>`).join('')}</div>`;
+      corpo = this.grade(((this.secoes(colecao, grupos[colecao] || []) || []).find(([nome]) => nome === ano) || [null, []])[1]);
     }
     const lugar = colecao && (this.info[colecao] || {}).pelo_lugar
       ? `<span class="info" title="Esta coleção também reúne as fotos tiradas no mesmo lugar (${this.info[colecao].pelo_lugar} além do álbum).">ⓘ</span>` : '';
     // Renomear e Ocultar só na página de uma coleção comum (Aniversários é fixa).
     const ajustavel = colecao && !ano && colecao !== this.ANIV && colecao !== this.JOGOS && this.info[colecao];
+    const info = ajustavel ? this.info[colecao] : null;
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2 class="col-migalhas">${this.migalhas()} ${lugar}</h2>
@@ -183,6 +190,10 @@ Clio.colecoes = {
         ${colecao === this.JOGOS && !ano ? `<div class="col-acoes">
           <button class="bt pequeno" id="col-nuvem" hidden title="Capturas da Steam Cloud: baixar as que faltam e limpar a nuvem">Nuvem da Steam</button></div>` : ''}
         ${ajustavel ? `<div class="col-acoes">
+          ${info.viagem ? '' : `<select class="col-divisao" id="col-divisao" title="Como separar as fotos desta coleção">
+            ${Object.entries(this.DIVISOES).filter(([v]) => v !== 'edicao' || info.recorrente).map(([v, rotulo]) => `<option value="${v}"
+              ${(v === 'auto' && info.divisao === info.divisao_auto) || (v !== 'auto' && v === info.divisao && info.divisao !== info.divisao_auto) ? 'selected' : ''}>${v === 'auto' ? `${rotulo} (${this.DIVISOES[info.divisao_auto].toLowerCase()})` : rotulo}</option>`).join('')}
+          </select>`}
           <button class="bt pequeno" id="col-renomear">Renomear</button>
           <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
@@ -195,6 +206,7 @@ Clio.colecoes = {
     modal.querySelectorAll('.grade .miniatura').forEach((m) => m.addEventListener('click', () =>
       this.ampliar(this.listaAtual, Number(m.dataset.n))));
     if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
+    if (ajustavel) this.fotosSugeridas(colecao);
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
     if (colecao === this.JOGOS) this.ligarJogos(modal);
     if (colecao === this.JOGOS && !ano) Clio.nuvemSteam.mostrarBotao(Clio.$('col-nuvem'));
@@ -202,6 +214,8 @@ Clio.colecoes = {
     if (this.jogoParaEnviar()) Clio.$('col-enviar-steam').addEventListener('click', () => Clio.envioSteam.abrir(ano, this.porJogo()[ano] || []));
     if (!colecao) this.ligarAgenda(modal);
     if (ajustavel) {
+      if (Clio.$('col-divisao')) Clio.$('col-divisao').addEventListener('change', (e) =>
+        this.ajustar(this.info[colecao].originais, { divisao: e.target.value }, [colecao]));
       Clio.$('col-renomear').addEventListener('click', () => this.renomear(colecao));
       Clio.$('col-ocultar').addEventListener('click', () => this.ocultar(colecao));
     }
@@ -285,8 +299,84 @@ Clio.colecoes = {
   // --- jogos -------------------------------------------------------------
   porJogo() {
     const grupos = {};
-    for (const item of Clio.visiveis()) if (item.jogo) (grupos[item.jogo] ||= []).push(item);
+    const deJogo = (c) => (this.info[c] || {}).jogos;
+    for (const item of Clio.visiveis()) {
+      if (item.jogo) (grupos[item.jogo] ||= []).push(item);
+      else if ((item.colecoes || []).some(deJogo)) (grupos[this.SEM_JOGO] ||= []).push(item);
+    }
     return grupos;
+  },
+
+  /* Divisões da coleção ([[nome, itens]], da mais nova para a mais antiga,
+     "Avulsas" e "Sem data" no fim), ou null quando ela não se divide. */
+  secoes(colecao, itens) {
+    const mapa = (this.info[colecao] || {}).secoes || {};
+    const grupos = {};
+    for (const item of itens) {
+      const nome = mapa[item.id];
+      if (nome) (grupos[nome] ||= []).push(item);
+    }
+    const nomes = Object.keys(grupos);
+    if (nomes.length < 2) return null;
+    const fim = (n) => ['Avulsas', 'Sem data'].includes(n);
+    const inicio = (n) => Math.max(...grupos[n].map((i) => i.data_foto || 0));
+    nomes.sort((a, b) => (fim(a) - fim(b)) || inicio(b) - inicio(a));
+    return nomes.map((n) => [n, grupos[n]]);
+  },
+
+  grade(itens) {
+    this.listaAtual = itens;
+    return `<div class="grade">${itens.map((i, n) => `
+      <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
+  },
+
+  /* Fotos da biblioteca parecidas com as da coleção (pedido do usuário,
+     2026-12-01). Marca as que são e Adicionar põe essas; as que ficaram sem
+     marca não voltam a aparecer. */
+  async fotosSugeridas(colecao) {
+    let fotos = [];
+    try { fotos = (await Clio.api(`/api/colecoes/${encodeURIComponent(colecao)}/fotos-sugeridas`)).fotos; } catch { return; }
+    const alvo = Clio.$('col-fotos-sugeridas');
+    if (!alvo || !fotos.length || this.caminho[0] !== colecao || this.caminho[1]) return;
+    const marcadas = new Set();
+    alvo.innerHTML = `
+      <h3 class="col-sub">Sugestões <small>${fotos.length}</small>
+        <span class="info" title="Fotos da biblioteca parecidas com as de ${colecao}. Marque as que são e clique em Adicionar; as que ficarem sem marca não voltam a aparecer.">ⓘ</span>
+        <span class="espaco"></span>
+        <button class="bt pequeno" id="sug-decidir">Nenhuma é</button></h3>
+      <div class="grade sugeridas">${fotos.map((f) => `
+        <div class="miniatura" data-id="${f.id}"><img src="/api/miniatura/${f.id}" loading="lazy" alt=""></div>`).join('')}</div>`;
+    const botao = Clio.$('sug-decidir');
+    alvo.querySelectorAll('.miniatura').forEach((m) => {
+      m.addEventListener('click', () => {
+        const id = Number(m.dataset.id);
+        if (marcadas.has(id)) marcadas.delete(id); else marcadas.add(id);
+        m.classList.toggle('marcada', marcadas.has(id));
+        botao.textContent = marcadas.size ? `Adicionar ${marcadas.size}` : 'Nenhuma é';
+        botao.classList.toggle('principal', marcadas.size > 0);
+      });
+      m.addEventListener('dblclick', () => {
+        const lista = Clio.itens.filter((i) => fotos.some((f) => f.id === i.id));
+        this.ampliar(lista, lista.findIndex((i) => i.id === Number(m.dataset.id)));
+      });
+    });
+    botao.addEventListener('click', async () => {
+      const incluir = [...marcadas];
+      const recusar = fotos.map((f) => f.id).filter((id) => !marcadas.has(id));
+      alvo.classList.add('decidido');
+      try {
+        await Clio.api(`/api/colecoes/${encodeURIComponent(colecao)}/fotos`, { method: 'POST', body: { incluir, recusar } });
+        if (incluir.length) {
+          for (const item of Clio.itens) if (marcadas.has(item.id)) item.colecoes = [...(item.colecoes || []), colecao];
+          Clio.aviso(`${incluir.length} foto(s) em ${colecao}`, 'ok');
+          await this.carregarInfo();   // as divisões contam as fotos novas
+        }
+        this.desenhar();
+      } catch (erro) {
+        alvo.classList.remove('decidido');
+        Clio.aviso(erro.message, 'erro');
+      }
+    });
   },
 
   async carregarJogos() {
@@ -301,7 +391,7 @@ Clio.colecoes = {
     if (!todos.length && !pendentes) return '';
     return `<div class="col-ladrilho jogos" data-chave="${this.JOGOS}">
       <div class="col-capa">${this.capa(todos)}</div>
-      <div class="col-texto"><strong>${this.JOGOS}</strong><small>${Object.keys(grupos).length} jogos · ${Clio.formatarNumero(todos.length)} prints${pendentes ? ` · ${pendentes} para confirmar` : ''}</small></div></div>`;
+      <div class="col-texto"><strong>${this.JOGOS}</strong><small>${Object.keys(grupos).filter((n) => n !== this.SEM_JOGO).length} jogos · ${Clio.formatarNumero(todos.length)} fotos${pendentes ? ` · ${pendentes} para confirmar` : ''}</small></div></div>`;
   },
 
   corpoJogos() {
@@ -314,9 +404,9 @@ Clio.colecoes = {
         <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
     }
     if (this.sugJogos === null) this.carregarJogos();
-    const nomes = Object.keys(grupos).sort((a, b) => grupos[b].length - grupos[a].length);
+    const nomes = Object.keys(grupos).sort((a, b) => (a === this.SEM_JOGO) - (b === this.SEM_JOGO) || grupos[b].length - grupos[a].length);
     let html = nomes.length ? `<div class="col-grade">${nomes.map((n) => this.ladrilho(n, grupos[n],
-      `${Clio.formatarNumero(grupos[n].length)} prints · ${this.faixaAnos(grupos[n])}`, 'jogo')).join('')}</div>` : '';
+      `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'jogo')).join('')}</div>` : '';
     const sugestoes = this.sugJogos || [];
     if (sugestoes.length) {
       html += `<h3 class="col-sub">Para confirmar
@@ -347,7 +437,7 @@ Clio.colecoes = {
   /* Na página de um jogo que NÃO veio da Steam (ex.: B&S do Google), o nome. */
   jogoParaEnviar() {
     const [colecao, jogo] = this.caminho;
-    return colecao === this.JOGOS && jogo && !this.jogoDaSteam() ? jogo : null;
+    return colecao === this.JOGOS && jogo && jogo !== this.SEM_JOGO && !this.jogoDaSteam() ? jogo : null;
   },
 
   async tornarPrivado(jogo) {

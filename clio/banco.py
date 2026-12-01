@@ -86,7 +86,15 @@ CREATE TABLE IF NOT EXISTS aniversarios (  -- aniversários confirmados ou recus
 CREATE TABLE IF NOT EXISTS colecao_ajustes ( -- coleções renomeadas ou ocultas pelo usuário
     original TEXT PRIMARY KEY,             -- nome vindo do álbum (sem o ano)
     nome TEXT,                             -- nome escolhido (NULL = o original)
-    oculta INTEGER NOT NULL DEFAULT 0
+    oculta INTEGER NOT NULL DEFAULT 0,
+    divisao TEXT                           -- ano, saida, edicao, nenhuma (NULL = automática)
+);
+
+CREATE TABLE IF NOT EXISTS colecao_fotos (  -- fotos sugeridas que o usuário pôs (ou recusou) numa coleção
+    colecao TEXT NOT NULL,                 -- nome original
+    arquivo_id INTEGER NOT NULL,
+    incluir INTEGER NOT NULL,              -- 1 = entra, 0 = não é
+    PRIMARY KEY (colecao, arquivo_id)
 );
 
 CREATE TABLE IF NOT EXISTS jogo_arquivos (  -- jogo de cada print confirmado pelo usuário (NULL = não é jogo)
@@ -201,6 +209,12 @@ class Banco:
             for coluna in ("categoria", "categoria_manual", "categoria_ia"):
                 self.conexao.execute(f"UPDATE arquivos SET {coluna} = 'prints' WHERE {coluna} = 'jogos'")
             self.conexao.execute("PRAGMA user_version = 3")
+            self.conexao.commit()
+        if versao < 4:   # 0.37.0: divisão escolhida pelo usuário
+            colunas = {c[1] for c in self.conexao.execute("PRAGMA table_info(colecao_ajustes)")}
+            if "divisao" not in colunas:
+                self.conexao.execute("ALTER TABLE colecao_ajustes ADD COLUMN divisao TEXT")
+            self.conexao.execute("PRAGMA user_version = 4")
             self.conexao.commit()
         self.lock = threading.Lock()
 

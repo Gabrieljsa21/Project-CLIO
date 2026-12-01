@@ -12,7 +12,15 @@ com a galera, chama RDPA, no google fotos ate ja tinha umas coleções p cd ano"
   nome, como "RDPA 2025"), dias de outros anos com 3 ou mais pessoas da turma
   viram eventos sugeridos; o usuário confirma "É RDPA" ou "Não é" e os dias
   confirmados entram na coleção (tabela `colecao_dias`).
-- Ajustes do usuário (tabela `colecao_ajustes`): renomear e ocultar. Tudo é
+- Álbum de jogo não aparece sozinho: as fotos dele ficam na coleção dos
+  jogos (COLECAO_JOGOS), separadas por jogo (pedido do usuário, 2026-12-01:
+  "BDO e B&S deveriam estar dentro do Virtual Realms"). É álbum de jogo o
+  próprio COLECAO_JOGOS e o álbum em que a maioria das fotos tem jogo. A regra
+  "maioria é print" não serve aqui: pegaria o álbum de wallpapers.
+- Divisões dentro da coleção (ano, saída, edição) em `divisoes.py`.
+- Fotos sugeridas (`sugestoes_fotos`): fotos da biblioteca parecidas com as
+  da coleção, para o usuário pôr ou recusar (tabela `colecao_fotos`).
+- Ajustes do usuário (tabela `colecao_ajustes`): renomear, ocultar e a divisão. Tudo é
   calculado com o nome original e o ajuste só muda o que é mostrado; dois
   álbuns renomeados para o mesmo nome viram uma coleção só.
 """
@@ -23,7 +31,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from clio import cidades, viagens
+from clio import cidades, divisoes, jogos, viagens
 from clio.banco import Banco
 from clio.classificacao import calcular_casa
 
@@ -33,6 +41,14 @@ FRACAO_NO_LUGAR = 0.8        # 80% das fotos com GPS perto do centro = coleção
 LONGE_DE_CASA_KM = 5.0       # lugar mais perto de casa que isso não cresce pelo GPS
 MIN_DA_TURMA = 3             # pessoas da turma juntas num dia para sugerir o dia
 MIN_FOTOS_NA_TURMA = 3       # fotos da coleção em que a pessoa aparece para ser "da turma"
+COLECAO_JOGOS = "Virtual Realms"   # o álbum do usuário que reúne os jogos (a web usa o mesmo nome)
+FRACAO_COM_JOGO = 0.6
+SUGERIDAS_SIMILARIDADE = 0.80  # média das 3 fotos da coleção mais parecidas (CLIP)
+SUGERIDAS_MAXIMO = 60
+SUGERIDAS_MIN_COLECAO = 10
+# Fotos que não entram como sugestão (telas, limpeza, vídeos).
+_FORA_DAS_SUGERIDAS = {"prints", "artes", "documentos", "duplicatas", "quase_iguais", "borradas", "outros",
+                       "copia_album", "video_curto", "video_medio", "video_longo"}
 _ANO_NO_FIM = re.compile(r"[\s_\-]*(\d{1,2}[\-/.])?((19|20)\d{2})$")
 
 
@@ -54,12 +70,16 @@ def _dia(data_foto: float) -> str:
 
 
 def ajustes(banco: Banco) -> dict[str, dict]:
-    return {l["original"]: {"nome": l["nome"], "oculta": bool(l["oculta"])}
-            for l in banco.consultar("SELECT original, nome, oculta FROM colecao_ajustes")}
+    return {l["original"]: {"nome": l["nome"], "oculta": bool(l["oculta"]), "divisao": l["divisao"]}
+            for l in banco.consultar("SELECT original, nome, oculta, divisao FROM colecao_ajustes")}
 
 
-def ajustar(banco: Banco, originais: list[str], nome: str | None = None, oculta: bool | None = None) -> None:
-    """Renomeia (nome vazio volta ao original) e/ou oculta as coleções."""
+def ajustar(banco: Banco, originais: list[str], nome: str | None = None, oculta: bool | None = None,
+            divisao: str | None = None) -> None:
+    """Renomeia (nome vazio volta ao original), oculta e/ou troca a divisão
+    ("auto" volta à automática)."""
+    if divisao is not None and divisao != "auto" and divisao not in divisoes.TIPOS:
+        raise ValueError(f"Divisão desconhecida: {divisao}")
     with banco.lock:
         for original in originais:
             banco.conexao.execute("INSERT OR IGNORE INTO colecao_ajustes (original) VALUES (?)", (original,))
@@ -70,12 +90,16 @@ def ajustar(banco: Banco, originais: list[str], nome: str | None = None, oculta:
             if oculta is not None:
                 banco.conexao.execute("UPDATE colecao_ajustes SET oculta = ? WHERE original = ?",
                                       (1 if oculta else 0, original))
+            if divisao is not None:
+                banco.conexao.execute("UPDATE colecao_ajustes SET divisao = ? WHERE original = ?",
+                                      (None if divisao == "auto" else divisao, original))
         banco.conexao.commit()
 
 
 def calcular(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, dict]]:
     """Coleções como o usuário vê: com os nomes trocados e sem as ocultas.
-    ({arquivo_id: {coleções}}, {coleção: {"lugar", "pelo_lugar", "recorrente", "originais"}})."""
+    ({arquivo_id: {coleções}}, {coleção: {"lugar", "pelo_lugar", "recorrente", "viagem", "jogos",
+    "originais", "divisao", "divisao_auto", "secoes"}}). `secoes` = {arquivo_id: rótulo da divisão}."""
     por_arquivo_original, info_original = _calcular_original(banco, raiz)
     aj = ajustes(banco)
     nome = {o: (aj.get(o, {}).get("nome") or o) for o in info_original}
@@ -90,13 +114,33 @@ def calcular(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], dict[str, di
         if original in ocultas:
             continue
         atual = info.setdefault(nome[original], {"lugar": None, "pelo_lugar": 0, "recorrente": False, "viagem": False,
-                                                 "originais": []})
+                                                 "jogos": False, "originais": []})
         atual["lugar"] = atual["lugar"] or dados["lugar"]
         atual["pelo_lugar"] += dados["pelo_lugar"]
         atual["recorrente"] = atual["recorrente"] or dados["recorrente"]
         atual["viagem"] = atual["viagem"] or dados.get("viagem", False)
+        atual["jogos"] = atual["jogos"] or dados.get("jogos", False)
         atual["originais"].append(original)
+    _dividir(banco, raiz, por_arquivo, info, aj)
     return por_arquivo, info
+
+
+def _dividir(banco: Banco, raiz: str, por_arquivo: dict[int, set[str]], info: dict[str, dict], aj: dict) -> None:
+    """Põe em cada coleção a divisão (automática ou a do usuário) e o rótulo de cada foto."""
+    fotos = {l["id"]: dict(l) for l in banco.consultar(
+        "SELECT id, data_foto, lat, lng FROM arquivos WHERE raiz = ? AND categoria != 'copia_album'", (raiz,))}
+    membros: dict[str, list[dict]] = defaultdict(list)
+    for arquivo_id, nomes in por_arquivo.items():
+        for colecao in nomes:
+            if arquivo_id in fotos:
+                membros[colecao].append(fotos[arquivo_id])
+    base = cidades.carregar()
+    for colecao, dados in info.items():
+        escolhida = next((aj[o]["divisao"] for o in dados["originais"] if aj.get(o, {}).get("divisao")), None)
+        dados["divisao_auto"] = "nenhuma" if dados["jogos"] or dados["viagem"] else divisoes.automatica(
+            membros[colecao], dados["recorrente"])
+        dados["divisao"] = escolhida or dados["divisao_auto"]
+        dados["secoes"] = divisoes.dividir(membros[colecao], dados["divisao"], base)
 
 
 def ocultas(banco: Banco, raiz: str) -> list[dict]:
@@ -129,6 +173,8 @@ def _calcular_original(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], di
     confirmados: dict[str, set[str]] = defaultdict(set)
     for linha in banco.consultar("SELECT colecao, dia FROM colecao_dias WHERE incluir = 1"):
         confirmados[linha["dia"]].add(linha["colecao"])
+    for linha in banco.consultar("SELECT colecao, arquivo_id FROM colecao_fotos WHERE incluir = 1"):
+        membros[linha["colecao"]].add(linha["arquivo_id"])
     if confirmados:
         for linha in banco.consultar(
                 "SELECT id, data_foto FROM arquivos WHERE raiz = ? AND data_foto IS NOT NULL "
@@ -145,9 +191,14 @@ def _calcular_original(banco: Banco, raiz: str) -> tuple[dict[int, set[str]], di
     posicao = {i: n for n, i in enumerate(ids_gps.tolist())}
     casa = calcular_casa(list(zip(lats.tolist(), lngs.tolist())))
 
+    jogo_de = jogos.calcular(banco, raiz)
     info: dict[str, dict] = {}
     for colecao, ids in membros.items():
-        info[colecao] = {"lugar": None, "pelo_lugar": 0, "recorrente": colecao in recorrentes, "viagem": False}
+        de_jogo = colecao == COLECAO_JOGOS or sum(1 for i in ids if i in jogo_de) >= FRACAO_COM_JOGO * len(ids)
+        info[colecao] = {"lugar": None, "pelo_lugar": 0, "recorrente": colecao in recorrentes, "viagem": False,
+                         "jogos": de_jogo}
+        if info[colecao]["jogos"]:
+            continue   # álbum de jogo não cresce pelo lugar
         indices = [posicao[i] for i in ids if i in posicao]
         if len(indices) < MIN_FOTOS_COM_GPS:
             continue
@@ -222,6 +273,47 @@ def sugestoes(banco: Banco, raiz: str, colecao: str) -> list[dict]:
         resultado.append({"dias": dias, "fotos": len(ids), "turma": sorted(da_turma),
                           "amostra": (com_turma + [i for i in ids if i not in com_turma])[:8]})
     return sorted(resultado, key=lambda e: e["dias"][0], reverse=True)
+
+
+def sugestoes_fotos(banco: Banco, raiz: str, colecao: str) -> list[dict]:
+    """Fotos fora da coleção parecidas com as dela (média das 3 mais parecidas,
+    CLIP), da mais parecida para a menos; sem as já decididas. Não vale para
+    álbum de jogo (os jogos têm as sugestões deles) nem para viagem."""
+    originais = _originais(banco, raiz, colecao)
+    por_arquivo, info = _calcular_original(banco, raiz)
+    if any(info.get(o, {}).get("jogos") or info.get(o, {}).get("viagem") for o in originais):
+        return []
+    membros = {i for i, cols in por_arquivo.items() if cols & set(originais)}
+    if len(membros) < SUGERIDAS_MIN_COLECAO:
+        return []
+    decididos = {l["arquivo_id"] for l in banco.consultar(
+        f"SELECT arquivo_id FROM colecao_fotos WHERE colecao IN ({','.join('?' * len(originais))})", originais)}
+    linhas = banco.consultar(
+        "SELECT id, embedding, categoria FROM arquivos WHERE raiz = ? AND embedding IS NOT NULL "
+        "AND categoria != 'copia_album'", (raiz,))
+    vetores = {l["id"]: np.frombuffer(l["embedding"], dtype=np.float32) for l in linhas}
+    da_colecao = [i for i in membros if i in vetores]
+    candidatos = [l["id"] for l in linhas if l["id"] not in membros and l["id"] not in decididos
+                  and l["categoria"] not in _FORA_DAS_SUGERIDAS]
+    if not da_colecao or not candidatos:
+        return []
+    sim = np.stack([vetores[i] for i in candidatos]) @ np.stack([vetores[i] for i in da_colecao]).T
+    k = min(3, sim.shape[1])
+    nota = np.sort(sim, axis=1)[:, -k:].mean(axis=1)
+    ordem = [n for n in np.argsort(-nota) if nota[n] >= SUGERIDAS_SIMILARIDADE][:SUGERIDAS_MAXIMO]
+    return [{"id": candidatos[n], "nota": round(float(nota[n]), 3)} for n in ordem]
+
+
+def decidir_fotos(banco: Banco, raiz: str, colecao: str, incluir: list[int], recusar: list[int]) -> None:
+    """Põe as fotos na coleção (e recusa as outras sugeridas). Fica no nome
+    original do primeiro álbum, então renomear depois não perde nada."""
+    original = _originais(banco, raiz, colecao)[0]
+    with banco.lock:
+        banco.conexao.executemany(
+            "INSERT INTO colecao_fotos (colecao, arquivo_id, incluir) VALUES (?, ?, ?) "
+            "ON CONFLICT(colecao, arquivo_id) DO UPDATE SET incluir = excluded.incluir",
+            [(original, i, 1) for i in incluir] + [(original, i, 0) for i in recusar])
+        banco.conexao.commit()
 
 
 def decidir_dias(banco: Banco, colecao: str, dias: list[str], incluir: bool, raiz: str | None = None) -> None:

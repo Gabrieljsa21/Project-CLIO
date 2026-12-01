@@ -22,8 +22,16 @@ from clio.banco import Banco
 from clio.categorias import CATEGORIAS_TELA
 
 FRACAO_PRINTS_ALBUM = 0.6
+# Mesmo jogo com nomes diferentes (pedido do usuário, 2026-12-01): a pasta da
+# Steam chama de "Black Desert SA" o mesmo jogo do álbum "BDO".
+APELIDOS = {"Black Desert SA": "Black Desert"}
 SIMILARIDADE_MINIMA = 0.86
 MIN_PARECIDOS = 3
+
+
+def album_de_jogo(categorias: list[str]) -> bool:
+    """Álbum em que a maioria das fotos é print ("BDO", "Virtual Realms")."""
+    return len(categorias) >= 5 and sum(1 for c in categorias if c in CATEGORIAS_TELA) / len(categorias) >= FRACAO_PRINTS_ALBUM
 
 
 def calcular(banco: Banco, raiz: str) -> dict[int, str]:
@@ -35,10 +43,10 @@ def calcular(banco: Banco, raiz: str) -> dict[int, str]:
             (raiz, f"%\\{steam.PASTA_STEAM}\\%")):
         jogo = steam.jogo_da_pasta(Path(linha["caminho"]), biblioteca)
         if jogo:
-            resultado[linha["id"]] = jogo
+            resultado[linha["id"]] = APELIDOS.get(jogo, jogo)
     for linha in banco.consultar("SELECT arquivo_id, jogo FROM jogo_arquivos"):
         if linha["jogo"]:
-            resultado[linha["arquivo_id"]] = linha["jogo"]
+            resultado[linha["arquivo_id"]] = APELIDOS.get(linha["jogo"], linha["jogo"])
         else:
             resultado.pop(linha["arquivo_id"], None)
     return resultado
@@ -60,9 +68,8 @@ def sugestoes(banco: Banco, raiz: str) -> list[dict]:
             por_album[linha["nome"]].append(linha["arquivo_id"])
     usados: set[int] = set()
     for album, ids in por_album.items():
-        prints = sum(1 for i in ids if categorias[i] in CATEGORIAS_TELA)
         candidatos = livres(ids)
-        if len(ids) >= 5 and prints / len(ids) >= FRACAO_PRINTS_ALBUM and candidatos:
+        if album_de_jogo([categorias[i] for i in ids]) and candidatos:
             resultado.append({"jogo": album, "fonte": "album", "ids": candidatos})
             usados.update(candidatos)
 

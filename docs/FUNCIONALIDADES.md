@@ -57,7 +57,9 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 
 ## Coleções
 
-- Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Ano → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
+- Botão **Coleções**: cada álbum do Google vira uma coleção (o ano no fim do nome sai: "RDPA 2025" → "RDPA"). Coleções → Coleção → Divisão → fotos; clicar numa foto amplia (← → navegam, Esc fecha).
+- **Divisões**: cada coleção se divide do jeito que faz sentido para ela. Evento que se repete, **por edição** ("2024", "2025"); poucas saídas grandes, **por saída** ("mai 2023 · Serra do Cipó"), com as fotos soltas em "Avulsas"; fotos espalhadas por 3 anos ou mais, **por ano**; coleção com menos de 50 fotos ou de um dia só abre direto nas fotos. O seletor no topo da coleção troca a divisão (Automática, Por ano, Por saída, Por edição, Sem divisão).
+- **Sugestões**, no fim da página de uma coleção: até 60 fotos da biblioteca parecidas com as dela (prints, artes, documentos e vídeos não). Clique marca as que são; "Adicionar N" põe as marcadas e as que ficaram sem marca não voltam (sem nenhuma marcada, o botão é "Nenhuma é"). Duplo clique amplia.
 - Coleção concentrada num lugar longe de casa (mais de 5 km) puxa as outras fotos tiradas ali (ⓘ no título mostra quantas).
 - Seção **Viagens**: dias seguidos com fotos a mais de 50 km de casa (pelo GPS), com o nome da cidade e o mês ("Ouro Preto e Mariana · abr 2023"); as fotos sem GPS desses dias entram junto (prints, jogos, artes e documentos não). Abrem, renomeiam e ocultam como qualquer coleção. Só aparecem viagens com fotos que têm localização: na biblioteca atual, 3 (o Takeout e o WhatsApp perdem o GPS da maioria).
 - **Da agenda**: eventos da agenda com fotos naquelas datas. "Criar coleção" usa o nome do evento; se já existe uma coleção com esse nome (RDPA 5.0 → RDPA), as fotos entram nela. "Ignorar" esconde.
@@ -75,7 +77,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 ## Jogos e Steam
 
 - Os prints da Steam do PC são copiados sozinhos para `Biblioteca\Steam\<Jogo>` (só os novos; a pasta da Steam não muda). Jogos adultos (classificação da loja) vão para a pasta privada.
-- **Coleções → Jogos**: um ladrilho por jogo; dentro, os prints em ordem de data e a foto ampliada.
+- **Coleções → Virtual Realms**: a coleção dos jogos, um ladrilho por jogo; dentro, os prints em ordem de data e a foto ampliada. Os álbuns de jogo do Google (BDO, B&S) entram nela pelo jogo e não aparecem sozinhos; as fotos do álbum Virtual Realms sem jogo identificado ficam em "Sem jogo" até a sugestão por parecidos acertar o jogo.
 - **Para confirmar**: álbuns de print (B&S, BDO...) e prints parecidos com os de um jogo conhecido; edite o nome e confirme, ou "Não é jogo".
 - **Enviar para a Steam** (página de um jogo que não veio da Steam, ex.: Blade & Soul do Google): escolha o jogo da Steam (nome, link da loja ou appid); com a Steam fechada, os prints vão para a pasta de prints dele. Depois, na Steam: Biblioteca → o jogo → Prints → selecione → Enviar.
 - **Privado** (página de um jogo da Steam): os prints vão para a pasta privada e somem da CLIO.

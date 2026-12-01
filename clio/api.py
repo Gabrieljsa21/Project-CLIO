@@ -51,6 +51,12 @@ class PedidoAjuste(BaseModel):
     originais: list[str]
     nome: str | None = None
     oculta: bool | None = None
+    divisao: str | None = None
+
+
+class PedidoFotosColecao(BaseModel):
+    incluir: list[int]
+    recusar: list[int] = []
 
 
 class PedidoDias(BaseModel):
@@ -228,7 +234,9 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         _, info = colecoes.calcular(banco, str(analise.raiz))
         return {"colecoes": {nome: {"de_lugar": dados["lugar"] is not None, "pelo_lugar": dados["pelo_lugar"],
                                     "recorrente": dados["recorrente"], "viagem": dados["viagem"],
-                                    "originais": dados["originais"]}
+                                    "jogos": dados["jogos"], "originais": dados["originais"],
+                                    "divisao": dados["divisao"], "divisao_auto": dados["divisao_auto"],
+                                    "secoes": dados["secoes"]}
                              for nome, dados in info.items()},
                 "ocultas": colecoes.ocultas(banco, str(analise.raiz))}
 
@@ -237,7 +245,10 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         """Renomear (nome vazio volta ao original) e ocultar/mostrar."""
         if not pedido.originais:
             raise HTTPException(400, "Nenhuma coleção")
-        colecoes.ajustar(banco, pedido.originais, pedido.nome, pedido.oculta)
+        try:
+            colecoes.ajustar(banco, pedido.originais, pedido.nome, pedido.oculta, pedido.divisao)
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
         return {"ok": True}
 
     @app.get("/api/aniversarios")
@@ -406,6 +417,16 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
         return {"eventos": colecoes.sugestoes(banco, str(_raiz_pronta()), nome)}
+
+    @app.get("/api/colecoes/{nome}/fotos-sugeridas")
+    def fotos_sugeridas(nome: str):
+        """Fotos da biblioteca parecidas com as da coleção, para pôr nela."""
+        return {"fotos": colecoes.sugestoes_fotos(banco, str(_raiz_pronta()), nome)}
+
+    @app.post("/api/colecoes/{nome}/fotos")
+    def fotos_colecao(nome: str, pedido: PedidoFotosColecao):
+        colecoes.decidir_fotos(banco, str(_raiz_pronta()), nome, pedido.incluir, pedido.recusar)
+        return {"ok": True}
 
     @app.post("/api/colecoes/{nome}/dias")
     def dias_colecao(nome: str, pedido: PedidoDias):
