@@ -20,18 +20,19 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 ## Revisão
 
 Grade com as miniaturas da categoria, aberta em **A conferir** (o que ninguém
-confirmou ainda; **Todas** mostra também as conferidas, com o selo "Conferida").
+confirmou ainda; **Todas** mostra também as conferidas, e um ponto dourado marca as que faltam).
 O rodapé diz quantas faltam. Clique marca, Shift+clique marca o intervalo,
-Ctrl+A (ou "Todas") marca todas.
+Ctrl+A (ou "Selecionar tudo") marca todas. As ações abaixo só aparecem com
+alguma foto marcada.
 
 - **Confirmar** (Enter): estão no lugar certo. A categoria vira manual, a IA não
   muda mais, e elas saem de A conferir.
-- **Mudar**: leva as marcadas para a categoria escolhida (o arquivo fica onde
-  está). "Devolver para a IA" apaga a correção manual. **+ Nova categoria**, no
-  fim do seletor, pede o nome e o grupo (Pessoas, Momentos, Lugares ou
-  Utilitários), cria a categoria e move as marcadas para ela. Categoria sua não
-  recebe nada da IA: as fotos entram só pelo Mudar.
-- **Excluir** (canto esquerdo, com confirmação): as marcadas e as cópias delas
+- **Mover para…**: escolher a categoria já leva as marcadas para ela (o
+  arquivo fica onde está). "Devolver para a IA" apaga a correção manual.
+  **+ Nova categoria**, no fim da lista, abre o nome e o grupo (Pessoas,
+  Momentos, Lugares ou Utilitários); Criar cria a categoria e move as marcadas
+  para ela. Categoria sua não recebe nada da IA: as fotos entram só pelo Mover para.
+- **Excluir** (com confirmação): as marcadas e as cópias delas
   nas pastas de álbum vão para `Clio/Descartadas`, com Desfazer; prints da Steam
   saem também da Steam Cloud, com a HESTIA ligada.
 

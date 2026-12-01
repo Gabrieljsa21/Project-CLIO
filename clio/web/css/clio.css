@@ -352,8 +352,9 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
   position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px; font-size: 11px;
   background: linear-gradient(transparent, rgba(0, 0, 0, .8)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.miniatura .selo {
-  position: absolute; top: 4px; left: 4px; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, .65);
+.miniatura .selo {   /* a conferir: ponto discreto, só no filtro Todas */
+  position: absolute; top: 6px; left: 6px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--ouro); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55);
 }
 .mini-pasta {
   position: absolute; top: 4px; right: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .65);
@@ -364,7 +365,10 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
   position: absolute; bottom: 22px; right: 4px; padding: 0 5px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .65);
   color: var(--texto); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; transition: opacity .15s;
 }
-.rev-nova { display: flex; align-items: center; gap: 6px; }
+.rev-nova, .rev-acoes { display: flex; align-items: center; gap: 8px; }
+.rev-nova[hidden], .rev-acoes[hidden], .rev-link[hidden] { display: none; }
+.rev-link { background: none; border: 0; color: var(--prata); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 6px; }
+.rev-link:hover { color: var(--texto); text-decoration: underline; }
 .rev-nova input {
   width: 150px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda); background: var(--destaque); color: var(--texto); font: inherit;
 }

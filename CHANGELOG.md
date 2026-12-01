@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-01
+
+### Corrigido
+- **Tela de categoria menos confusa** (pedido do usuário: "essa tela ta confusa"): sem nada selecionado, o rodapé mostra só o andamento e "Selecionar tudo"; Excluir, "Mover para…" e Confirmar aparecem ao selecionar. Escolher o destino em "Mover para…" já move (sai o botão Mudar), e "+ Nova categoria" abre o nome ao lado, com Criar. O selo "Conferida" em toda foto virou um ponto só nas que faltam conferir. Os campos de nova categoria apareciam sempre, porque o CSS passava por cima do `hidden`.
+
 ## [0.36.0] - 2026-12-01
 
 ### Alterado

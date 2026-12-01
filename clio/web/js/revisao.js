@@ -57,18 +57,21 @@ Clio.revisao = {
       </div>
       <div class="modal-corpo"><div class="grade"></div></div>
       <div class="modal-rodape">
-        ${Clio.demo ? '' : '<button class="bt perigo" id="rev-excluir" disabled>Excluir</button>'}
         <span class="espaco" id="rev-selecao"></span>
-        <button class="bt" id="rev-todas" title="Ctrl+A">Todas</button>
-        <select id="rev-destino">${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option><option value="__nova">+ Nova categoria</option>'}</select>
-        <span class="rev-nova" id="rev-nova" hidden>
-          <input id="rev-nova-nome" maxlength="40" placeholder="Nome" autocomplete="off">
-          <select id="rev-nova-grupo">${Clio.catalogo.grupos.filter((g) => ['pessoas', 'momentos', 'lugares', 'utilitarios'].includes(g.id))
-            .map((g) => `<option value="${g.id}" ${g.id === Clio.categoria(this.categoriaId).grupo ? 'selected' : ''}>${g.nome}</option>`).join('')}</select>
-          <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mudar e ficam conferidas.">ⓘ</span>
+        <button class="rev-link" id="rev-todas" title="Ctrl+A">Selecionar tudo</button>
+        <span class="rev-acoes" id="rev-acoes" hidden>
+          ${Clio.demo ? '' : '<button class="bt perigo" id="rev-excluir">Excluir</button>'}
+          <select id="rev-destino" title="Só muda a categoria na CLIO; o arquivo fica onde está">
+            <option value="__mover" selected disabled>Mover para…</option>${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option><option value="__nova">+ Nova categoria</option>'}</select>
+          <span class="rev-nova" id="rev-nova" hidden>
+            <input id="rev-nova-nome" maxlength="40" placeholder="Nome da categoria" autocomplete="off">
+            <select id="rev-nova-grupo">${Clio.catalogo.grupos.filter((g) => ['pessoas', 'momentos', 'lugares', 'utilitarios'].includes(g.id))
+              .map((g) => `<option value="${g.id}" ${g.id === Clio.categoria(this.categoriaId).grupo ? 'selected' : ''}>${g.nome}</option>`).join('')}</select>
+            <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mover para e ficam conferidas.">ⓘ</span>
+            <button class="bt" id="rev-criar">Criar</button>
+          </span>
+          <button class="bt principal" id="rev-confirmar" title="Estão no lugar certo (Enter)">Confirmar</button>
         </span>
-        <button class="bt" id="rev-mover" disabled title="Só muda a categoria na CLIO; o arquivo fica onde está">Mudar</button>
-        <button class="bt principal" id="rev-confirmar" disabled title="Estão no lugar certo (Enter)">Confirmar</button>
       </div>`);
     modal.dataset.categoria = this.categoriaId;
     modal.querySelectorAll('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
@@ -85,16 +88,19 @@ Clio.revisao = {
     modal.querySelector('.modal-corpo').scrollTop = rolagem;
     Clio.$('rev-todas').addEventListener('click', () => this.todas());
     Clio.$('rev-confirmar').addEventListener('click', () => this.mudar(this.categoriaId));
-    Clio.$('rev-mover').addEventListener('click', () => this.moverOuCriar());
+    Clio.$('rev-criar').addEventListener('click', () => this.criarEMover());
+    // Escolher o destino já move (como o "Mover para" de apps de fotos);
+    // "+ Nova categoria" abre o nome ao lado.
     Clio.$('rev-destino').addEventListener('change', () => {
-      const nova = Clio.$('rev-destino').value === '__nova';
+      const destino = Clio.$('rev-destino').value;
+      const nova = destino === '__nova';
       Clio.$('rev-nova').hidden = !nova;
-      Clio.$('rev-mover').textContent = nova ? 'Criar e mover' : 'Mudar';
       if (nova) Clio.$('rev-nova-nome').focus();
+      else this.mudar(destino || null);
     });
     Clio.$('rev-nova-nome').addEventListener('keydown', (e) => {
       e.stopPropagation();   // digitar o nome não aciona os atalhos da tela
-      if (e.key === 'Enter' && this.marcados.size) this.moverOuCriar();
+      if (e.key === 'Enter' && this.marcados.size) this.criarEMover();
     });
     if (!Clio.demo) Clio.$('rev-excluir').addEventListener('click', () => this.excluir());
     this.atualizar();
@@ -110,10 +116,10 @@ Clio.revisao = {
     legenda.className = 'legenda';
     legenda.textContent = item.nome;
     el.appendChild(legenda);
-    if (this.conferida(item)) {
+    if (this.filtro === 'todas' && !this.conferida(item)) {   // marca só o que falta (o resto não polui)
       const selo = document.createElement('span');
       selo.className = 'selo';
-      selo.textContent = 'Conferida';
+      selo.title = 'A conferir';
       el.appendChild(selo);
     }
     if (!Clio.demo) {
@@ -150,10 +156,10 @@ Clio.revisao = {
     Clio.$('modal').querySelectorAll('.grade .miniatura').forEach((m, k) => m.classList.toggle('marcada', this.marcados.has(mostradas[k].id)));
   },
 
+  /* Selecionar tudo; com algo marcado, limpa. */
   todas() {
     const mostradas = this.mostradas();
-    const tudo = mostradas.every((i) => this.marcados.has(i.id));
-    this.marcados = tudo ? new Set() : new Set(mostradas.map((i) => i.id));
+    this.marcados = this.marcados.size ? new Set() : new Set(mostradas.map((i) => i.id));
     this.pintarMarcadas(mostradas);
     this.atualizar();
   },
@@ -164,12 +170,12 @@ Clio.revisao = {
     const faltam = todas.filter((i) => !this.conferida(i)).length;
     Clio.$('rev-selecao').textContent = n ? `${Clio.formatarNumero(n)} selecionada(s)`
       : (faltam ? `Faltam ${Clio.formatarNumero(faltam)} de ${Clio.formatarNumero(todas.length)}` : 'Tudo conferido');
-    for (const id of ['rev-confirmar', 'rev-mover', 'rev-excluir']) {
-      const b = Clio.$(id);
-      if (b) b.disabled = n === 0;
-    }
+    // Ações só com seleção (Hick): sem nada marcado, o rodapé é só o andamento.
+    Clio.$('rev-acoes').hidden = n === 0;
+    if (n === 0) Clio.$('rev-nova').hidden = true;
     const mostradas = this.mostradas();
-    Clio.$('rev-todas').textContent = mostradas.length && mostradas.every((i) => this.marcados.has(i.id)) ? 'Nenhuma' : 'Todas';
+    Clio.$('rev-todas').hidden = !mostradas.length;
+    Clio.$('rev-todas').textContent = n ? 'Limpar' : 'Selecionar tudo';
   },
 
   /* Teclado da tela (chamado pelo app): Ctrl+A marca todas, Enter confirma. */
@@ -208,11 +214,9 @@ Clio.revisao = {
     }
   },
 
-  /* Mudar para a categoria do seletor ou, em "+ Nova categoria", criá-la e
-     mover as marcadas para ela (pedido do usuário, 2026-11-28). */
-  async moverOuCriar() {
-    const destino = Clio.$('rev-destino').value;
-    if (destino !== '__nova') { this.mudar(destino || null); return; }
+  /* "+ Nova categoria": cria e move as marcadas para ela (pedido do
+     usuário, 2026-11-28). */
+  async criarEMover() {
     const nome = Clio.$('rev-nova-nome').value.trim();
     if (!nome) { Clio.aviso('Dê um nome à categoria', 'erro'); Clio.$('rev-nova-nome').focus(); return; }
     try {
