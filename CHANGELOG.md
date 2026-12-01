@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-01
+
+### Adicionado
+- **Ações na foto ampliada** (pedido do usuário: "qnd tiver passando por ela na forma visualização única, deletar ou fazer qq ação, principalmente deletar apertando del"): aberta de uma categoria, a foto grande ganha Excluir (Del), Mover para… e Conferir (Enter) no topo, e passa para a seguinte. O Del não pergunta (o Desfazer volta); print da Steam, que sai também da Steam Cloud, pede um segundo Del na primeira vez. Na grade, Del exclui as selecionadas (com confirmação).
+- **Tela cheia na categoria** (pedido do usuário: "quero poder aumentar janela"): botão ⤢ no topo, lembrado neste PC; a tela de categoria abre maior.
+
 ## [0.38.1] - 2026-12-01
 
 ### Corrigido

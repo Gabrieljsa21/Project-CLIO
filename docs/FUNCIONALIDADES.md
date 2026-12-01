@@ -22,7 +22,7 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 Grade com as miniaturas da categoria, aberta em **A conferir** (o que ninguém
 confirmou ainda; **Todas** mostra também as conferidas, e um ponto dourado marca as que faltam).
 O rodapé diz quantas faltam. Clique marca, Shift+clique marca o intervalo,
-Ctrl+A (ou "Selecionar tudo") marca todas. Em **Prints**, uma coluna à esquerda lista Todos, cada jogo (com a contagem do filtro) e Outros prints; clicar num jogo mostra só os prints dele, e Selecionar tudo vale para ele. As ações abaixo só aparecem com
+Ctrl+A (ou "Selecionar tudo") marca todas; Del exclui as marcadas (com confirmação). O botão ⤢ no topo põe a tela cheia (lembrado). Na foto ampliada (duplo clique, ⤢ ou Espaço): **Excluir** (Del, sem diálogo; print da Steam pede um segundo Del na primeira vez, porque sai também da Steam Cloud), **Mover para…** e **Conferir** (Enter), sempre passando para a foto seguinte. Em **Prints**, uma coluna à esquerda lista Todos, cada jogo (com a contagem do filtro) e Outros prints; clicar num jogo mostra só os prints dele, e Selecionar tudo vale para ele. As ações abaixo só aparecem com
 alguma foto marcada.
 
 - **Conferir** (Enter): estão na categoria certa. A categoria vira manual, a IA não

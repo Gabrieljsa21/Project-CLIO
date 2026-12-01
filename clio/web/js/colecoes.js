@@ -608,19 +608,39 @@ Clio.colecoes = {
   },
 
   // --- foto ampliada ------------------------------------------------------
-  ampliar(lista, indice) {
-    this.ampliada = { lista, indice };
+  /* `acoes` (da tela de categoria): {opcoes, conferir, mover, excluir}, cada
+     uma com a foto da vez; mostra a barra de ações e liga Del e Enter. */
+  ampliar(lista, indice, acoes = undefined) {
+    if (acoes === undefined) acoes = this.ampliada ? this.ampliada.acoes : null;
+    this.ampliada = { lista, indice, acoes };
     let camada = Clio.$('ampliada');
     if (!camada) {
       camada = document.createElement('div');
       camada.id = 'ampliada';
       camada.className = 'ampliada';
-      camada.innerHTML = '<img alt=""><div class="ampliada-legenda"></div><button class="bt ampliada-pasta">📂 Mostrar na pasta</button><button class="fechar">×</button>';
+      camada.innerHTML = `<img alt=""><div class="ampliada-legenda"></div><button class="bt ampliada-pasta">📂 Mostrar na pasta</button><button class="fechar">×</button>
+        <div class="ampliada-acoes" hidden>
+          <span class="ampliada-aviso"></span>
+          <button class="bt perigo" data-acao="excluir" title="Del">Excluir</button>
+          <select data-acao="mover" title="Só muda a categoria na CLIO; o arquivo fica onde está"></select>
+          <button class="bt principal" data-acao="conferir" title="Enter">Conferir</button>
+        </div>`;
       camada.querySelector('.ampliada-pasta').addEventListener('click', () => {
         if (this.ampliada) Clio.mostrarNaPasta(this.ampliada.lista[this.ampliada.indice].id);
       });
       camada.addEventListener('click', (e) => { if (e.target === camada || e.target.classList.contains('fechar')) this.fecharAmpliada(); });
+      camada.querySelector('[data-acao="excluir"]').addEventListener('click', () => this.agir('excluir'));
+      camada.querySelector('[data-acao="conferir"]').addEventListener('click', () => this.agir('conferir'));
+      camada.querySelector('[data-acao="mover"]').addEventListener('change', (e) => this.agir('mover', e.target.value));
       document.body.appendChild(camada);
+    }
+    const barra = camada.querySelector('.ampliada-acoes');
+    barra.hidden = !acoes;
+    if (acoes) {
+      const mover = barra.querySelector('[data-acao="mover"]');
+      mover.innerHTML = `<option value="__mover" selected disabled>Mover para…</option>${acoes.opcoes}`;
+      barra.querySelector('[data-acao="excluir"]').hidden = !acoes.excluir;
+      barra.querySelector('.ampliada-aviso').textContent = '';
     }
     const item = lista[indice];
     camada.querySelector('img').src = item.tipo === 'foto' ? `/api/previa/${item.id}` : `/api/miniatura/${item.id}`;
@@ -632,6 +652,33 @@ Clio.colecoes = {
     if (proxima && proxima.tipo === 'foto') new Image().src = `/api/previa/${proxima.id}`;
   },
 
+  /* Ação na foto da vez: excluir e mover tiram a foto da lista e mostram a
+     seguinte; conferir só passa para a seguinte. */
+  agir(acao, destino) {
+    if (!this.ampliada || !this.ampliada.acoes) return;
+    const { lista, indice, acoes } = this.ampliada;
+    const item = lista[indice];
+    const aviso = Clio.$('ampliada').querySelector('.ampliada-aviso');
+    if (acao === 'excluir') {
+      if (!acoes.excluir) return;
+      const pendente = this.ampliada.confirmar === item.id;
+      const mensagem = acoes.excluir(item, pendente);
+      if (mensagem) { this.ampliada.confirmar = item.id; aviso.textContent = mensagem; return; }
+    } else if (acao === 'mover') {
+      acoes.mover(item, destino);
+    } else {
+      acoes.conferir(item);
+    }
+    if (acao === 'conferir') {
+      if (indice < lista.length - 1) this.ampliar(lista, indice + 1);
+      else this.fecharAmpliada();
+      return;
+    }
+    const resto = lista.filter((_, n) => n !== indice);
+    if (!resto.length) { this.fecharAmpliada(); return; }
+    this.ampliar(resto, Math.min(indice, resto.length - 1));
+  },
+
   fecharAmpliada() {
     this.ampliada = null;
     const camada = Clio.$('ampliada');
@@ -641,7 +688,10 @@ Clio.colecoes = {
   teclado(e) {
     if (!this.ampliada) return false;
     const { lista, indice } = this.ampliada;
+    if (e.target.tagName === 'SELECT') return false;
     if (e.key === 'Escape') this.fecharAmpliada();
+    else if (e.key === 'Delete' && this.ampliada.acoes) this.agir('excluir');
+    else if (e.key === 'Enter' && this.ampliada.acoes) this.agir('conferir');
     else if (e.key === 'ArrowRight' && indice < lista.length - 1) this.ampliar(lista, indice + 1);
     else if (e.key === 'ArrowLeft' && indice > 0) this.ampliar(lista, indice - 1);
     else return false;

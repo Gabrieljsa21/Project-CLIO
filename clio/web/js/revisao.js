@@ -27,6 +27,7 @@ Clio.revisao = {
     this.marcados = new Set();
     this.ultimo = null;
     this.jogo = null;
+    this.steamOk = false;
     this.filtro = this.itens().some((i) => !this.conferida(i)) ? 'conferir' : 'todas';
     this.desenhar();
   },
@@ -60,6 +61,56 @@ Clio.revisao = {
     return lista.sort((a, b) => ordem[this.secao(a)] - ordem[this.secao(b)] || (a.data_foto || 0) - (b.data_foto || 0));
   },
 
+  opcoesDestino() {
+    return Clio.catalogo.categorias
+      .filter((c) => c.id !== this.categoriaId && !['duplicatas', 'quase_iguais'].includes(c.id))
+      .map((c) => `<option value="${c.id}">${Clio.grupoDe(c.id).nome} · ${c.nome}</option>`).join('');
+  },
+
+  /* Ações na foto ampliada (pedido do usuário, 2026-12-01: "qnd tiver
+     passando por ela na forma visualização única, deletar ou fazer qq ação,
+     principalmente deletar apertando del"). `Clio.colecoes.ampliar` desenha a
+     barra e chama estas funções com a foto da vez. */
+  acoesAmpliada() {
+    return {
+      opcoes: `${this.opcoesDestino()}${Clio.demo ? '' : '<option value="">Devolver para a IA</option>'}`,
+      conferir: (item) => this.mudar(this.categoriaId, [item.id]),
+      mover: (item, destino) => this.mudar(destino || null, [item.id]),
+      excluir: Clio.demo ? null : (item, confirmado) => this.excluirUma(item, confirmado),
+    };
+  },
+
+  /* Tela cheia da categoria (pedido do usuário, 2026-12-01: "quero poder
+     aumentar janela"), lembrada neste PC. */
+  cheia(valor) {
+    try {
+      if (valor === undefined) return localStorage.getItem('clio.revisao.cheia') === '1';
+      localStorage.setItem('clio.revisao.cheia', valor ? '1' : '0');
+    } catch { /* sem armazenamento: só nesta vez */ this._cheia = valor ?? this._cheia; }
+    return Boolean(this._cheia);
+  },
+
+  ampliar(lista, n) { Clio.colecoes.ampliar(lista, n, this.acoesAmpliada()); },
+
+  /* Del na foto ampliada: sem diálogo (o Desfazer volta). Print da Steam sai
+     também da Steam Cloud, o que o Desfazer não volta: o primeiro da tela
+     pede um segundo Del. Devolve a mensagem a mostrar ou null (excluída). */
+  excluirUma(item, confirmado) {
+    if (/[\\/]Steam[\\/]/.test(item.caminho || '') && !this.steamOk && !confirmado) {
+      return 'Este print sai também da Steam Cloud, e isso o Desfazer não volta. Del de novo confirma.';
+    }
+    if (/[\\/]Steam[\\/]/.test(item.caminho || '')) this.steamOk = true;
+    Clio.itens = Clio.itens.filter((i) => i.id !== item.id);   // some na hora
+    this.marcados.delete(item.id);
+    this.fila = (this.fila || Promise.resolve()).then(async () => {   // um lote por vez no servidor
+      const resposta = await Clio.api('/api/excluir', { method: 'POST', body: { ids: [item.id] } });
+      await Clio.app.excluidas(resposta.ids);
+    }).catch((erro) => Clio.aviso(erro.message, 'erro'));
+    this.desenhar();
+    Clio.aviso('Excluída', 'ok');
+    return null;
+  },
+
   listaJogos() {
     const jogos = this.jogos();
     const todos = jogos.reduce((s, [, n]) => s + n, 0);
@@ -73,9 +124,7 @@ Clio.revisao = {
     const todas = this.itens();
     if (!todas.length) { Clio.modal.fechar(); return; }
     const conferidas = todas.filter((i) => this.conferida(i)).length;
-    const opcoes = Clio.catalogo.categorias
-      .filter((c) => c.id !== this.categoriaId && !['duplicatas', 'quase_iguais'].includes(c.id))
-      .map((c) => `<option value="${c.id}">${Clio.grupoDe(c.id).nome} · ${c.nome}</option>`).join('');
+    const opcoes = this.opcoesDestino();
     if (this.porJogo() && this.jogo && !this.jogos().some(([j]) => j === this.jogo)) this.jogo = null;   // jogo esvaziou
     const antigo = Clio.$('modal');
     const mesma = antigo.dataset.categoria === this.categoriaId;
@@ -89,6 +138,7 @@ Clio.revisao = {
           <button class="chip ${this.filtro === 'conferir' ? 'ativo' : ''}" data-filtro="conferir">A conferir <small>${Clio.formatarNumero(todas.length - conferidas)}</small></button>
           <button class="chip ${this.filtro === 'todas' ? 'ativo' : ''}" data-filtro="todas">Todas <small>${Clio.formatarNumero(todas.length)}</small></button>
         </div>
+        <button class="fechar rev-cheia" id="rev-cheia" title="${this.cheia() ? 'Sair da tela cheia' : 'Tela cheia'}">${this.cheia() ? '⤡' : '⤢'}</button>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       ${this.porJogo()
@@ -110,7 +160,8 @@ Clio.revisao = {
           </span>
           <button class="bt principal" id="rev-confirmar" title="Estão na categoria certa; saem de A conferir (Enter)">Conferir</button>
         </span>
-      </div>`, this.porJogo() ? 'grande' : '');
+      </div>`, `grande${this.cheia() ? ' cheia' : ''}`);
+    Clio.$('rev-cheia').addEventListener('click', () => { this.cheia(!this.cheia()); this.desenhar(); });
     modal.dataset.categoria = this.categoriaId;
     modal.querySelectorAll('[data-jogo]').forEach((b) => b.addEventListener('click', () => {
       this.jogo = b.dataset.jogo || null;
@@ -181,9 +232,9 @@ Clio.revisao = {
     ver.className = 'mini-ver';
     ver.title = 'Ver grande (duplo clique ou Espaço)';
     ver.textContent = '⤢';
-    ver.addEventListener('click', (e) => { e.stopPropagation(); Clio.colecoes.ampliar(mostradas, n); });
+    ver.addEventListener('click', (e) => { e.stopPropagation(); this.ampliar(mostradas, n); });
     el.appendChild(ver);
-    el.addEventListener('dblclick', () => Clio.colecoes.ampliar(mostradas, n));
+    el.addEventListener('dblclick', () => this.ampliar(mostradas, n));
     el.addEventListener('click', (e) => {
       if (e.shiftKey && this.ultimo !== null) {   // Shift: marca o intervalo desde o último clique
         const [de, ate] = [Math.min(this.ultimo, n), Math.max(this.ultimo, n)];
@@ -233,23 +284,24 @@ Clio.revisao = {
     if (e.code === 'Space') {   // Espaço: vê grande a última foto clicada (ou a primeira)
       e.preventDefault();
       const mostradas = this.mostradas();
-      if (mostradas.length) Clio.colecoes.ampliar(mostradas, Math.min(this.ultimo ?? 0, mostradas.length - 1));
+      if (mostradas.length) this.ampliar(mostradas, Math.min(this.ultimo ?? 0, mostradas.length - 1));
       return true;
     }
+    if (e.key === 'Delete' && this.marcados.size && !Clio.demo) { e.preventDefault(); this.excluir(); return true; }
     return false;
   },
 
   /* Conferir (destino = a própria categoria) ou mudar. Doherty: a tela muda
      na hora; o servidor reclassifica em seguida. */
-  async mudar(destino) {
-    const ids = [...this.marcados];
+  async mudar(destino, ids = [...this.marcados]) {
     if (!ids.length) return;
+    const alvo = new Set(ids);
     for (const item of Clio.itens) {
-      if (!this.marcados.has(item.id)) continue;
+      if (!alvo.has(item.id)) continue;
       item.categoria_manual = destino;
       if (destino) item.categoria = destino;
     }
-    this.marcados.clear();
+    for (const id of ids) this.marcados.delete(id);
     this.ultimo = null;
     this.desenhar();
     Clio.aviso(destino === this.categoriaId ? `${ids.length} conferida(s)` : `Categoria de ${ids.length} alterada`, 'ok');

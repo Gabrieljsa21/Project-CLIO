@@ -241,6 +241,11 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .ampliada-legenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: var(--prata); font-size: 13px; }
 .ampliada-pasta { position: absolute; top: 14px; left: 20px; }
 .ampliada .fechar { position: absolute; top: 14px; right: 20px; font-size: 28px; }
+.ampliada-acoes { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
+.ampliada-acoes[hidden] { display: none; }
+.ampliada-aviso { color: var(--ouro); font-size: 13px; max-width: 360px; text-align: right; }
+.ampliada-aviso:empty { display: none; }
+.rev-cheia { font-size: 18px; margin-left: 8px; margin-right: 6px; }
 
 /* ---- revisão: comparação lado a lado --------------------------------- */
 .comp-grade { display: grid; gap: 12px; height: 100%; }
