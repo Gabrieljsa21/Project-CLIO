@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-01
+
+### Corrigido
+- **Prints com uma lista de jogos ao lado** (pedido do usuário: "N ta acessivel ter de rodar toda categoria p ver as outras"): os títulos no meio da grade obrigavam a rolar a categoria inteira. Agora uma coluna à esquerda lista Todos, cada jogo com a contagem e Outros prints; clicar mostra só os prints daquele jogo, e Selecionar tudo e Conferir valem para ele.
+
 ## [0.38.0] - 2026-12-01
 
 ### Adicionado

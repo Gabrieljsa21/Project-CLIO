@@ -439,9 +439,17 @@ select {
 .comp-origens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--texto-fraco); font-size: 13px; }
 .rev-filtro { display: flex; gap: 6px; margin-left: auto; margin-right: 14px; }
 .rev-vazio { text-align: center; color: var(--texto-fraco); padding: 40px 0; }
-.rev-secao { cursor: pointer; margin-top: 18px; }
-.rev-secao:first-child { margin-top: 0; }
-.rev-secao:hover { color: var(--texto); }
+.modal-corpo.rev-dividido { display: flex; padding: 0; overflow: hidden; }
+.rev-jogos { width: 230px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--borda); padding: 10px 8px; }
+.rev-principal { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 18px; }
+.rev-jogo {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 10px;
+  border: 0; border-radius: 6px; background: none; color: var(--prata); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.rev-jogo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rev-jogo small { color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
+.rev-jogo:hover { background: var(--hover); color: var(--texto); }
+.rev-jogo.ativo { background: var(--destaque); color: var(--ouro); }
 .comp-origens .chip, .rev-filtro .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
 .rev-filtro .chip:hover, .comp-origens .chip:hover { border-color: var(--prata); }
 .rev-filtro .chip.ativo, .comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }

@@ -22,7 +22,7 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 Grade com as miniaturas da categoria, aberta em **A conferir** (o que ninguém
 confirmou ainda; **Todas** mostra também as conferidas, e um ponto dourado marca as que faltam).
 O rodapé diz quantas faltam. Clique marca, Shift+clique marca o intervalo,
-Ctrl+A (ou "Selecionar tudo") marca todas. Em **Prints**, as fotos vêm separadas por jogo ("Outros prints" no fim); clicar no título de um jogo seleciona todos dele. As ações abaixo só aparecem com
+Ctrl+A (ou "Selecionar tudo") marca todas. Em **Prints**, uma coluna à esquerda lista Todos, cada jogo (com a contagem do filtro) e Outros prints; clicar num jogo mostra só os prints dele, e Selecionar tudo vale para ele. As ações abaixo só aparecem com
 alguma foto marcada.
 
 - **Conferir** (Enter): estão na categoria certa. A categoria vira manual, a IA não
