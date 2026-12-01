@@ -32,7 +32,23 @@ Clio.revisao = {
 
   itens() { return Clio.visiveis().filter((i) => i.categoria === this.categoriaId); },
   conferida(item) { return item.categoria_manual === this.categoriaId; },
-  mostradas() { return this.itens().filter((i) => this.filtro === 'todas' || !this.conferida(i)); },
+  /* Em Prints, separadas por jogo (pedido do usuário, 2026-12-01: "Pq no
+     prints ta tudo junto ainda em vez de ter separado por jogo"): o jogo com
+     mais prints primeiro e "Outros prints" (sem jogo) no fim. A ordem de
+     `mostradas` é a da tela, que o Shift+clique e o Espaço usam. */
+  OUTROS: 'Outros prints',
+  porJogo() { return this.categoriaId === 'prints'; },
+  secao(item) { return item.jogo || this.OUTROS; },
+
+  mostradas() {
+    const lista = this.itens().filter((i) => this.filtro === 'todas' || !this.conferida(i));
+    if (!this.porJogo()) return lista;
+    const total = {};
+    for (const item of lista) total[this.secao(item)] = (total[this.secao(item)] || 0) + 1;
+    const peso = (s) => (s === this.OUTROS ? -1 : total[s]);
+    return lista.sort((a, b) => peso(this.secao(b)) - peso(this.secao(a))
+      || this.secao(a).localeCompare(this.secao(b)) || (a.data_foto || 0) - (b.data_foto || 0));
+  },
 
   desenhar() {
     const cat = Clio.categoria(this.categoriaId);
@@ -81,10 +97,30 @@ Clio.revisao = {
       this.desenhar();
     }));
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => { modal.dataset.categoria = ''; }));
-    const grade = modal.querySelector('.grade');
+    let grade = modal.querySelector('.grade');
     const mostradas = this.mostradas();
     if (!mostradas.length) grade.outerHTML = `<div class="rev-vazio">Tudo conferido em ${cat.nome}.</div>`;
-    else mostradas.forEach((item, n) => grade.appendChild(this.miniatura(item, n, mostradas)));
+    else if (!this.porJogo()) mostradas.forEach((item, n) => grade.appendChild(this.miniatura(item, n, mostradas)));
+    else {
+      const corpo = grade.parentElement;
+      grade.remove();
+      let atual = null;
+      mostradas.forEach((item, n) => {
+        if (this.secao(item) !== atual) {
+          atual = this.secao(item);
+          const doJogo = mostradas.filter((i) => this.secao(i) === atual);
+          const titulo = document.createElement('h3');
+          titulo.className = 'col-sub rev-secao';
+          titulo.title = 'Clique para selecionar todos deste jogo';
+          titulo.innerHTML = `${atual} <small>${Clio.formatarNumero(doJogo.length)}</small>`;
+          titulo.addEventListener('click', () => this.marcarSecao(doJogo, mostradas));
+          grade = document.createElement('div');
+          grade.className = 'grade';
+          corpo.append(titulo, grade);
+        }
+        grade.appendChild(this.miniatura(item, n, mostradas));
+      });
+    }
     modal.querySelector('.modal-corpo').scrollTop = rolagem;
     Clio.$('rev-todas').addEventListener('click', () => this.todas());
     Clio.$('rev-confirmar').addEventListener('click', () => this.mudar(this.categoriaId));
@@ -150,6 +186,14 @@ Clio.revisao = {
       this.atualizar();
     });
     return el;
+  },
+
+  /* Título de um jogo: seleciona todos dele (de novo, tira). */
+  marcarSecao(doJogo, mostradas) {
+    const todos = doJogo.every((i) => this.marcados.has(i.id));
+    for (const item of doJogo) if (todos) this.marcados.delete(item.id); else this.marcados.add(item.id);
+    this.pintarMarcadas(mostradas);
+    this.atualizar();
   },
 
   pintarMarcadas(mostradas) {

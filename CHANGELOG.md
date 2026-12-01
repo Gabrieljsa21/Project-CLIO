@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-01
+
+### Adicionado
+- **Prints separada por jogo** (pedido do usuário: "Pq no prints ta tudo junto ainda em vez de ter separado por jogo"): na tela da categoria Prints, um título por jogo (o com mais prints primeiro) e "Outros prints" no fim, para os que não são de jogo. Clicar no título seleciona todos daquele jogo.
+
 ## [0.37.2] - 2026-12-01
 
 ### Corrigido

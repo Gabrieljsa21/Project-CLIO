@@ -439,6 +439,9 @@ select {
 .comp-origens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--texto-fraco); font-size: 13px; }
 .rev-filtro { display: flex; gap: 6px; margin-left: auto; margin-right: 14px; }
 .rev-vazio { text-align: center; color: var(--texto-fraco); padding: 40px 0; }
+.rev-secao { cursor: pointer; margin-top: 18px; }
+.rev-secao:first-child { margin-top: 0; }
+.rev-secao:hover { color: var(--texto); }
 .comp-origens .chip, .rev-filtro .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
 .rev-filtro .chip:hover, .comp-origens .chip:hover { border-color: var(--prata); }
 .rev-filtro .chip.ativo, .comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }
