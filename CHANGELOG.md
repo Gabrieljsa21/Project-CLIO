@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-01
+
+### Alterado
+- **Jogos entrou em Prints** (pedido do usuário: "Pq ainda tem diferença de Print e Jogos? Não é a msm coisa?"): uma categoria só para capturas de tela, de celular, computador ou jogo (2.401 na biblioteca atual). A IA continua reconhecendo captura de jogo, agora como Prints, e as capturas de cada jogo seguem agrupadas em Coleções. Fotos que você tinha confirmado em Jogos passam para Prints sozinhas.
+
 ## [0.35.1] - 2026-11-28
 
 ### Corrigido

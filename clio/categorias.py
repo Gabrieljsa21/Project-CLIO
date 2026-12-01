@@ -2,7 +2,9 @@
 
 `prompts` são as descrições em inglês que o CLIP compara com cada foto
 (classificação zero-shot). Categorias sem prompts são decididas por regra
-(duração do vídeo, hash, nitidez, metadados).
+(duração do vídeo, hash, nitidez, metadados). `variantes`: outros conjuntos de
+prompts da mesma categoria, cada um com o seu vetor (a média de prompts muito
+diferentes, tela de celular e jogo 3D, não parece com nenhum dos dois).
 """
 
 GRUPOS = [
@@ -39,13 +41,15 @@ CATEGORIAS = [
     {"id": "viagens", "nome": "Viagens", "grupo": "lugares", "info": "Fotos com GPS longe do lugar onde você mais tira fotos.",
      "prompts": []},
 
-    {"id": "prints", "nome": "Prints", "grupo": "utilitarios", "info": "Capturas de tela do celular ou do computador.",
-     "prompts": ["a screenshot of a phone screen", "a screenshot of a computer screen", "a screenshot of a chat conversation"]},
+    # Jogos virou parte de Prints (pedido do usuário, 2026-12-01: "Pq ainda tem
+    # diferença de Print e Jogos? Não é a msm coisa?"); a coleção de cada jogo
+    # continua em Coleções.
+    {"id": "prints", "nome": "Prints", "grupo": "utilitarios", "info": "Capturas de tela: celular, computador e jogos (as da pasta Steam sempre).",
+     "prompts": ["a screenshot of a phone screen", "a screenshot of a computer screen", "a screenshot of a chat conversation"],
+     "variantes": [["a screenshot of a video game", "a video game screenshot with a HUD and menus",
+                    "a screenshot of a 3D video game"]]},
     {"id": "documentos", "nome": "Documentos", "grupo": "utilitarios", "info": "Papéis, recibos, notas fiscais, quadros.",
      "prompts": ["a photo of a document", "a photo of a receipt", "a photo of handwritten notes", "a photo of a whiteboard"]},
-    {"id": "jogos", "nome": "Jogos", "grupo": "utilitarios", "info": "Capturas de jogos (as da pasta Steam sempre).",
-     "prompts": ["a screenshot of a video game", "a video game screenshot with a HUD and menus",
-                 "a screenshot of a 3D video game"]},
     {"id": "artes", "nome": "Artes", "grupo": "utilitarios", "info": "Ilustrações, desenhos, memes e figurinhas.",
      "prompts": ["a meme with text", "a cartoon illustration", "an anime drawing", "a sticker", "digital art",
                  "an anime illustration of a character", "fan art", "a pencil sketch"]},
@@ -62,7 +66,7 @@ CATEGORIAS = [
 
 POR_ID = {c["id"]: c for c in CATEGORIAS}
 # Capturas de tela: foto com câmera não entra nelas (é foto de uma tela).
-CATEGORIAS_TELA = {"prints", "jogos"}
+CATEGORIAS_TELA = {"prints"}
 GRUPO_POR_ID = {g["id"]: g for g in GRUPOS}
 
 
@@ -103,5 +107,5 @@ def catalogo_publico() -> dict:
     """O que a interface precisa para desenhar os cards."""
     return {
         "grupos": GRUPOS,
-        "categorias": [{k: v for k, v in c.items() if k != "prompts"} for c in CATEGORIAS + USUARIO],
+        "categorias": [{k: v for k, v in c.items() if k not in ("prompts", "variantes")} for c in CATEGORIAS + USUARIO],
     }

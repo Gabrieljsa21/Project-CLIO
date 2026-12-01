@@ -22,7 +22,7 @@ LONGE_KM = 50.0          # cidades vizinhas da de casa costumam ficar a menos de
 INTERVALO_HORAS = 36
 MIN_FOTOS = 2
 FRACAO_SEGUNDA = 0.3
-FORA = {"prints", "jogos", "artes", "documentos", "copia_album"}
+FORA = {"prints", "artes", "documentos", "copia_album"}
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
 

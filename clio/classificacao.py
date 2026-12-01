@@ -35,7 +35,7 @@ _NOME_PRINT = re.compile(r"screenshot|screen[ _-]?shot|captura|print[ _-]?screen
 # Proporções de tela comuns (altura/largura do lado maior pelo menor).
 _PROPORCOES_TELA = (16 / 9, 16 / 10, 19.5 / 9, 20 / 9, 19 / 9, 18 / 9, 21 / 9, 4 / 3)
 # Categorias em que pouca nitidez é normal (céu liso, texto, desenho).
-_SEM_TESTE_NITIDEZ = {"paisagens", "prints", "jogos", "documentos", "artes"}
+_SEM_TESTE_NITIDEZ = {"paisagens", "prints", "documentos", "artes"}
 _VIRAM_VIAGEM = {"paisagens", "cidade", "dia_a_dia", "comida"}
 
 
@@ -261,14 +261,11 @@ def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
     if arquivo["tipo"] == "video":
         return categoria_video(arquivo.get("duracao"))
     if parece_print(arquivo["nome"], arquivo.get("camera"), arquivo.get("largura"), arquivo.get("altura")):
-        # Captura de jogo também se chama "Screenshot"/"Captura de Tela": aí
-        # vale a IA (pedido do usuário, 2026-11-28: "N vejo diferença entre
-        # Jogos e Prints"; 70 das 129 de Prints eram jogo).
-        return "jogos" if arquivo.get("categoria_ia") == "jogos" else "prints"
+        return "prints"
     if rajada_descartada:
         return "quase_iguais"
     if steam:
-        return "jogos"   # tudo na pasta Steam é captura de jogo
+        return "prints"   # tudo na pasta Steam é captura de jogo
 
     ia = arquivo.get("categoria_ia")
     confianca = arquivo.get("confianca") or 0

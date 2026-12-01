@@ -138,9 +138,11 @@ class Clip:
         return _normalizar(_normalizar(np.array(vetores, dtype=np.float32)).mean(axis=0))
 
     def _codificar_textos(self) -> np.ndarray:
-        """Um vetor por categoria (média dos prompts dela)."""
-        self._categorias = [c["id"] for c in CATEGORIAS if c["prompts"]]
-        return np.array([self.vetor_texto(c["prompts"]) for c in CATEGORIAS if c["prompts"]], dtype=np.float32)
+        """Um vetor por conjunto de prompts (o da categoria e as variantes);
+        uma categoria com variante aparece mais de uma vez em `_categorias`."""
+        conjuntos = [(c["id"], p) for c in CATEGORIAS if c["prompts"] for p in [c["prompts"], *c.get("variantes", [])]]
+        self._categorias = [i for i, _ in conjuntos]
+        return np.array([self.vetor_texto(p) for _, p in conjuntos], dtype=np.float32)
 
     # --- uso ------------------------------------------------------------
     def embeddings(self, imagens: list[Image.Image]) -> np.ndarray:
@@ -171,12 +173,18 @@ class Clip:
         """Muda quando os prompts mudam: aí a classificação salva é refeita."""
         import hashlib
         import json
-        prompts = {c["id"]: c["prompts"] for c in CATEGORIAS if c["prompts"]}
+        prompts = {c["id"]: [c["prompts"], *c.get("variantes", [])] for c in CATEGORIAS if c["prompts"]}
         return hashlib.sha1(json.dumps(prompts, sort_keys=True).encode()).hexdigest()[:12]
 
 
 def _melhores(logits: np.ndarray, categorias: list[str]) -> list[tuple[str, float]]:
+    """Categoria mais provável de cada foto; as variantes de uma categoria
+    somam a probabilidade."""
     logits = logits - logits.max(axis=1, keepdims=True)
     probabilidades = np.exp(logits)
     probabilidades /= probabilidades.sum(axis=1, keepdims=True)
-    return [(categorias[i], float(linha[i])) for i, linha in zip(probabilidades.argmax(axis=1), probabilidades)]
+    ids = list(dict.fromkeys(categorias))
+    if len(ids) != len(categorias):
+        probabilidades = np.stack([probabilidades[:, [n for n, c in enumerate(categorias) if c == i]].sum(axis=1)
+                                   for i in ids], axis=1)
+    return [(ids[i], float(linha[i])) for i, linha in zip(probabilidades.argmax(axis=1), probabilidades)]

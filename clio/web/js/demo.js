@@ -7,7 +7,7 @@ Clio.gerarDemo = function () {
     dia_a_dia: [['#9aa5b1', '#52606d'], '☕', 40], paisagens: [['#8ecae6', '#219ebc'], '⛰️', 24],
     cidade: [['#adb5bd', '#495057'], '🏙️', 16], viagens: [['#ffd166', '#06d6a0'], '✈️', 14],
     prints: [['#f8f9fa', '#ced4da'], '📱', 30], documentos: [['#fefae0', '#d4a373'], '🧾', 12],
-    jogos: [['#3a0ca3', '#4361ee'], '🎮', 22], artes: [['#ffbe0b', '#fb5607'], '🎨', 18],
+    artes: [['#ffbe0b', '#fb5607'], '🎨', 18],
     video_curto: [['#22223b', '#4a4e69'], '▶️', 14],
     video_medio: [['#1b263b', '#415a77'], '🎬', 9], video_longo: [['#0d1b2a', '#1b263b'], '🎞️', 4],
     duplicatas: [['#cfd8dc', '#90a4ae'], '⧉', 16], quase_iguais: [['#b0bec5', '#78909c'], '≈', 12],

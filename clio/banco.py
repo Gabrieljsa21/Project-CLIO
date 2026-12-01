@@ -197,6 +197,11 @@ class Banco:
                 self.conexao.execute(f"UPDATE arquivos SET {coluna} = 'artes' WHERE {coluna} = 'memes'")
             self.conexao.execute("PRAGMA user_version = 2")
             self.conexao.commit()
+        if versao < 3:   # 0.36.0: Jogos entrou em Prints
+            for coluna in ("categoria", "categoria_manual", "categoria_ia"):
+                self.conexao.execute(f"UPDATE arquivos SET {coluna} = 'prints' WHERE {coluna} = 'jogos'")
+            self.conexao.execute("PRAGMA user_version = 3")
+            self.conexao.commit()
         self.lock = threading.Lock()
 
     def _carregar_parecidas(self) -> None:
