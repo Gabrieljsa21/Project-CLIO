@@ -25,7 +25,7 @@ O rodapé diz quantas faltam. Clique marca, Shift+clique marca o intervalo,
 Ctrl+A (ou "Selecionar tudo") marca todas. As ações abaixo só aparecem com
 alguma foto marcada.
 
-- **Confirmar** (Enter): estão no lugar certo. A categoria vira manual, a IA não
+- **Conferir** (Enter): estão na categoria certa. A categoria vira manual, a IA não
   muda mais, e elas saem de A conferir.
 - **Mover para…**: escolher a categoria já leva as marcadas para ela (o
   arquivo fica onde está). "Devolver para a IA" apaga a correção manual.

@@ -14,7 +14,7 @@ Clio.modal = {
 
 /* Revisão de uma categoria: conferir em lote (pedido do usuário, 2026-11-27:
    "entrar numa categoria, selecionar várias imagens, p de fato confirmar de
-   qual categorias elas pertencem"), mudar e excluir. Confirmar grava a
+   qual categorias elas pertencem"), mudar e excluir. Conferir grava a
    categoria como manual: a IA não mexe mais nela, e ela sai de "A conferir". */
 Clio.revisao = {
   abrir(categoriaId) {
@@ -70,7 +70,7 @@ Clio.revisao = {
             <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mover para e ficam conferidas.">ⓘ</span>
             <button class="bt" id="rev-criar">Criar</button>
           </span>
-          <button class="bt principal" id="rev-confirmar" title="Estão no lugar certo (Enter)">Confirmar</button>
+          <button class="bt principal" id="rev-confirmar" title="Estão na categoria certa; saem de A conferir (Enter)">Conferir</button>
         </span>
       </div>`);
     modal.dataset.categoria = this.categoriaId;
@@ -192,7 +192,7 @@ Clio.revisao = {
     return false;
   },
 
-  /* Confirmar (destino = a própria categoria) ou mudar. Doherty: a tela muda
+  /* Conferir (destino = a própria categoria) ou mudar. Doherty: a tela muda
      na hora; o servidor reclassifica em seguida. */
   async mudar(destino) {
     const ids = [...this.marcados];

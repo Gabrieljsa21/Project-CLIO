@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.36.2] - 2026-12-01
+
+### Corrigido
+- **Botão Confirmar virou Conferir** na tela de categoria (pedido do usuário: "esses confirmar é confuso, ele serve como conferir e mover?"): ao lado do "Mover para…", Confirmar parecia confirmar a mudança. Conferir usa a mesma palavra do filtro "A conferir": as fotos estão certas onde estão; mudar é só pelo Mover para.
+
 ## [0.36.1] - 2026-12-01
 
 ### Corrigido
