@@ -245,6 +245,8 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .ampliada-acoes[hidden] { display: none; }
 .ampliada-aviso { color: var(--ouro); font-size: 13px; max-width: 360px; text-align: right; }
 .ampliada-aviso:empty { display: none; }
+.ampliada-acoes [hidden] { display: none; }
+.ampliada-novo { width: 180px; }
 .rev-cheia { font-size: 18px; margin-left: 8px; margin-right: 6px; }
 
 /* ---- revisão: comparação lado a lado --------------------------------- */

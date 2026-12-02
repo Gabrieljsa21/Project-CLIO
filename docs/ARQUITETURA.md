@@ -128,7 +128,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 ## Jogos e Steam (0.10.0, 2026-11-13)
 
 - **`steam.py`**: acha a Steam pelo registro (`HKCU\Software\Valve\Steam\SteamPath`) e os prints em `userdata/*/760/remote/<appid>/screenshots` (sem `thumbnails`). Nome e descritores de conteúdo pela API pública `appdetails` (cache `data/steam_jogos.json`; sem internet, `appmanifest` local ou o appid). Adulto = descritor 3 ou 4 (idade 18 sozinha é violência: Cyberpunk, Resident Evil; o descritor 1 aparece até em Persona 3). `privado_manual` vence a loja. Importa na fase "importando" da análise da biblioteca, copiando com `copy2` (mantém a data) e pulando arquivo igual.
-- **`jogos.py`**: jogo por arquivo = decisão do usuário (`jogo_arquivos`, NULL = não é jogo) > pasta `Steam/<Jogo>`. Sugestões: álbum com 5+ fotos e 60%+ prints; print sem jogo com cosseno ≥ 0,86 ao vizinho rotulado mais próximo (3+ por jogo). `/api/resultado` devolve `jogo` por item; a tela agrupa no navegador.
+- **`jogos.py`**: jogo por arquivo = decisão do usuário (`jogo_arquivos`, NULL = não é jogo) > pasta `Steam/<Jogo>`. Sugestões: álbum com 5+ fotos e 60%+ prints; print sem jogo com cosseno ≥ 0,86 ao vizinho rotulado mais próximo (3+ por jogo). `/api/resultado` devolve `jogo` por item; a tela agrupa no navegador. Jogo à mão (0.40.0): o seletor Jogo… de Prints (rodapé e foto ampliada) grava por `/api/jogos/decidir` e muda `item.jogo` na hora; a lista de jogos sai dos `item.jogo` já carregados.
 
 ## Data pelo nome (0.10.1)
 

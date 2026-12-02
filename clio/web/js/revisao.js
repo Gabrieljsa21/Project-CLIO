@@ -77,7 +77,38 @@ Clio.revisao = {
       conferir: (item) => this.mudar(this.categoriaId, [item.id]),
       mover: (item, destino) => this.mudar(destino || null, [item.id]),
       excluir: Clio.demo ? null : (item, confirmado) => this.excluirUma(item, confirmado),
+      // Em Prints: põe no jogo e diz se a foto continua no jogo aberto na lista.
+      jogos: this.porJogo() && !Clio.demo ? () => this.opcoesJogo() : null,
+      jogo: (item, nome) => {
+        this.definirJogo([item.id], nome);
+        return !this.jogo || this.secao(item) === this.jogo;
+      },
     };
+  },
+
+  /* Jogo à mão (pedido do usuário, 2026-12-02: "Como eu envio imagens para
+     dentro de uma pasta de jogo?"): os jogos que já existem, "Sem jogo" e
+     "+ Novo jogo". */
+  opcoesJogo() {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const nomes = [...new Set(Clio.itens.map((i) => i.jogo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return `<option value="__jogo" selected disabled>Jogo…</option>${nomes.map((j) => `<option value="${esc(j)}">${esc(j)}</option>`).join('')}`
+      + '<option value="__sem">Sem jogo</option><option value="__novo">+ Novo jogo</option>';
+  },
+
+  async definirJogo(ids, jogo) {
+    if (!ids.length) return;
+    const alvo = new Set(ids);
+    for (const item of Clio.itens) if (alvo.has(item.id)) item.jogo = jogo;
+    for (const id of ids) this.marcados.delete(id);
+    this.ultimo = null;
+    this.desenhar();
+    Clio.aviso(jogo ? `${ids.length} em ${jogo}` : `${ids.length} sem jogo`, 'ok');
+    try {
+      await Clio.api('/api/jogos/decidir', { method: 'POST', body: { ids, jogo } });
+    } catch (erro) {
+      Clio.aviso(erro.message, 'erro');
+    }
   },
 
   /* Tela cheia da categoria (pedido do usuário, 2026-12-01: "quero poder
@@ -158,6 +189,11 @@ Clio.revisao = {
             <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mover para e ficam conferidas.">ⓘ</span>
             <button class="bt" id="rev-criar">Criar</button>
           </span>
+          ${this.porJogo() && !Clio.demo ? `<select id="rev-jogo" title="Põe os prints num jogo">${this.opcoesJogo()}</select>
+          <span class="rev-nova" id="rev-novo-jogo" hidden>
+            <input id="rev-novo-jogo-nome" maxlength="60" placeholder="Nome do jogo" autocomplete="off">
+            <button class="bt" id="rev-criar-jogo">Criar</button>
+          </span>` : ''}
           <button class="bt principal" id="rev-confirmar" title="Estão na categoria certa; saem de A conferir (Enter)">Conferir</button>
         </span>
       </div>`, `grande${this.cheia() ? ' cheia' : ''}`);
@@ -201,6 +237,24 @@ Clio.revisao = {
       if (e.key === 'Enter' && this.marcados.size) this.criarEMover();
     });
     if (!Clio.demo) Clio.$('rev-excluir').addEventListener('click', () => this.excluir());
+    if (Clio.$('rev-jogo')) {
+      const novoJogo = () => {
+        const nome = Clio.$('rev-novo-jogo-nome').value.trim();
+        if (!nome) { Clio.aviso('Diga o nome do jogo', 'erro'); Clio.$('rev-novo-jogo-nome').focus(); return; }
+        this.definirJogo([...this.marcados], nome);
+      };
+      Clio.$('rev-jogo').addEventListener('change', () => {
+        const valor = Clio.$('rev-jogo').value;
+        Clio.$('rev-novo-jogo').hidden = valor !== '__novo';
+        if (valor === '__novo') Clio.$('rev-novo-jogo-nome').focus();
+        else this.definirJogo([...this.marcados], valor === '__sem' ? null : valor);
+      });
+      Clio.$('rev-criar-jogo').addEventListener('click', novoJogo);
+      Clio.$('rev-novo-jogo-nome').addEventListener('keydown', (e) => {
+        e.stopPropagation();   // digitar o nome não aciona os atalhos da tela
+        if (e.key === 'Enter' && this.marcados.size) novoJogo();
+      });
+    }
     this.atualizar();
   },
 
@@ -271,6 +325,7 @@ Clio.revisao = {
     // Ações só com seleção (Hick): sem nada marcado, o rodapé é só o andamento.
     Clio.$('rev-acoes').hidden = n === 0;
     if (n === 0) Clio.$('rev-nova').hidden = true;
+    if (n === 0 && Clio.$('rev-novo-jogo')) Clio.$('rev-novo-jogo').hidden = true;
     const mostradas = this.mostradas();
     Clio.$('rev-todas').hidden = !mostradas.length;
     Clio.$('rev-todas').textContent = n ? 'Limpar' : 'Selecionar tudo';

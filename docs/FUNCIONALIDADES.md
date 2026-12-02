@@ -32,6 +32,10 @@ alguma foto marcada.
   **+ Nova categoria**, no fim da lista, abre o nome e o grupo (Pessoas,
   Momentos, Lugares ou Utilitários); Criar cria a categoria e move as marcadas
   para ela. Categoria sua não recebe nada da IA: as fotos entram só pelo Mover para.
+- **Jogo…** (só em Prints): põe as marcadas num jogo que já existe, em
+  "Sem jogo" (vão para Outros prints) ou num **+ Novo jogo** (nome ao lado,
+  Enter cria). Vale também para Virtual Realms. A foto ampliada tem o mesmo
+  seletor na barra do topo.
 - **Excluir** (com confirmação): as marcadas e as cópias delas
   nas pastas de álbum vão para `Clio/Descartadas`, com Desfazer; prints da Steam
   saem também da Steam Cloud, com a HESTIA ligada.

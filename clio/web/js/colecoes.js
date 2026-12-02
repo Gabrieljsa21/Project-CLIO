@@ -623,6 +623,8 @@ Clio.colecoes = {
           <span class="ampliada-aviso"></span>
           <button class="bt perigo" data-acao="excluir" title="Del">Excluir</button>
           <select data-acao="mover" title="Só muda a categoria na CLIO; o arquivo fica onde está"></select>
+          <select data-acao="jogo" title="Põe o print num jogo" hidden></select>
+          <input class="ampliada-novo" maxlength="60" placeholder="Nome do jogo" autocomplete="off" hidden>
           <button class="bt principal" data-acao="conferir" title="Enter">Conferir</button>
         </div>`;
       camada.querySelector('.ampliada-pasta').addEventListener('click', () => {
@@ -632,6 +634,18 @@ Clio.colecoes = {
       camada.querySelector('[data-acao="excluir"]').addEventListener('click', () => this.agir('excluir'));
       camada.querySelector('[data-acao="conferir"]').addEventListener('click', () => this.agir('conferir'));
       camada.querySelector('[data-acao="mover"]').addEventListener('change', (e) => this.agir('mover', e.target.value));
+      const novo = camada.querySelector('.ampliada-novo');
+      camada.querySelector('[data-acao="jogo"]').addEventListener('change', (e) => {
+        const valor = e.target.value;
+        novo.hidden = valor !== '__novo';
+        if (valor === '__novo') novo.focus();
+        else this.agir('jogo', valor === '__sem' ? null : valor);
+      });
+      novo.addEventListener('keydown', (e) => {
+        e.stopPropagation();   // Del e Enter aqui são do campo, não da foto
+        if (e.key === 'Enter' && novo.value.trim()) this.agir('jogo', novo.value.trim());
+        if (e.key === 'Escape') { novo.hidden = true; camada.querySelector('[data-acao="jogo"]').value = '__jogo'; }
+      });
       document.body.appendChild(camada);
     }
     const barra = camada.querySelector('.ampliada-acoes');
@@ -641,6 +655,12 @@ Clio.colecoes = {
       mover.innerHTML = `<option value="__mover" selected disabled>Mover para…</option>${acoes.opcoes}`;
       barra.querySelector('[data-acao="excluir"]').hidden = !acoes.excluir;
       barra.querySelector('.ampliada-aviso').textContent = '';
+      const jogo = barra.querySelector('[data-acao="jogo"]');
+      jogo.hidden = !acoes.jogos;
+      if (acoes.jogos) jogo.innerHTML = acoes.jogos();
+      const novo = barra.querySelector('.ampliada-novo');
+      novo.hidden = true;
+      novo.value = '';
     }
     const item = lista[indice];
     camada.querySelector('img').src = item.tipo === 'foto' ? `/api/previa/${item.id}` : `/api/miniatura/${item.id}`;
@@ -666,10 +686,11 @@ Clio.colecoes = {
       if (mensagem) { this.ampliada.confirmar = item.id; aviso.textContent = mensagem; return; }
     } else if (acao === 'mover') {
       acoes.mover(item, destino);
-    } else {
-      acoes.conferir(item);
     }
-    if (acao === 'conferir') {
+    let fica = false;
+    if (acao === 'jogo') fica = acoes.jogo(item, destino);
+    else if (acao === 'conferir') { acoes.conferir(item); fica = true; }
+    if (fica) {
       if (indice < lista.length - 1) this.ampliar(lista, indice + 1);
       else this.fecharAmpliada();
       return;
@@ -688,7 +709,7 @@ Clio.colecoes = {
   teclado(e) {
     if (!this.ampliada) return false;
     const { lista, indice } = this.ampliada;
-    if (e.target.tagName === 'SELECT') return false;
+    if (['SELECT', 'INPUT'].includes(e.target.tagName)) return false;
     if (e.key === 'Escape') this.fecharAmpliada();
     else if (e.key === 'Delete' && this.ampliada.acoes) this.agir('excluir');
     else if (e.key === 'Enter' && this.ampliada.acoes) this.agir('conferir');

@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-02
+
+### Adicionado
+- **Jogo à mão nos prints** (pedido do usuário: "Como eu envio imagens para dentro de uma pasta de jogo?"): em Prints, com fotos selecionadas, o rodapé ganha **Jogo…** (os jogos que já existem, Sem jogo e + Novo jogo); a foto ampliada ganha o mesmo seletor na barra do topo e passa para a seguinte. A escolha vale também para Virtual Realms e vence a pasta da Steam.
+
 ## [0.39.0] - 2026-12-01
 
 ### Adicionado
