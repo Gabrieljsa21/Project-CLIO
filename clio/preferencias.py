@@ -17,10 +17,6 @@ _lock = threading.Lock()
 
 
 def _pasta_downloads_padrao() -> str:
-    # Neste PC os downloads vão para E:\Downloads; nos outros, a do Windows.
-    for candidato in (Path("E:/Downloads"), Path.home() / "Downloads"):
-        if candidato.is_dir():
-            return str(candidato)
     return str(Path.home() / "Downloads")
 
 

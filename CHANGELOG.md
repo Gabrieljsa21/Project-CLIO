@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-05
+
+### Alterado
+
+- **Sem dados pessoais no repositório**, para ele poder ser aberto: nomes de amigos e da família nos testes, nos comentários e neste arquivo viraram nomes fictícios, a data de aniversário dos testes mudou de mês, e a cidade de casa saiu do teste de viagens e do comentário de `LONGE_KM`.
+- A pasta do Takeout passa a ter como padrão só a Downloads do Windows; quem usa outra põe `pasta_takeout` em `data/config.json` (a deste PC já está lá). Textos que citavam caminhos deste PC dizem "a pasta Steam da biblioteca".
+
 ## [0.42.0] - 2026-12-05
 
 ### Adicionado

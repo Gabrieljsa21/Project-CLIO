@@ -19,7 +19,7 @@ Clio.nuvemSteam = {
     Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Nuvem da Steam
-          <span class="info" title="Compara as capturas da Steam Cloud com <biblioteca>/Steam pelo nome e pelo tamanho. Baixar traz as que só estão na nuvem; Limpar apaga da nuvem as que já têm cópia no HD (a cópia é conferida antes).">ⓘ</span></h2>
+          <span class="info" title="Compara as capturas da Steam Cloud com a pasta Steam da biblioteca pelo nome e pelo tamanho. Baixar traz as que só estão na nuvem; Limpar apaga da nuvem as que já têm cópia no HD (a cópia é conferida antes).">ⓘ</span></h2>
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo nuvem" id="nuvem-corpo"></div>
