@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-05
+
+### Adicionado
+- **Categoria WhatsApp**: as fotos e vídeos que o THOTH traz dos rolês (`<biblioteca>/WhatsApp/`) ficam numa categoria só delas, em Momentos, para o usuário excluir o que não quiser (pedido: "So leva p o CLIO, p uma area separada, ai la eu apago as q n quero"). Correção manual (Mover para) continua vencendo.
+
 ## [0.41.0] - 2026-12-05
 
 ### Adicionado

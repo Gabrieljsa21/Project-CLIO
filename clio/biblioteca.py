@@ -54,6 +54,15 @@ def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
     return "outro", None
 
 
+def do_whatsapp(caminho: Path, biblioteca: Path) -> bool:
+    """Arquivo em `<biblioteca>/WhatsApp/<álbum>/` (fotos de rolê trazidas pelo THOTH)."""
+    try:
+        partes = caminho.relative_to(biblioteca).parts
+    except ValueError:
+        return False
+    return len(partes) >= 3 and partes[0] == PASTA_WHATSAPP
+
+
 def destino_takeout(primeira_pasta: str) -> str:
     """Para onde vai uma pasta de dentro de `Google Fotos/` do ZIP:
     "lixeira" (não importa), "privado" ou "normal"."""

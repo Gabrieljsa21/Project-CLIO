@@ -31,6 +31,10 @@ CATEGORIAS = [
      "prompts": ["a photo of a dog", "a photo of a cat", "a photo of a pet animal"]},
     {"id": "festas", "nome": "Festas", "grupo": "momentos", "info": "Aniversários, shows, casamentos, comemorações.",
      "prompts": ["a photo of a birthday party", "a photo of a concert", "a photo of a wedding", "a photo of a celebration with decorations"]},
+    # Fotos de rolê que o THOTH traz dos grupos do WhatsApp (pedido do usuário, 2026-12-05:
+    # "So leva p o CLIO, p uma area separada, ai la eu apago as q n quero").
+    {"id": "whatsapp", "nome": "WhatsApp", "grupo": "momentos",
+     "info": "Fotos e vídeos dos rolês que o THOTH trouxe dos grupos. Exclua o que não quiser.", "prompts": []},
     {"id": "dia_a_dia", "nome": "Dia a dia", "grupo": "momentos", "info": "O que a IA não encaixou com confiança em outra categoria.",
      "prompts": []},
 

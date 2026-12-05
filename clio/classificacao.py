@@ -260,7 +260,7 @@ def melhores_das_rajadas(fotos: list[dict], grupos: dict[int, int], luz: dict[in
 
 
 def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
-                    casa: tuple[float, float] | None, steam: bool = False) -> str:
+                    casa: tuple[float, float] | None, steam: bool = False, whatsapp: bool = False) -> str:
     """Decide a categoria de um arquivo a partir dos dados já calculados."""
     if arquivo.get("categoria_manual"):
         return arquivo["categoria_manual"]
@@ -268,6 +268,8 @@ def categoria_final(arquivo: dict, *, duplicata: bool, rajada_descartada: bool,
         return "outros"
     if duplicata:
         return "duplicatas"
+    if whatsapp:
+        return "whatsapp"   # área separada das fotos de rolê, fotos e vídeos juntos
     if arquivo["tipo"] == "video":
         return categoria_video(arquivo.get("duracao"))
     if parece_print(arquivo["nome"], arquivo.get("camera"), arquivo.get("largura"), arquivo.get("altura")):

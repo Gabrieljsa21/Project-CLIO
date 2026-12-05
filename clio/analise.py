@@ -541,6 +541,7 @@ class Analise:
                         rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
                         casa=casa,
                         steam=estrutura.origem(Path(linha["caminho"]), raiz)[0] == "steam",
+                        whatsapp=estrutura.do_whatsapp(Path(linha["caminho"]), raiz),
                     )
                 self.banco.conexao.execute(
                     "UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?",
