@@ -25,6 +25,7 @@ from clio.organizar import nome_livre
 PASTA_GOOGLE = "Google Fotos"
 PASTA_CELULAR = "Celular"
 PASTA_STEAM = "Steam"
+PASTA_WHATSAPP = "WhatsApp"   # <biblioteca>/WhatsApp/<álbum>/: fotos do rolê que o THOTH manda (2026-12-05)
 PASTA_PRIVADA = ".privado"
 LIXEIRA_DESTINO = Path(NOME_PASTA_SAIDA) / "Descartadas" / "Lixeira do Google"
 
@@ -48,6 +49,8 @@ def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
         return "celular", None
     if len(partes) >= 3 and partes[0] == PASTA_STEAM:
         return "steam", None
+    if len(partes) >= 3 and partes[0] == PASTA_WHATSAPP:
+        return "album", partes[1]
     return "outro", None
 
 

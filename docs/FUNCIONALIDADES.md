@@ -68,6 +68,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - Seção **Viagens**: dias seguidos com fotos a mais de 50 km de casa (pelo GPS), com o nome da cidade e o mês ("Ouro Preto e Mariana · abr 2023"); as fotos sem GPS desses dias entram junto (prints, jogos, artes e documentos não). Abrem, renomeiam e ocultam como qualquer coleção. Só aparecem viagens com fotos que têm localização: na biblioteca atual, 3 (o Takeout e o WhatsApp perdem o GPS da maioria).
 - **Da agenda**: eventos da agenda com fotos naquelas datas. "Criar coleção" usa o nome do evento; se já existe uma coleção com esse nome (RDPA 5.0 → RDPA), as fotos entram nela. "Ignorar" esconde.
 - Na página de uma coleção: **Renomear** (Enter salva, Esc cancela, vazio volta ao nome do álbum) e **Ocultar** (com "Desfazer" no aviso). **Ocultas (N)**, no fim da lista, traz de volta com "Mostrar". Dois álbuns com o mesmo nome novo viram uma coleção só. Aniversários não se renomeia nem se oculta.
+- **Fotos do WhatsApp**: cada pasta em `<biblioteca>/WhatsApp/` é um álbum e vira coleção como os do Google. É onde o THOTH põe as fotos de um rolê quando você aceita "Mandar para a CLIO?" no Discord ("RDPA 12-2026" cai na coleção RDPA).
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
 
 ## Aniversários

@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-05
+
+### Adicionado
+- **Álbuns do WhatsApp**: cada pasta em `<biblioteca>/WhatsApp/` é lida como álbum, igual às de álbum do Takeout, e vira coleção. O THOTH 0.46.0 põe ali as fotos de um rolê quando o usuário aceita no Discord.
+
 ## [0.40.0] - 2026-12-02
 
 ### Adicionado
