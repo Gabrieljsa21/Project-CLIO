@@ -135,6 +135,14 @@ CREATE TABLE IF NOT EXISTS google_info (     -- media key e título do .json de 
     titulo TEXT
 );
 
+CREATE TABLE IF NOT EXISTS google_remoto (   -- a foto está no Google? (busca pelo SHA-1 do arquivo)
+    sha256 TEXT PRIMARY KEY,
+    sha1 TEXT NOT NULL,                      -- base64, o formato que o Google usa
+    media_key TEXT,                          -- NULL = não está no Google
+    dedup TEXT,
+    conferido_em TEXT
+);
+
 CREATE TABLE IF NOT EXISTS olhos (         -- rostos e olhos fechados por foto (cache do MediaPipe)
     sha256 TEXT PRIMARY KEY,
     rostos INTEGER NOT NULL,

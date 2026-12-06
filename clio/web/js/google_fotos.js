@@ -193,3 +193,146 @@ Clio.googleFotos = {
     Clio.$('goo-rodape').querySelector('[data-fechar]').addEventListener('click', () => { clearTimeout(this._timer); Clio.modal.fechar(); });
   },
 };
+
+/* Lado do Google (0.47.0): coleções e jogos viram álbuns no Google Fotos e
+   as fotos que não estão lá podem ir junto. Conferir não muda nada no
+   Google; só Sincronizar envia e põe nos álbuns, e nunca tira nada. */
+Clio.googleLado = {
+  tarefa: null,
+  marcados: new Set(),
+  enviar: { albuns: false, celular: true },   // GBs de prints só de propósito
+  _timer: null,
+
+  INFO: 'Cada coleção e cada jogo vira um álbum no Google Fotos (a coleção que veio de um álbum do Google usa o mesmo álbum). A CLIO acha as fotos de lá pelo arquivo, sem Takeout, e só acrescenta: nunca tira foto de álbum nem apaga nada.',
+  INFO_ALBUNS: 'Fotos dos álbuns marcados que ainda não estão no Google (prints da Steam, fotos do celular). Ocupam espaço na sua conta.',
+  INFO_CELULAR: 'Pessoas, momentos e lugares do celular e do WhatsApp que não estão no Google. Lá o Google marca os rostos, e o próximo Takeout traz as marcações para a CLIO.',
+
+  aberto() { return !!Clio.$('gal-corpo'); },
+
+  async abrir() {
+    Clio.modal.abrir(`
+      <div class="modal-topo">
+        <h2>GOOGLE FOTOS <span class="info" title="${this.INFO}">ⓘ</span></h2>
+        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+      </div>
+      <div class="modal-corpo goo" id="gal-corpo"><small>Abrindo...</small></div>
+      <div class="modal-rodape" id="gal-rodape"></div>`, 'grande');
+    try { this.tarefa = await Clio.api('/api/google/tarefa'); } catch (erro) { Clio.aviso(erro.message, 'erro'); return; }
+    if (this.tarefa.fase !== 'parada') { this.desenhar(); this.acompanhar(); return; }
+    if (this.tarefa.plano) { this.marcarTudo(); this.desenhar(); return; }
+    this.conferir();   // Tesler: confere sozinha ao abrir
+  },
+
+  marcarTudo() { this.marcados = new Set((this.tarefa.plano.albuns || []).map((a) => a.nome)); },
+
+  async acao(caminho, corpo) {
+    try { this.tarefa = await Clio.api(caminho, { method: 'POST', body: corpo }); } catch (erro) { Clio.aviso(erro.message, 'erro'); return; }
+    this.desenhar();
+    this.acompanhar();
+  },
+
+  conferir() { this.acao('/api/google/conferir'); },
+
+  acompanhar() {
+    clearTimeout(this._timer);
+    this._timer = setTimeout(async () => {
+      if (!this.aberto()) return;
+      let t;
+      try { t = await Clio.api('/api/google/tarefa'); } catch { this.acompanhar(); return; }
+      const antes = this.tarefa ? this.tarefa.fase : 'parada';
+      this.tarefa = t;
+      if (t.fase !== 'parada') { this.desenhar(); this.acompanhar(); return; }
+      if (t.erro && !/Entre no Google/.test(t.erro)) Clio.aviso(t.erro, 'erro');
+      if (antes === 'planejando' && t.plano) this.marcarTudo();
+      if ((antes === 'entrando' || antes === 'conferindo') && t.conta && t.conta.logado) { this.conferir(); return; }
+      if (antes === 'sincronizando' && t.ultimo && !t.erro) {
+        const u = t.ultimo;
+        Clio.aviso(`${Clio.formatarNumero(u.postas)} fotos nos álbuns${u.enviadas ? ` · ${Clio.formatarNumero(u.enviadas)} enviadas` : ''}${u.falhas ? ` · ${u.falhas} não subiram` : ''}`, u.falhas ? 'erro' : '');
+      }
+      this.desenhar();
+    }, 1200);
+  },
+
+  desenhar() {
+    if (!this.aberto()) return;
+    const t = this.tarefa || {};
+    const n = Clio.formatarNumero;
+    const rodape = Clio.$('gal-rodape');
+    const fechar = '<button class="bt" data-fechar>Fechar</button>';
+    if (t.fase === 'planejando' || t.fase === 'sincronizando' || t.fase === 'entrando') {
+      const pct = t.total ? Math.round((t.feito / t.total) * 100) : 0;
+      Clio.$('gal-corpo').innerHTML = `
+        <div class="nuvem-andamento">
+          <div class="andamento-topo"><span class="andamento-texto">${t.fase === 'entrando' ? 'Entre na conta na janela do Chrome' : (t.passo || 'Abrindo o Google Fotos')}</span>
+            <span class="andamento-pct">${t.total ? `${pct}%` : ''}</span></div>
+          <div class="andamento-trilho"><div class="andamento-barra ${t.total ? '' : 'indeterminada'}" style="width:${t.total ? pct : 35}%"></div></div>
+          <div class="andamento-detalhe">${t.total ? `${n(t.feito)} de ${n(t.total)}` : ''}</div>
+        </div>`;
+      rodape.innerHTML = `<span class="espaco"></span>${fechar}`;
+    } else if (!t.plano) {
+      const semLogin = t.erro && /Entre no Google/.test(t.erro);
+      Clio.$('gal-corpo').innerHTML = `<p class="goo-vazio">${t.erro ? (semLogin ? 'Entre no Google para conferir.' : `<span class="nuvem-erro">${t.erro}</span>`) : (t.ultimo && t.ultimo.acao === 'sincronizar' ? 'Sincronizado.' : 'Tudo em dia no Google Fotos.')}</p>`;
+      rodape.innerHTML = `${semLogin ? '<button class="bt" id="gal-entrar">Entrar no Google</button>' : ''}<span class="espaco"></span>${fechar}
+        <button class="bt principal" id="gal-conferir">Conferir de novo</button>`;
+    } else {
+      this.desenharPlano();
+      return;
+    }
+    this.ligarRodape();
+  },
+
+  desenharPlano() {
+    const n = Clio.formatarNumero;
+    const p = this.tarefa.plano;
+    const linhas = p.albuns.map((a, i) => `
+      <label class="gal-album" title="${a.nome}"><input type="checkbox" data-i="${i}" ${this.marcados.has(a.nome) ? 'checked' : ''}>
+        <span class="gal-nome">${a.nome}</span>${a.existe ? '' : '<span class="gal-novo">novo</span>'}
+        <small>${a.adicionar ? `+${n(a.adicionar)}` : ''}${a.adicionar && a.sem_google ? ' · ' : ''}${a.sem_google ? `${n(a.sem_google)} fora do Google` : ''}</small></label>`).join('');
+    const e = p.enviar;
+    const opcao = (chave, rotulo, info) => e[chave].n ? `
+      <label class="gal-album"><input type="checkbox" data-enviar="${chave}" ${this.enviar[chave] ? 'checked' : ''}>
+        <span class="gal-nome">${rotulo}</span> <small>${n(e[chave].n)} · ${n(e[chave].mb)} MB</small> <span class="info" title="${info}">ⓘ</span></label>` : '';
+    Clio.$('gal-corpo').innerHTML = `
+      <p class="goo-passo">${n(p.no_google)} de ${n(p.total)} fotos já estão no Google.</p>
+      ${p.albuns.length ? `<section class="goo-grupo"><div class="goo-titulo">ÁLBUNS <small>${n(p.albuns.length)}</small></div><div class="gal-lista">${linhas}</div></section>` : '<p class="goo-vazio">Os álbuns já estão em dia.</p>'}
+      ${e.albuns.n || e.celular.n ? `<section class="goo-grupo"><div class="goo-titulo">ENVIAR</div>
+        ${opcao('albuns', 'Para os álbuns', this.INFO_ALBUNS)}${opcao('celular', 'Celular e WhatsApp', this.INFO_CELULAR)}</section>` : ''}`;
+    Clio.$('gal-corpo').querySelectorAll('[data-i]').forEach((c) => c.addEventListener('change', () => {
+      const nome = p.albuns[Number(c.dataset.i)].nome;
+      if (c.checked) this.marcados.add(nome); else this.marcados.delete(nome);
+      this.desenharRodapePlano();
+    }));
+    Clio.$('gal-corpo').querySelectorAll('[data-enviar]').forEach((c) => c.addEventListener('change', () => {
+      this.enviar[c.dataset.enviar] = c.checked;
+      this.desenharRodapePlano();
+    }));
+    this.desenharRodapePlano();
+  },
+
+  desenharRodapePlano() {
+    const p = this.tarefa.plano;
+    const escolhidos = p.albuns.filter((a) => this.marcados.has(a.nome));
+    const postas = escolhidos.reduce((s, a) => s + a.adicionar, 0);
+    const envia = (this.enviar.albuns && escolhidos.length ? p.enviar.albuns.n : 0) + (this.enviar.celular ? p.enviar.celular.n : 0);
+    Clio.$('gal-rodape').innerHTML = `<span class="espaco"></span>
+      <button class="bt" data-fechar>Fechar</button>
+      <button class="bt principal" id="gal-sincronizar" ${postas || envia ? '' : 'disabled'}>Sincronizar</button>`;
+    this.ligarRodape();
+    const bt = Clio.$('gal-sincronizar');
+    bt.addEventListener('click', () => {
+      bt.disabled = true;
+      this.acao('/api/google/sincronizar', { albuns: escolhidos.map((a) => a.nome), enviar_albuns: this.enviar.albuns, enviar_celular: this.enviar.celular });
+    });
+  },
+
+  ligarRodape() {
+    const r = Clio.$('gal-rodape');
+    r.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => { clearTimeout(this._timer); Clio.modal.fechar(); }));
+    if (Clio.$('gal-conferir')) Clio.$('gal-conferir').addEventListener('click', () => this.conferir());
+    if (Clio.$('gal-entrar')) Clio.$('gal-entrar').addEventListener('click', (e) => {
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = 'Abrindo o Chrome...';
+      this.acao('/api/google/entrar');
+    });
+  },
+};

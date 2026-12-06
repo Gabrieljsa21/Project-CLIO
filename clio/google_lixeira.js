@@ -3,8 +3,9 @@
 // mesmas chamadas do Google Photos Toolkit, xob0t, licença MIT):
 // - fDcn4b: dados de um item pelo media key (nome do arquivo, dedup key);
 // - XwAOJf [null, 1, dedupKeys, 3]: manda para a lixeira;
-// - VrseUb: dados do item, com a data de lixeira (chave 225032867).
-// Nunca esvazia a lixeira.
+// - VrseUb: dados do item, com a data de lixeira (chave 225032867);
+// - swbisb, Z5xsfc, snAcKc, OXvT9d, E1Cajb: busca por hash e álbuns (0.47.0).
+// Nunca esvazia a lixeira nem tira foto de álbum.
 window.__clio = (() => {
   const PARALELAS = 4;
   const global = () => window.WIZ_global_data || {};
@@ -80,6 +81,72 @@ window.__clio = (() => {
         }
         return { media_key: item.media_key, dedup };
       });
+    },
+
+    // --- lado do Google (0.47.0) ------------------------------------------
+    // swbisb: busca pelo SHA-1 do arquivo (base64 com "="), o mesmo hash que
+    // o Google guarda do original enviado (conferido em 2026-12-06).
+    // [sha1] -> [{sha1, media_key, dedup}] só das que estão no Google.
+    async porHash(hashes) {
+      const dados = await rpc('swbisb', [hashes, null, 3, 0]).catch((erro) => { if (naoAchou(erro)) return null; throw erro; });
+      return (dados?.[0] || []).filter((x) => x?.[1]?.[0]).map((x) => ({ sha1: x[0], media_key: x[1][0], dedup: x[1][3] }));
+    },
+
+    // Z5xsfc: álbuns do usuário -> [{chave, titulo, n}].
+    async albuns() {
+      const saida = [];
+      let pagina = null;
+      do {
+        const dados = await rpc('Z5xsfc', [pagina, null, null, null, 1, null, null, 100, [2], 5]);
+        for (const a of dados?.[0] || []) {
+          const x = a.at(-1)?.[72930366] || [];
+          saida.push({ chave: a[0], titulo: x[1] || '', n: x[3] || 0, compartilhado: !!x[4] });
+        }
+        pagina = dados?.[1] || null;
+      } while (pagina);
+      return saida;
+    },
+
+    // snAcKc: dedup keys dos itens de um álbum.
+    async itensDoAlbum(chave) {
+      const saida = [];
+      let pagina = null;
+      do {
+        const dados = await rpc('snAcKc', [chave, pagina, null, null]);
+        for (const item of dados?.[1] || []) saida.push(item[3]);
+        pagina = dados?.[2] || null;
+      } while (pagina);
+      return saida;
+    },
+
+    // OXvT9d: cria um álbum vazio e devolve a chave.
+    async criarAlbum(nome) {
+      const dados = await rpc('OXvT9d', [nome, null, 2]);
+      if (!dados?.[0]?.[0]) throw new Error('o Google não criou o álbum');
+      return dados[0][0];
+    },
+
+    // E1Cajb: põe itens da biblioteca num álbum (nunca tira).
+    async adicionar(chaves, album) {
+      await rpc('E1Cajb', [chaves, album]);
+      return true;
+    },
+
+    // Centro do item "Importar fotos do seu computador", depois de abrir o
+    // menu "Criar e adicionar fotos". O clique precisa ser de mouse de
+    // verdade (CDP) para o Chrome abrir o seletor de arquivo.
+    async pontoDoEnvio() {
+      const visivel = (rotulo) => [...document.querySelectorAll('[aria-label]')]
+        .find((e) => e.offsetParent && rotulo.test(e.getAttribute('aria-label')));
+      const mais = visivel(/criar e adicionar|create and add/i);
+      if (!mais) throw new Error('botão de envio não encontrado no Google Fotos');
+      mais.click();
+      for (let n = 0; n < 20; n++) {
+        await new Promise((ok) => setTimeout(ok, 250));
+        const item = visivel(/do seu computador|from your computer/i);
+        if (item) { const r = item.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }
+      }
+      throw new Error('opção de importar do computador não apareceu');
     },
 
     async lixeira(dedups) {

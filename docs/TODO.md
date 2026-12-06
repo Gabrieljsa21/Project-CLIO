@@ -10,6 +10,3 @@ Só pendências. Item implementado sai daqui (vai para o CHANGELOG).
 - **Prioridade:** Baixa · **Complexidade:** Baixa
 - "Gala, abre a Clio" e "quantas fotos novas?" (a bandeja e a vigia diária já existem).
 
-## Lado do Google Fotos
-- **Prioridade:** Baixa · **Complexidade:** Média
-- Exportar a lista do que apagar ou agrupar no Google Fotos (a API não permite ler a biblioteca toda; Takeout continua sendo a entrada).

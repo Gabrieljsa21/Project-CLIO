@@ -486,3 +486,9 @@ select {
 .goo-passo { color: var(--texto-fraco); font-size: 13px; }
 .bt.ativo { border-color: var(--ouro); color: var(--ouro); }
 .col-vazio { color: var(--texto-fraco); text-align: center; padding: 30px 0; }
+.gal-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 2px 20px; }
+.gal-album { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; color: var(--prata); }
+.gal-album small { color: var(--texto-fraco); white-space: nowrap; flex: none; }
+.gal-album input, .gal-novo { flex: none; }
+.gal-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-novo { font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--destaque); color: var(--ouro); }

@@ -80,7 +80,7 @@ Clio.colecoes = {
           if (!incluir) { this.daAgenda = this.daAgenda.filter((x) => x !== evento); bloco.remove(); return; }
           await Clio.app.recarregarItens();   // as fotos ganham a coleção nova
           await this.carregarInfo();
-          if (Clio.modal.aberto()) this.ir([evento.colecao]);
+          if (this.aberta()) this.ir([evento.colecao]);
           Clio.aviso(evento.existente ? `Fotos em ${evento.colecao}` : `Coleção "${evento.colecao}" criada`, 'ok');
         } catch (erro) {
           bloco.classList.remove('decidido');
@@ -104,7 +104,7 @@ Clio.colecoes = {
 
   async carregarAniversarios() {
     try { this.aniv = await Clio.api('/api/aniversarios'); } catch { this.aniv = { eventos: [] }; }
-    if (Clio.modal.aberto() && (!this.caminho.length || this.caminho[0] === this.ANIV)) this.desenhar();
+    if (this.aberta() && (!this.caminho.length || this.caminho[0] === this.ANIV)) this.desenhar();
   },
 
   diaLocal: (item) => {
@@ -121,6 +121,10 @@ Clio.colecoes = {
   dataCurta: (dia) => new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
 
   ir(caminho) { this.caminho = caminho; this.desenhar(); },
+
+  /* A janela aberta é a de Coleções? (uma resposta que chega tarde, como a
+     dos aniversários, não pode redesenhar por cima de outra janela). */
+  aberta() { return Clio.modal.aberto() && !!document.querySelector('#modal .col-migalhas'); },
 
   /* Neste dia (pedido do usuário, 2026-12-06): fotos de anos anteriores no
      dia de hoje, só de Pessoas, Momentos e Lugares (prints, documentos e
@@ -255,6 +259,8 @@ Clio.colecoes = {
           </select>`}
           <button class="bt pequeno" id="col-renomear">Renomear</button>
           <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
+        ${!colecao ? `<div class="col-acoes">
+          <button class="bt pequeno" id="col-google" title="Coleções e jogos viram álbuns no Google Fotos; as fotos que faltam lá vão junto">Google Fotos</button></div>` : ''}
         ${(this.gradeCompleta || []).length >= this.MELHORES_A_PARTIR && corpo.includes('class="grade"') ? `<div class="col-acoes">
           <button class="bt pequeno ${this.melhores && this.melhores[this.chaveMelhores()] ? 'ativo' : ''}" id="col-melhores"
             title="Só as 20 melhores: nítidas, sem olho fechado nem luz ruim, espalhadas pelo evento">Melhores</button></div>` : ''}
@@ -279,6 +285,7 @@ Clio.colecoes = {
     if (this.jogoDaSteam()) Clio.$('col-privado').addEventListener('click', () => this.tornarPrivado(ano));
     if (this.jogoParaEnviar()) Clio.$('col-enviar-steam').addEventListener('click', () => Clio.envioSteam.abrir(ano, this.porJogo()[ano] || []));
     if (!colecao) this.ligarAgenda(modal);
+    if (!colecao) Clio.$('col-google').addEventListener('click', () => Clio.googleLado.abrir());
     if (ajustavel) {
       if (Clio.$('col-divisao')) Clio.$('col-divisao').addEventListener('change', (e) =>
         this.ajustar(this.info[colecao].originais, { divisao: e.target.value }, [colecao]));
@@ -301,9 +308,9 @@ Clio.colecoes = {
     }
     if (trocar) trocar();
     await this.carregarInfo();   // rápida (~0,2 s): nomes e ocultas
-    if (Clio.modal.aberto()) this.ir(irPara);
+    if (this.aberta()) this.ir(irPara);
     Clio.app.recarregarItens().then(() => {
-      if (Clio.modal.aberto() && !this.ampliada) this.desenhar();   // confere com a lista completa
+      if (this.aberta() && !this.ampliada) this.desenhar();   // confere com a lista completa
     });
     return true;
   },
@@ -453,7 +460,7 @@ Clio.colecoes = {
 
   async carregarJogos() {
     try { this.sugJogos = (await Clio.api('/api/jogos/sugestoes')).sugestoes; } catch { this.sugJogos = []; }
-    if (Clio.modal.aberto() && this.caminho[0] === this.JOGOS && !this.caminho[1]) this.desenhar();
+    if (this.aberta() && this.caminho[0] === this.JOGOS && !this.caminho[1]) this.desenhar();
   },
 
   ladrilhoJogos() {
