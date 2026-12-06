@@ -23,8 +23,14 @@ from clio.categorias import CATEGORIAS_TELA
 
 FRACAO_PRINTS_ALBUM = 0.6
 # Mesmo jogo com nomes diferentes (pedido do usuário, 2026-12-01): a pasta da
-# Steam chama de "Black Desert SA" o mesmo jogo do álbum "BDO".
-APELIDOS = {"Black Desert SA": "Black Desert"}
+# Steam chama de "Black Desert SA" o mesmo jogo do álbum "BDO" (e 2026-12-05:
+# "Blade & Soul NEO" é o Blade & Soul do álbum "B&S").
+APELIDOS = {"Black Desert SA": "Black Desert", "Blade & Soul NEO": "Blade & Soul"}
+
+
+def pastas_do_jogo(nome: str) -> list[str]:
+    """Pastas da Steam que aparecem com este nome (ele e os apelidos dele)."""
+    return [nome] + [pasta for pasta, apelido in APELIDOS.items() if apelido == nome]
 SIMILARIDADE_MINIMA = 0.86
 MIN_PARECIDOS = 3
 
@@ -67,7 +73,10 @@ def sugestoes(banco: Banco, raiz: str) -> list[dict]:
         if linha["arquivo_id"] in categorias:
             por_album[linha["nome"]].append(linha["arquivo_id"])
     usados: set[int] = set()
+    from clio.colecoes import COLECAO_JOGOS   # aqui: colecoes importa jogos
     for album, ids in por_album.items():
+        if album == COLECAO_JOGOS:   # é a coleção de todos os jogos, não um jogo
+            continue
         candidatos = livres(ids)
         if album_de_jogo([categorias[i] for i in ids]) and candidatos:
             resultado.append({"jogo": album, "fonte": "album", "ids": candidatos})

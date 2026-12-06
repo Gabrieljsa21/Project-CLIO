@@ -4,6 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
+### Adicionado
+- **Arrastar para um jogo** em Prints: as fotos marcadas (ou só a arrastada) vão para o jogo em que forem soltas na lista da esquerda; soltar em Outros prints tira o jogo.
+- **Sugestões em Outros prints**: "Parece Blade & Soul" com Selecionar e Aceitar, a partir dos prints parecidos com os de um jogo.
+- **Jogo… nas páginas de jogo de Virtual Realms** (Sem jogo também), na foto ampliada.
+
+### Alterado
+- O rodapé de Prints conta só o jogo aberto ("Faltam X de Y").
+- A pasta da Steam "Blade & Soul NEO" aparece como Blade & Soul (os prints dela já estavam lá por decisão sua; vale para os próximos).
+
+### Corrigido
+- A coleção Virtual Realms não é mais sugerida como nome de jogo.
+- Tornar privado um jogo com apelido (Black Desert, Blade & Soul) acha a pasta da Steam com o nome original.
+
 ## [0.43.0] - 2026-12-05
 
 ### Alterado

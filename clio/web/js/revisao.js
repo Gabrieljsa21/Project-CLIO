@@ -27,6 +27,7 @@ Clio.revisao = {
     this.marcados = new Set();
     this.ultimo = null;
     this.jogo = null;
+    this.sugestoesJogo = null;
     this.steamOk = false;
     this.filtro = this.itens().some((i) => !this.conferida(i)) ? 'conferir' : 'todas';
     this.desenhar();
@@ -96,19 +97,66 @@ Clio.revisao = {
       + '<option value="__sem">Sem jogo</option><option value="__novo">+ Novo jogo</option>';
   },
 
-  async definirJogo(ids, jogo) {
-    if (!ids.length) return;
+  /* Muda o jogo na tela na hora e grava em seguida. */
+  salvarJogo(ids, jogo) {
     const alvo = new Set(ids);
     for (const item of Clio.itens) if (alvo.has(item.id)) item.jogo = jogo;
+    Clio.aviso(jogo ? `${ids.length} em ${jogo}` : `${ids.length} sem jogo`, 'ok');
+    return Clio.api('/api/jogos/decidir', { method: 'POST', body: { ids, jogo } })
+      .catch((erro) => Clio.aviso(erro.message, 'erro'));
+  },
+
+  definirJogo(ids, jogo) {
+    if (!ids.length) return;
     for (const id of ids) this.marcados.delete(id);
     this.ultimo = null;
+    this.salvarJogo(ids, jogo);
     this.desenhar();
-    Clio.aviso(jogo ? `${ids.length} em ${jogo}` : `${ids.length} sem jogo`, 'ok');
-    try {
-      await Clio.api('/api/jogos/decidir', { method: 'POST', body: { ids, jogo } });
-    } catch (erro) {
-      Clio.aviso(erro.message, 'erro');
+  },
+
+  /* Arrastar para a lista de jogos (pedido do usuário, 2026-12-05): leva as
+     marcadas, ou só a arrastada se ela não estiver marcada. */
+  arrastar(e, item) {
+    const ids = this.marcados.has(item.id) ? [...this.marcados] : [item.id];
+    e.dataTransfer.setData('text/plain', ids.join(','));
+    e.dataTransfer.effectAllowed = 'move';
+  },
+
+  soltarEmJogo(e, botao) {
+    e.preventDefault();
+    botao.classList.remove('alvo');
+    const ids = (e.dataTransfer.getData('text/plain') || '').split(',').map(Number).filter(Boolean);
+    const jogo = botao.dataset.jogo;
+    if (ids.length) this.definirJogo(ids, jogo === this.OUTROS ? null : jogo);
+  },
+
+  /* Em Outros prints, os jogos que a CLIO acha que eles são (prints
+     parecidos com os de um jogo ou de um álbum de jogo). */
+  async mostrarSugestoesJogo(grade) {
+    if (!this.sugestoesJogo) {
+      try { this.sugestoesJogo = (await Clio.api('/api/jogos/sugestoes')).sugestoes; } catch { return; }
     }
+    const semJogo = new Set(this.mostradas().map((i) => i.id));
+    const linhas = this.sugestoesJogo.map((s) => ({ jogo: s.jogo, ids: s.ids.filter((id) => semJogo.has(id)) }))
+      .filter((s) => s.ids.length);
+    if (!linhas.length || this.jogo !== this.OUTROS || !grade.isConnected) return;
+    const caixa = document.createElement('div');
+    caixa.className = 'rev-sugestoes';
+    linhas.forEach((s) => {
+      const linha = document.createElement('div');
+      linha.className = 'rev-sugestao';
+      linha.innerHTML = `<span>Parece <strong></strong> <small>${Clio.formatarNumero(s.ids.length)}</small></span>
+        <button class="rev-link" data-ver>Selecionar</button><button class="bt pequeno" data-aceitar>Aceitar</button>`;
+      linha.querySelector('strong').textContent = s.jogo;
+      linha.querySelector('[data-ver]').addEventListener('click', () => {
+        this.marcados = new Set(s.ids);
+        this.pintarMarcadas(this.mostradas());
+        this.atualizar();
+      });
+      linha.querySelector('[data-aceitar]').addEventListener('click', () => this.definirJogo(s.ids, s.jogo));
+      caixa.appendChild(linha);
+    });
+    grade.before(caixa);
   },
 
   /* Tela cheia da categoria (pedido do usuário, 2026-12-01: "quero poder
@@ -199,6 +247,12 @@ Clio.revisao = {
       </div>`, `grande${this.cheia() ? ' cheia' : ''}`);
     Clio.$('rev-cheia').addEventListener('click', () => { this.cheia(!this.cheia()); this.desenhar(); });
     modal.dataset.categoria = this.categoriaId;
+    if (!Clio.demo) modal.querySelectorAll('[data-jogo]').forEach((b) => {
+      if (!b.dataset.jogo) return;   // "Todos" não é um jogo
+      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('alvo'); });
+      b.addEventListener('dragleave', () => b.classList.remove('alvo'));
+      b.addEventListener('drop', (e) => this.soltarEmJogo(e, b));
+    });
     modal.querySelectorAll('[data-jogo]').forEach((b) => b.addEventListener('click', () => {
       this.jogo = b.dataset.jogo || null;
       this.marcados.clear();
@@ -218,6 +272,7 @@ Clio.revisao = {
     const mostradas = this.mostradas();
     if (!mostradas.length) grade.outerHTML = `<div class="rev-vazio">Tudo conferido em ${cat.nome}.</div>`;
     else mostradas.forEach((item, n) => grade.appendChild(this.miniatura(item, n, mostradas)));
+    if (this.porJogo() && this.jogo === this.OUTROS && !Clio.demo && mostradas.length) this.mostrarSugestoesJogo(grade);
     (modal.querySelector('.rev-principal') || modal.querySelector('.modal-corpo')).scrollTop = rolagem;
     if (modal.querySelector('.rev-jogos')) modal.querySelector('.rev-jogos').scrollTop = rolagemLista;
     Clio.$('rev-todas').addEventListener('click', () => this.todas());
@@ -289,6 +344,10 @@ Clio.revisao = {
     ver.addEventListener('click', (e) => { e.stopPropagation(); this.ampliar(mostradas, n); });
     el.appendChild(ver);
     el.addEventListener('dblclick', () => this.ampliar(mostradas, n));
+    if (this.porJogo() && !Clio.demo) {
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => this.arrastar(e, item));
+    }
     el.addEventListener('click', (e) => {
       if (e.shiftKey && this.ultimo !== null) {   // Shift: marca o intervalo desde o último clique
         const [de, ate] = [Math.min(this.ultimo, n), Math.max(this.ultimo, n)];
@@ -318,7 +377,7 @@ Clio.revisao = {
 
   atualizar() {
     const n = this.marcados.size;
-    const todas = this.itens();
+    const todas = this.porJogo() && this.jogo ? this.itens().filter((i) => this.secao(i) === this.jogo) : this.itens();
     const faltam = todas.filter((i) => !this.conferida(i)).length;
     Clio.$('rev-selecao').textContent = n ? `${Clio.formatarNumero(n)} selecionada(s)`
       : (faltam ? `Faltam ${Clio.formatarNumero(faltam)} de ${Clio.formatarNumero(todas.length)}` : 'Tudo conferido');

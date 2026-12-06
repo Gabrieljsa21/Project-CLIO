@@ -286,7 +286,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def jogo_privado(nome: str):
         """Jogo da Steam vira privado: os prints vão para a pasta oculta."""
         raiz = _raiz_pronta()
-        movidos = steam.tornar_privado(raiz, nome)
+        movidos = sum(steam.tornar_privado(raiz, pasta) for pasta in jogos.pastas_do_jogo(nome))
         if not analise.rodando:
             analise.iniciar(raiz)   # os arquivos movidos saem da biblioteca
         return {"movidos": movidos}
