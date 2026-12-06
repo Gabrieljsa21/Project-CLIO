@@ -183,9 +183,8 @@ def importar(biblioteca: Path, steam: Path | None = None, ao_avancar=None, banco
 
 def jogo_da_pasta(caminho: Path, biblioteca: Path) -> str | None:
     """Nome do jogo de um arquivo em `<biblioteca>/Steam/<Jogo>/`."""
-    try:
-        partes = caminho.relative_to(biblioteca).parts
-    except ValueError:
+    partes = estrutura.partes_na_biblioteca(caminho, biblioteca)
+    if partes is None:
         return None
     return partes[1] if len(partes) >= 3 and partes[0] == PASTA_STEAM else None
 

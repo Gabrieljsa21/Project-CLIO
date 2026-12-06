@@ -294,8 +294,13 @@ Clio.app = {
     if (Clio.demo) {
       for (const item of Clio.itens) if (ids.includes(item.id)) item.categoria = categoria;
     } else {
+      const versao = this.versaoCorrecao = (this.versaoCorrecao || 0) + 1;
       await Clio.api('/api/categoria', { method: 'POST', body: { ids, categoria } });
-      Clio.itens = (await Clio.api('/api/resultado')).itens;
+      do await Clio.esperar(400); while ((await Clio.api('/api/estado')).analise.reclassificando);
+      if (versao !== this.versaoCorrecao) return;   // uma correção mais nova vai buscar o resultado
+      const itens = (await Clio.api('/api/resultado')).itens;
+      if (versao !== this.versaoCorrecao) return;
+      Clio.itens = itens;
     }
     this.numeros();
     Clio.cards.preencher(Clio.visiveis());

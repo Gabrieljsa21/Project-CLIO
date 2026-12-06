@@ -85,6 +85,9 @@ class Analise:
         self.resumo: dict | None = None   # última análise: novos, importados, total
         self._novos = 0
         self._thread: threading.Thread | None = None
+        self._fila_lock = threading.Lock()
+        self._fila_pendente = False
+        self._fila_thread: threading.Thread | None = None
 
     @property
     def rodando(self) -> bool:
@@ -95,6 +98,7 @@ class Analise:
             "fase": self.fase, "feito": self.feito, "total": self.total, "detalhe": self.detalhe,
             "raiz": str(self.raiz) if self.raiz else None,
             "resumo": self.resumo,
+            "reclassificando": self._fila_thread is not None,
             "ia": {"estado": self.clip.estado, "dispositivo": self.clip.dispositivo, "detalhe": self.clip.detalhe},
         }
 
@@ -445,6 +449,29 @@ class Analise:
             log.info("exposição calculada de %d miniaturas", len(novas))
         return {i: cache[s] for i, s in sha_de.items() if s in cache}
 
+    def reclassificar_depois(self, raiz: Path) -> None:
+        """Reclassifica em segundo plano (uma correção manual respondia só
+        depois dos ~13 s da reclassificação, e a CLIO inteira esperava).
+        Pedidos seguidos viram uma reclassificação só, depois do último."""
+        with self._fila_lock:
+            self._fila_pendente = True
+            if self._fila_thread is not None:
+                return
+            self._fila_thread = threading.Thread(target=self._fila, args=(raiz,), daemon=True, name="clio-reclassificar")
+            self._fila_thread.start()
+
+    def _fila(self, raiz: Path) -> None:
+        while True:
+            with self._fila_lock:
+                if not self._fila_pendente:
+                    self._fila_thread = None
+                    return
+                self._fila_pendente = False
+            try:
+                self.reclassificar(raiz)
+            except Exception:
+                log.exception("Falha ao reclassificar em segundo plano")
+
     def reclassificar(self, raiz: Path) -> None:
         """Aplica as regras sobre o que está no banco (rápido, sem abrir arquivos).
         Também roda depois de uma correção manual."""
@@ -529,6 +556,7 @@ class Analise:
                 self.banco.conexao.execute(
                     f"DELETE FROM albuns WHERE arquivo_id IN ({','.join('?' * len(parte))})", parte)
             self.banco.conexao.executemany("INSERT OR IGNORE INTO albuns (arquivo_id, nome) VALUES (?, ?)", albuns)
+            mudancas = []
             for linha in linhas:
                 if linha["id"] in copias_album:
                     categoria = COPIA_ALBUM
@@ -540,10 +568,11 @@ class Analise:
                         duplicata=linha["id"] in duplicatas,
                         rajada_descartada=linha["id"] in grupos and linha["id"] not in melhores,
                         casa=casa,
-                        steam=estrutura.origem(Path(linha["caminho"]), raiz)[0] == "steam",
-                        whatsapp=estrutura.do_whatsapp(Path(linha["caminho"]), raiz),
+                        steam=estrutura.origem(linha["caminho"], raiz)[0] == "steam",
+                        whatsapp=estrutura.do_whatsapp(linha["caminho"], raiz),
                     )
-                self.banco.conexao.execute(
-                    "UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?",
-                    (categoria, grupos.get(linha["id"]), linha["id"]))
+                if (categoria, grupos.get(linha["id"])) != (linha["categoria"], linha["grupo_rajada"]):
+                    mudancas.append((categoria, grupos.get(linha["id"]), linha["id"]))
+            # Só as que mudaram, de uma vez (uma UPDATE por arquivo custava ~1,5 s).
+            self.banco.conexao.executemany("UPDATE arquivos SET categoria = ?, grupo_rajada = ? WHERE id = ?", mudancas)
             self.banco.conexao.commit()

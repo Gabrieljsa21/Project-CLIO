@@ -14,6 +14,7 @@ nem mostra. As duas mudanças são um lote de operações e o Desfazer volta.
 """
 
 import ctypes
+import functools
 import os
 import re
 from pathlib import Path
@@ -34,11 +35,33 @@ NOMES_TRANCADA = {"pasta trancada", "locked folder"}
 _PASTA_ANO = re.compile(r"^(fotos de|photos from) \d{4}$", re.IGNORECASE)
 
 
-def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
+@functools.lru_cache(maxsize=8)
+def _prefixo(biblioteca: str) -> str:
+    """A biblioteca normalizada, em minúsculas no Windows, com a barra final."""
+    return os.path.normcase(os.path.normpath(biblioteca).rstrip("\\/")) + os.sep
+
+
+def partes_na_biblioteca(caminho: Path | str, biblioteca: Path | str) -> tuple[str, ...] | None:
+    """As partes de `caminho` dentro da biblioteca, ou None se estiver fora.
+    Mesmo resultado de `relative_to(...).parts`, comparando texto (o
+    `relative_to` do pathlib levava ~0,5 ms por arquivo, 5 s por
+    reclassificação; medido em 2026-12-06)."""
+    texto = str(caminho)
+    if "/" in texto or ".." in texto:
+        texto = os.path.normpath(texto)
+    prefixo = _prefixo(str(biblioteca))
+    baixo = os.path.normcase(texto)
+    if baixo == prefixo[:-1]:
+        return ()
+    if not baixo.startswith(prefixo):
+        return None
+    return tuple(p for p in texto[len(prefixo):].split(os.sep) if p)
+
+
+def origem(caminho: Path | str, biblioteca: Path) -> tuple[str, str | None]:
     """("ano" | "album" | "celular" | "steam" | "outro", nome do álbum ou None)."""
-    try:
-        partes = caminho.relative_to(biblioteca).parts
-    except ValueError:
+    partes = partes_na_biblioteca(caminho, biblioteca)
+    if partes is None:
         return "outro", None
     if len(partes) >= 3 and partes[0] == PASTA_GOOGLE:
         pasta = partes[1]
@@ -54,11 +77,10 @@ def origem(caminho: Path, biblioteca: Path) -> tuple[str, str | None]:
     return "outro", None
 
 
-def do_whatsapp(caminho: Path, biblioteca: Path) -> bool:
+def do_whatsapp(caminho: Path | str, biblioteca: Path) -> bool:
     """Arquivo em `<biblioteca>/WhatsApp/<álbum>/` (fotos de rolê trazidas pelo THOTH)."""
-    try:
-        partes = caminho.relative_to(biblioteca).parts
-    except ValueError:
+    partes = partes_na_biblioteca(caminho, biblioteca)
+    if partes is None:
         return False
     return len(partes) >= 3 and partes[0] == PASTA_WHATSAPP
 

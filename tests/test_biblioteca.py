@@ -3,6 +3,23 @@ from pathlib import Path
 from clio import biblioteca
 
 
+
+def test_partes_na_biblioteca_igual_ao_relative_to():
+    from pathlib import Path
+    from clio.biblioteca import partes_na_biblioteca
+    base = Path(r"E:\Fotos")
+    for caminho in [r"E:\Fotos\Steam\Jogo\a.png", r"e:\fotos\Celular\b.jpg", r"E:\Fotos", r"E:\Fotos2\c.jpg",
+                    r"D:\Outra\d.jpg", r"E:\Fotos\Google Fotos\Fotos de 2020\e.jpg"]:
+        try:
+            esperado = Path(caminho).relative_to(base).parts
+        except ValueError:
+            esperado = None
+        if caminho.startswith("e:"):   # o Windows não diferencia maiúsculas; o relative_to do pathlib também não
+            esperado = ("Celular", "b.jpg")
+        assert partes_na_biblioteca(Path(caminho), base) == esperado, caminho
+    assert partes_na_biblioteca(Path("E:/Fotos/Steam/x.png"), Path("E:\\")) == ("Fotos", "Steam", "x.png")
+
+
 def test_pasta_do_whatsapp_e_album():
     raiz = Path("E:/Fotos")
     assert biblioteca.origem(raiz / "WhatsApp" / "RDPA 12-2026" / "foto.jpg", raiz) == ("album", "RDPA 12-2026")
