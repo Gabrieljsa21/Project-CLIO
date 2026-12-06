@@ -70,6 +70,11 @@ class PedidoAniversario(BaseModel):
     status: str
 
 
+class PedidoMelhores(BaseModel):
+    ids: list[int]
+    n: int = colecoes.MELHORES_PADRAO
+
+
 class PedidoJogo(BaseModel):
     ids: list[int]
     jogo: str | None = None
@@ -417,6 +422,11 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
         return {"eventos": colecoes.sugestoes(banco, str(_raiz_pronta()), nome)}
+
+    @app.post("/api/melhores")
+    def melhores(pedido: PedidoMelhores):
+        """As melhores fotos de uma coleção, espalhadas pelo evento."""
+        return {"ids": colecoes.melhores_fotos(banco, pedido.ids, max(1, min(pedido.n, 200)))}
 
     @app.get("/api/colecoes/{nome}/fotos-sugeridas")
     def fotos_sugeridas(nome: str):

@@ -16,6 +16,7 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja d
 | Desfazer | Volta o último lote (exclusão, Organizar ou a separação da Lixeira e da Pasta trancada). Pede confirmação dizendo o que vai voltar. |
 | Números | Arquivos, fotos, vídeos, duplicatas, espaço liberável (duplicatas + quase iguais + borradas) e estado da IA. |
 | Card | Clique abre a revisão da categoria. |
+| Neste dia | Aparece quando há fotos do mesmo dia em anos anteriores; abre a coleção Neste dia. |
 
 ## Revisão
 
@@ -72,6 +73,8 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - **Da agenda**: eventos da agenda com fotos naquelas datas. "Criar coleção" usa o nome do evento; se já existe uma coleção com esse nome (RDPA 5.0 → RDPA), as fotos entram nela. "Ignorar" esconde.
 - Na página de uma coleção: **Renomear** (Enter salva, Esc cancela, vazio volta ao nome do álbum) e **Ocultar** (com "Desfazer" no aviso). **Ocultas (N)**, no fim da lista, traz de volta com "Mostrar". Dois álbuns com o mesmo nome novo viram uma coleção só. Aniversários não se renomeia nem se oculta.
 - **Fotos do WhatsApp**: cada pasta em `<biblioteca>/WhatsApp/` é um álbum e vira coleção como os do Google. É onde o THOTH põe sozinho as fotos de um rolê dos grupos ("RDPA 12-2026" cai na coleção RDPA). Elas ficam também na categoria **WhatsApp** (Momentos), a área separada para conferir e excluir o que não quiser; Mover para tira de lá.
+- **Neste dia**: primeiro ladrilho de Coleções, com as fotos de hoje em anos anteriores separadas por ano. Só pessoas, momentos e lugares.
+- **Melhores**: em páginas com 40 fotos ou mais, mostra só as 20 melhores (nítidas, olhos abertos, boa luz), espalhadas pelo evento. Clicar de novo volta para todas.
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
 
 ## Aniversários

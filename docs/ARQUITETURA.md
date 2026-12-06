@@ -209,6 +209,12 @@ Medido nos logs (média de 3 dias) e numa cópia do banco:
 - **`reclassificar`**: grava só as linhas cuja categoria ou rajada mudou, num `executemany`; em `revisao.sobras`, o `stat` do cache de SHA substitui o `exists()`.
 - Quase iguais (37 s de média nos logs) eram chamadas de 14 e 15/11, de versões antigas; hoje `revisao.grupos` leva menos de 0,3 s.
 
+## Neste dia, Melhores e cache do Google (0.46.0, 2026-12-06)
+
+- **Neste dia** é calculado só na web (`Clio.colecoes.nesteDia`), dos itens já carregados: mesmo dia e mês, ano anterior, grupo pessoas, momentos ou lugares. Sem rota nova.
+- **`colecoes.melhores_fotos`** (`POST /api/melhores`): nota = percentil da nitidez, -0,5 com olhos fechados, +0,15 com rostos de olhos abertos, -0,3 com mais da metade da luz perdida; fica de fora o que está em duplicatas, quase iguais, borradas e cópia de álbum. Escolha gulosa com 2 min entre as fotos, completando sem espaçamento se faltar. A web guarda o resultado por coleção e só filtra a grade.
+- **Tabela `google_info`** (caminho, tamanho, mtime, media key, título): `google_fotos._base` lê o `.json` de cada descartada só quando o arquivo mudou. A varredura usa `os.scandir` e os caches (`google_hash`, `google_info`) entram de uma vez em dicionários.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

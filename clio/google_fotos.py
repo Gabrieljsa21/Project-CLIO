@@ -120,32 +120,74 @@ def _onde_fica(mapa: tuple[dict[str, str], dict[str, list[str]]], raiz: Path, sh
 _cache: dict = {"assinatura": None, "itens": []}
 
 
+def _varrer(pasta: Path) -> list[tuple[str, int, list[tuple[str, int, float]]]]:
+    """[(pasta, data da pasta, [(nome, tamanho, data)])], pelo `os.scandir`:
+    no Windows o tamanho e a data vêm da própria listagem, sem um acesso ao
+    HD por arquivo."""
+    resultado, pendentes = [], [str(pasta)]
+    while pendentes:
+        atual = pendentes.pop()
+        try:
+            entradas = list(os.scandir(atual))
+            data = os.stat(atual).st_mtime_ns
+        except OSError:
+            continue
+        arquivos = []
+        for entrada in entradas:
+            if entrada.is_dir(follow_symlinks=False):
+                pendentes.append(entrada.path)
+            elif entrada.is_file(follow_symlinks=False):
+                info = entrada.stat(follow_symlinks=False)
+                arquivos.append((entrada.name, info.st_size, info.st_mtime))
+        resultado.append((atual, data, arquivos))
+    return sorted(resultado)
+
+
 def _base(banco: Banco, raiz: Path) -> list[dict]:
-    pasta = pasta_descartadas_google(raiz)
-    pastas = sorted(os.walk(pasta))
-    assinatura = (str(raiz), banco.consultar("SELECT COUNT(*) AS n FROM copias")[0]["n"], tuple((atual, len(nomes), os.stat(atual).st_mtime_ns) for atual, _, nomes in pastas))
+    pastas = _varrer(pasta_descartadas_google(raiz))
+    assinatura = (str(raiz), banco.consultar("SELECT COUNT(*) AS n FROM copias")[0]["n"],
+                  tuple((atual, len(arquivos), data) for atual, data, arquivos in pastas))
     if _cache["assinatura"] == assinatura:
         return _cache["itens"]
     itens, vistos = [], set()
     mapa = _mapa_copias(banco, raiz)
     extensoes = EXTENSOES_FOTO | EXTENSOES_VIDEO
-    for atual, _, nomes in pastas:
-        jsons = [n for n in nomes if n.lower().endswith(".json")]
-        for nome in sorted(nomes):
-            arquivo = Path(atual) / nome
-            if arquivo.suffix.lower() not in extensoes:
+    # Caches lidos de uma vez: na primeira abertura depois de ligar o PC, ler
+    # 2.400 .json e SHAs no HD externo levava ~1 min (medido em 2026-12-06).
+    hashes = {l["caminho"]: (l["tamanho"], l["mtime"], l["sha256"]) for l in banco.consultar("SELECT * FROM google_hash")}
+    infos = {l["caminho"]: (l["tamanho"], l["mtime"], l["media_key"], l["titulo"])
+             for l in banco.consultar("SELECT * FROM google_info")}
+    novas = []
+    for atual, _, arquivos in pastas:
+        jsons = [nome for nome, _, _ in arquivos if nome.lower().endswith(".json")]
+        for nome, tamanho, data in sorted(arquivos):
+            if os.path.splitext(nome)[1].lower() not in extensoes:
                 continue
-            dados = _do_json(arquivo, jsons)
+            caminho = os.path.join(atual, nome)
+            guardado = infos.get(caminho)
+            if guardado and guardado[:2] == (tamanho, data):
+                dados = {"media_key": guardado[2], "titulo": guardado[3]}
+            else:
+                dados = _do_json(Path(caminho), jsons)
+                if dados:   # sem .json não guarda: ele pode chegar depois
+                    novas.append((caminho, tamanho, data, dados["media_key"], dados["titulo"]))
             if not dados or dados["media_key"] in vistos:
                 continue
             vistos.add(dados["media_key"])
+            hash_guardado = hashes.get(caminho)
+            sha = hash_guardado[2] if hash_guardado and hash_guardado[:2] == (tamanho, data) else sha_com_cache(banco, Path(caminho))
             itens.append({
                 "media_key": dados["media_key"],
                 "titulo": dados["titulo"],
-                "caminho": str(arquivo),
-                "pasta": arquivo.parent.name,
-                "fica": _onde_fica(mapa, raiz, sha_com_cache(banco, arquivo)),
+                "caminho": caminho,
+                "pasta": os.path.basename(atual),
+                "fica": _onde_fica(mapa, raiz, sha),
             })
+    if novas:
+        with banco.lock:
+            banco.conexao.executemany("INSERT OR REPLACE INTO google_info (caminho, tamanho, mtime, media_key, titulo) "
+                                      "VALUES (?, ?, ?, ?, ?)", novas)
+            banco.conexao.commit()
     _cache.update(assinatura=assinatura, itens=itens)
     return itens
 

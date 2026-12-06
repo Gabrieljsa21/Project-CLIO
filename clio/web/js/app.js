@@ -11,6 +11,7 @@ Clio.app = {
     Clio.$('bt-desfazer').addEventListener('click', () => this.desfazer());
     Clio.$('bt-takeout').addEventListener('click', () => Clio.api('/api/abrir-takeout', { method: 'POST' }));
     Clio.$('bt-colecoes').addEventListener('click', () => Clio.colecoes.abrir());
+    Clio.$('bt-neste-dia').addEventListener('click', () => Clio.colecoes.abrir([Clio.colecoes.NESTE]));
     Clio.$('bt-google').addEventListener('click', () => Clio.googleFotos.abrir());
     Clio.$('filtro-pessoa').addEventListener('change', (e) => this.escolherPessoa(e.target.value));
     Clio.$('filtro-pessoa').addEventListener('input', (e) => this.escolherPessoa(e.target.value));
@@ -210,6 +211,9 @@ Clio.app = {
   // --- pilha e separação ------------------------------------------------
   numeros() {
     const itens = Clio.visiveis();
+    const hoje = Clio.demo ? 0 : Clio.colecoes.nesteDia().length;   // o botão só aparece quando há fotos do dia
+    Clio.$('bt-neste-dia').hidden = !hoje;
+    Clio.$('bt-neste-dia').querySelector('.contador').textContent = Clio.formatarNumero(hoje);
     const conta = (f) => itens.filter(f).length;
     const liberavel = itens.filter((i) => ['duplicatas', 'quase_iguais', 'borradas'].includes(i.categoria))
       .reduce((s, i) => s + (i.tamanho || 0), 0);

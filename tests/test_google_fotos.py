@@ -118,3 +118,12 @@ def test_foto_que_ja_saiu_do_google_conta_como_feita(tmp_path, monkeypatch):
     assert _SessaoFalsa.chamadas == ["window.__clio.conferir"]          # nada vai para a lixeira de novo
     assert tarefa.ultimo["feitas"] == 1
     assert {i["titulo"]: i["situacao"] for i in google_fotos.listar(banco, raiz)["itens"]}["a.jpg"] == "na_lixeira"
+
+
+def test_segunda_leitura_usa_o_cache_sem_abrir_os_json(tmp_path, monkeypatch):
+    raiz, banco = _cenario(tmp_path)
+    primeira = google_fotos.listar(banco, raiz)
+    google_fotos._cache.update(assinatura=None, itens=None)   # como depois de reiniciar a CLIO
+    monkeypatch.setattr(google_fotos, "_do_json", lambda *_: (_ for _ in ()).throw(AssertionError("leu o .json")))
+    monkeypatch.setattr(google_fotos, "sha_com_cache", lambda *_: (_ for _ in ()).throw(AssertionError("leu o arquivo")))
+    assert google_fotos.listar(banco, raiz) == primeira

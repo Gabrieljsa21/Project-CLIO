@@ -8,6 +8,8 @@ Clio.colecoes = {
   caminho: [],        // [] | [coleção] | [coleção, ano] | ["Aniversários", ano, pessoa]
   info: {},
   ANIV: 'Aniversários',
+  NESTE: 'Neste dia',
+  melhores: null,     // {chave do caminho: [ids]} quando "Melhores" está ligado
   // Coleção dos jogos (pedido do usuário, 2026-12-01): o álbum Virtual Realms
   // e os álbuns de jogo (BDO, B&S) ficam nela, separados por jogo. Mesmo nome
   // de `colecoes.COLECAO_JOGOS`.
@@ -88,12 +90,13 @@ Clio.colecoes = {
     });
   },
 
-  async abrir() {
+  async abrir(caminho = []) {
     if (Clio.demo || !Clio.itens.length) { Clio.aviso('Escolha a biblioteca primeiro'); return; }
     await this.carregarInfo();
     this.aniv = null;
     this.sugJogos = null;
-    this.caminho = [];
+    this.melhores = null;
+    this.caminho = caminho;
     this.desenhar();
     this.carregarAniversarios();
     this.carregarJogos();
@@ -119,6 +122,59 @@ Clio.colecoes = {
 
   ir(caminho) { this.caminho = caminho; this.desenhar(); },
 
+  /* Neste dia (pedido do usuário, 2026-12-06): fotos de anos anteriores no
+     dia de hoje, só de Pessoas, Momentos e Lugares (prints, documentos e
+     limpeza ficam fora). */
+  nesteDia() {
+    const hoje = new Date();
+    const grupos = new Set(['pessoas', 'momentos', 'lugares']);
+    return Clio.visiveis().filter((i) => {
+      if (!i.data_foto || i.tipo !== 'foto') return false;
+      const d = new Date(i.data_foto * 1000);
+      const cat = Clio.categoria(i.categoria);
+      return d.getDate() === hoje.getDate() && d.getMonth() === hoje.getMonth()
+        && d.getFullYear() < hoje.getFullYear() && cat && grupos.has(cat.grupo);
+    }).sort((a, b) => a.data_foto - b.data_foto);
+  },
+
+  /* [[ano, itens]], do ano mais recente para o mais antigo. */
+  nesteDiaPorAno() {
+    const anos = {};
+    for (const item of this.nesteDia()) (anos[this.ano(item)] ||= []).push(item);
+    return Object.entries(anos).sort((a, b) => b[0] - a[0]);
+  },
+
+  ladrilhoNesteDia() {
+    const itens = this.nesteDia();
+    if (!itens.length) return '';
+    const anos = this.nesteDiaPorAno().length;
+    return this.ladrilho(this.NESTE, itens, `${Clio.formatarNumero(itens.length)} fotos · ${anos} ${anos > 1 ? 'anos' : 'ano'}`, 'colecao');
+  },
+
+  corpoNesteDia(ano) {
+    const porAno = this.nesteDiaPorAno();
+    if (ano) return this.grade((porAno.find(([a]) => a === ano) || [null, []])[1]);
+    if (!porAno.length) return '<p class="col-vazio">Nenhuma foto deste dia em anos anteriores.</p>';
+    const atual = new Date().getFullYear();
+    return `<div class="col-grade">${porAno.map(([a, itens]) => this.ladrilho(a, itens,
+      `há ${atual - a} ${atual - a > 1 ? 'anos' : 'ano'} · ${Clio.formatarNumero(itens.length)} fotos`, 'ano')).join('')}</div>`;
+  },
+
+  /* Melhores (pedido do usuário, 2026-12-06): em grades grandes, mostra só
+     as 20 melhores fotos, espalhadas pelo evento. */
+  MELHORES_A_PARTIR: 40,
+  chaveMelhores() { return this.caminho.join('\u0001'); },
+
+  async alternarMelhores(itens) {
+    const chave = this.chaveMelhores();
+    if (this.melhores && this.melhores[chave]) { delete this.melhores[chave]; this.desenhar(); return; }
+    try {
+      const { ids } = await Clio.api('/api/melhores', { method: 'POST', body: { ids: itens.map((i) => i.id) } });
+      this.melhores = { ...(this.melhores || {}), [chave]: ids };
+      this.desenhar();
+    } catch (erro) { Clio.aviso(erro.message, 'erro'); }
+  },
+
   capa(itens) {
     const comFoto = itens.filter((i) => i.miniatura && i.tipo === 'foto');
     const item = comFoto[comFoto.length - 1] || itens[itens.length - 1];
@@ -141,10 +197,13 @@ Clio.colecoes = {
   },
 
   async desenhar() {
+    this.gradeCompleta = null;   // grade() preenche quando a página tem fotos
     const grupos = this.agrupar();
     let corpo = '';
     const [colecao, ano] = this.caminho;
-    if (colecao === this.ANIV) {
+    if (colecao === this.NESTE) {
+      corpo = this.corpoNesteDia(ano);
+    } else if (colecao === this.ANIV) {
       corpo = this.corpoAniversarios();
     } else if (colecao === this.JOGOS) {
       corpo = this.corpoJogos();
@@ -152,7 +211,7 @@ Clio.colecoes = {
       const viagem = (n) => (this.info[n] || {}).viagem;
       const deJogo = (n) => (this.info[n] || {}).jogos;
       const nomes = Object.keys(grupos).filter((n) => !viagem(n) && !deJogo(n)).sort((a, b) => grupos[b].length - grupos[a].length);
-      corpo = `<div class="col-grade">${this.ladrilhoAniversarios()}${this.ladrilhoJogos()}${nomes.map((n) => this.ladrilho(n, grupos[n],
+      corpo = `<div class="col-grade">${this.ladrilhoNesteDia()}${this.ladrilhoAniversarios()}${this.ladrilhoJogos()}${nomes.map((n) => this.ladrilho(n, grupos[n],
         `${Clio.formatarNumero(grupos[n].length)} fotos · ${this.faixaAnos(grupos[n])}`, 'colecao')).join('')}</div>`;
       corpo += this.secaoViagens(grupos, Object.keys(grupos).filter(viagem));
       corpo += this.secaoAgenda();
@@ -196,9 +255,16 @@ Clio.colecoes = {
           </select>`}
           <button class="bt pequeno" id="col-renomear">Renomear</button>
           <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
+        ${(this.gradeCompleta || []).length >= this.MELHORES_A_PARTIR && corpo.includes('class="grade"') ? `<div class="col-acoes">
+          <button class="bt pequeno ${this.melhores && this.melhores[this.chaveMelhores()] ? 'ativo' : ''}" id="col-melhores"
+            title="Só as 20 melhores: nítidas, sem olho fechado nem luz ruim, espalhadas pelo evento">Melhores</button></div>` : ''}
         <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
       </div>
       <div class="modal-corpo">${corpo}</div>`, 'grande');
+    if (Clio.$('col-melhores')) {
+      const todas = this.gradeCompleta;
+      Clio.$('col-melhores').addEventListener('click', () => this.alternarMelhores(todas));
+    }
     modal.querySelectorAll('[data-nivel]').forEach((a) => a.addEventListener('click', () =>
       this.ir(this.caminho.slice(0, Number(a.dataset.nivel)))));
     modal.querySelectorAll('.col-ladrilho').forEach((l) => l.addEventListener('click', () =>
@@ -325,6 +391,12 @@ Clio.colecoes = {
   },
 
   grade(itens) {
+    this.gradeCompleta = itens;
+    const escolhidas = this.melhores && this.melhores[this.chaveMelhores()];
+    if (escolhidas) {
+      const ids = new Set(escolhidas);
+      itens = itens.filter((i) => ids.has(i.id));
+    }
     this.listaAtual = itens;
     return `<div class="grade">${itens.map((i, n) => `
       <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;

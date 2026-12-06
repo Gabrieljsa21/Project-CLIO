@@ -127,6 +127,14 @@ CREATE TABLE IF NOT EXISTS google_hash (     -- SHA das descartadas (não estão
     sha256 TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS google_info (     -- media key e título do .json de cada descartada (ler o HD levava 1 min)
+    caminho TEXT PRIMARY KEY,
+    tamanho INTEGER NOT NULL,
+    mtime REAL NOT NULL,
+    media_key TEXT NOT NULL,
+    titulo TEXT
+);
+
 CREATE TABLE IF NOT EXISTS olhos (         -- rostos e olhos fechados por foto (cache do MediaPipe)
     sha256 TEXT PRIMARY KEY,
     rostos INTEGER NOT NULL,
