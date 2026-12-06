@@ -11,6 +11,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - **Enviar ao Google**: as fotos dos álbuns que ainda não estão no Google, e as de pessoas, momentos e lugares do celular e do WhatsApp, podem subir junto, para o Google marcar os rostos (o Takeout traz as marcações de volta). A tela mostra quantas e quantos MB antes.
 - **Saber o que está no Google sem Takeout**: a CLIO acha cada foto no Google pelo SHA-1 do arquivo, o mesmo hash que o Google guarda do original.
 
+### Corrigido
+- Coleções não se redesenha mais por cima de outra janela quando os aniversários terminam de carregar (cerca de 22 s depois de abrir).
+
 ### Removido
 - "Lado do Google Fotos" saiu do TODO (feito nesta versão).
 
