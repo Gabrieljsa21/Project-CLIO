@@ -457,6 +457,12 @@ select {
 .rev-jogo small { color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
 .rev-jogo:hover { background: var(--hover); color: var(--texto); }
 .rev-jogo.ativo { background: var(--destaque); color: var(--ouro); }
+.rev-jogo.alvo { outline: 2px dashed var(--ouro); outline-offset: -2px; color: var(--texto); }
+.rev-sugestoes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.rev-sugestao { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 8px; }
+.rev-sugestao span { flex: 1; color: var(--prata); }
+.rev-sugestao strong { color: var(--texto); }
+.rev-sugestao small { color: var(--texto-fraco); margin-left: 4px; }
 .comp-origens .chip, .rev-filtro .chip { background: var(--destaque); color: var(--prata); border: 1px solid var(--borda); border-radius: 14px; padding: 4px 10px; cursor: pointer; font: inherit; }
 .rev-filtro .chip:hover, .comp-origens .chip:hover { border-color: var(--prata); }
 .rev-filtro .chip.ativo, .comp-origens .chip.ativo { border-color: var(--ouro); color: var(--ouro); }

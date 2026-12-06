@@ -204,7 +204,7 @@ Clio.colecoes = {
     modal.querySelectorAll('.col-ladrilho').forEach((l) => l.addEventListener('click', () =>
       this.ir([...this.caminho, l.dataset.chave])));
     modal.querySelectorAll('.grade .miniatura').forEach((m) => m.addEventListener('click', () =>
-      this.ampliar(this.listaAtual, Number(m.dataset.n))));
+      this.ampliar(this.listaAtual, Number(m.dataset.n), this.acoesDoJogo())));
     if (colecao && colecao !== this.ANIV && !ano && (this.info[colecao] || {}).recorrente) this.sugestoes(colecao);
     if (ajustavel) this.fotosSugeridas(colecao);
     if (colecao === this.ANIV) this.ligarConfirmacoes(modal);
@@ -434,6 +434,21 @@ Clio.colecoes = {
     return (this.porJogo()[jogo] || []).some((i) => /[\\/]Steam[\\/]/.test(i.caminho || '')) ? jogo : null;
   },
 
+  /* Na página de um jogo de Virtual Realms (Sem jogo também), a foto
+     ampliada tem o Jogo… (pedido do usuário, 2026-12-05). */
+  acoesDoJogo() {
+    const [colecao, jogo] = this.caminho;
+    if (colecao !== this.JOGOS || !jogo || Clio.demo) return null;
+    return {
+      jogos: () => Clio.revisao.opcoesJogo(),
+      jogo: (item, nome) => {
+        Clio.revisao.salvarJogo([item.id], nome);
+        this.desenhar();
+        return (nome || this.SEM_JOGO) === jogo;
+      },
+    };
+  },
+
   /* Na página de um jogo que NÃO veio da Steam (ex.: B&S do Google), o nome. */
   jogoParaEnviar() {
     const [colecao, jogo] = this.caminho;
@@ -637,6 +652,7 @@ Clio.colecoes = {
       const novo = camada.querySelector('.ampliada-novo');
       camada.querySelector('[data-acao="jogo"]').addEventListener('change', (e) => {
         const valor = e.target.value;
+        if (!valor || valor === '__jogo') return;
         novo.hidden = valor !== '__novo';
         if (valor === '__novo') novo.focus();
         else this.agir('jogo', valor === '__sem' ? null : valor);
@@ -652,7 +668,9 @@ Clio.colecoes = {
     barra.hidden = !acoes;
     if (acoes) {
       const mover = barra.querySelector('[data-acao="mover"]');
-      mover.innerHTML = `<option value="__mover" selected disabled>Mover para…</option>${acoes.opcoes}`;
+      mover.hidden = !acoes.mover;
+      if (acoes.mover) mover.innerHTML = `<option value="__mover" selected disabled>Mover para…</option>${acoes.opcoes}`;
+      barra.querySelector('[data-acao="conferir"]').hidden = !acoes.conferir;
       barra.querySelector('[data-acao="excluir"]').hidden = !acoes.excluir;
       barra.querySelector('.ampliada-aviso').textContent = '';
       const jogo = barra.querySelector('[data-acao="jogo"]');
@@ -685,8 +703,10 @@ Clio.colecoes = {
       const mensagem = acoes.excluir(item, pendente);
       if (mensagem) { this.ampliada.confirmar = item.id; aviso.textContent = mensagem; return; }
     } else if (acao === 'mover') {
+      if (!acoes.mover) return;
       acoes.mover(item, destino);
     }
+    if ((acao === 'jogo' && !acoes.jogo) || (acao === 'conferir' && !acoes.conferir)) return;
     let fica = false;
     if (acao === 'jogo') fica = acoes.jogo(item, destino);
     else if (acao === 'conferir') { acoes.conferir(item); fica = true; }

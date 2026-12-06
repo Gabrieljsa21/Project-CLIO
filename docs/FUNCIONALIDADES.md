@@ -35,7 +35,10 @@ alguma foto marcada.
 - **Jogo…** (só em Prints): põe as marcadas num jogo que já existe, em
   "Sem jogo" (vão para Outros prints) ou num **+ Novo jogo** (nome ao lado,
   Enter cria). Vale também para Virtual Realms. A foto ampliada tem o mesmo
-  seletor na barra do topo.
+  seletor na barra do topo, e as páginas de jogo de Virtual Realms (Sem jogo
+  também) o têm na foto ampliada. Arrastar as marcadas para um jogo da lista
+  da esquerda faz o mesmo; soltar em Outros prints tira o jogo. Em Outros
+  prints, o topo sugere jogos ("Parece Blade & Soul") com Selecionar e Aceitar.
 - **Excluir** (com confirmação): as marcadas e as cópias delas
   nas pastas de álbum vão para `Clio/Descartadas`, com Desfazer; prints da Steam
   saem também da Steam Cloud, com a HESTIA ligada.
