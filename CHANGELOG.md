@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-06
+
+### Corrigido
+- **Uma CLIO por vez**: abrir a CLIO de novo, com ela já aberta, só traz a janela para a frente. Com o servidor ocupado (análise, Google Fotos), uma segunda janela abria por cima da primeira.
+
+### Alterado
+- **Abrir sem recarregar**: a tela abre na hora com a última distribuição e confere o disco por trás ("Conferindo..." no topo). Os cards só se atualizam se chegou, mudou ou saiu alguma foto. Antes, cada abertura apagava os cards e refazia a análise inteira (de 1 a 8 min).
+- A conferência sem fotos novas caiu de minutos para cerca de 4 s: o que cada `.json` do Takeout diz fica guardado e só é lido de novo se o arquivo mudar, e as categorias só são refeitas quando algo mudou.
+- A lista da tela principal vem do cache enquanto nada muda no banco (antes, de 5 a 55 s a cada pedido).
+
 ## [0.47.0] - 2026-12-06
 
 ### Adicionado

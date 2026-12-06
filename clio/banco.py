@@ -172,6 +172,14 @@ CREATE TABLE IF NOT EXISTS estado (        -- valores soltos (ex.: assinatura do
     valor TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS takeout_json (  -- o que cada .json do Takeout diz (relido só se o arquivo mudar)
+    caminho TEXT PRIMARY KEY,
+    tamanho INTEGER NOT NULL,
+    mtime REAL NOT NULL,
+    titulo TEXT,                           -- NULL: .json que não é do Takeout
+    info TEXT                              -- data, GPS e pessoas, em JSON
+);
+
 CREATE TABLE IF NOT EXISTS exposicao (     -- pixels perdidos (pretos ou brancos) da miniatura, por SHA
     sha256 TEXT PRIMARY KEY,
     perdida REAL NOT NULL

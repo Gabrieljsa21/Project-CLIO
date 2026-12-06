@@ -24,15 +24,23 @@ Clio.app = {
 
     // Retoma a última análise (servidor já aberto ou pasta lembrada).
     const estado = await Clio.api('/api/estado');
+    const prefs = await Clio.api('/api/preferencias');
+    Clio.$('info-downloads').title = `A Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinha.`;
     this.mostrarIa(estado.analise.ia);
     Clio.googleFotos.atualizarBotao();   // não espera: a lista do Google lê o HD
-    if (estado.analise.fase === 'pronta') await this.carregarResultado();
-    else if (['lendo', 'analisando', 'classificando'].includes(estado.analise.fase)) this.acompanharAnalise();
-    else {
+    const fase = estado.analise.fase;
+    const rodando = this.FASES_ANALISE.includes(fase);
+    if (estado.analise.raiz && (fase === 'pronta' || rodando)) await this.carregarResultado();
+    if (Clio.itens.length && (fase === 'pronta' || rodando)) {
+      // Abre com a última distribuição; a conferência do disco roda por trás
+      // e só mexe na tela se algo mudou (2026-12-06: antes a tela inteira
+      // recarregava a cada abertura, minutos lendo uma pasta que não mudou).
+      const daBiblioteca = prefs.biblioteca && this.mesmaPasta(prefs.biblioteca, Clio.raiz);
+      if (rodando || daBiblioteca) this.conferirEmSegundoPlano(rodando);
+    } else if (rodando) this.acompanharAnalise();
+    else if (fase !== 'pronta') {
       // Tesler: com a biblioteca já escolhida, abre direto nela (importa ZIPs
       // novos do Takeout e analisa só o que mudou); sem ela, o guia de início.
-      const prefs = await Clio.api('/api/preferencias');
-      Clio.$('info-downloads').title = `A Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinha.`;
       if (prefs.biblioteca) {
         try {
           await Clio.api('/api/vigiar', { method: 'POST' });
@@ -45,6 +53,52 @@ Clio.app = {
       }
     }
     this.atualizarDesfazer(estado.organizar.lote_desfazivel);
+  },
+
+  FASES_ANALISE: ['importando', 'lendo', 'analisando', 'classificando'],
+
+  mesmaPasta(a, b) {
+    const limpar = (p) => (p || '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+    return limpar(a) === limpar(b);
+  },
+
+  /* Confere o disco sem tirar a distribuição da tela; recarrega os itens
+     só se a análise disser que algo mudou. */
+  async conferirEmSegundoPlano(jaRodando) {
+    if (!jaRodando) {
+      try {
+        await Clio.api('/api/vigiar', { method: 'POST' });
+      } catch {
+        return;
+      }
+    }
+    const aviso = Clio.$('conferindo');
+    const textos = { importando: 'Importando', lendo: 'Lendo a pasta', analisando: 'Analisando fotos novas', classificando: 'Separando categorias' };
+    aviso.hidden = false;
+    let analise;
+    for (;;) {
+      await Clio.esperar(1000);
+      ({ analise } = await Clio.api('/api/estado'));
+      this.mostrarIa(analise.ia);
+      if (!this.FASES_ANALISE.includes(analise.fase)) break;
+      const andamento = analise.total ? ` (${Clio.formatarNumero(analise.feito)} de ${Clio.formatarNumero(analise.total)})` : '';
+      aviso.title = `${textos[analise.fase] || 'Conferindo'}${andamento}. A tela atualiza sozinha se algo mudou.`;
+    }
+    aviso.hidden = true;
+    if (analise.fase === 'erro') { Clio.aviso(analise.detalhe, 'erro'); return; }
+    if (analise.resumo && analise.resumo.mudou) {
+      while (Clio.pilha.separando) await Clio.esperar(300);   // não corta a animação
+      await this.recarregarItens();
+    }
+    this.avisarResumo(analise.resumo);
+  },
+
+  avisarResumo(r) {
+    if (!r || !(r.novos || r.importados)) return;
+    const partes = [];
+    if (r.importados) partes.push(`${Clio.formatarNumero(r.importados)} importadas do Takeout`);
+    if (r.novos) partes.push(`${Clio.formatarNumero(r.novos)} novas`);
+    Clio.aviso(partes.join(' · '), 'ok');
   },
 
   mostrarInicio(sim) {
@@ -125,13 +179,7 @@ Clio.app = {
     await this.carregarResultado();
     if (manterSeparado && Clio.visiveis().length) this.mostrarSeparado();
     const { analise: final } = await Clio.api('/api/estado');
-    const r = final.resumo;
-    if (r && (r.novos || r.importados)) {
-      const partes = [];
-      if (r.importados) partes.push(`${Clio.formatarNumero(r.importados)} importadas do Takeout`);
-      if (r.novos) partes.push(`${Clio.formatarNumero(r.novos)} novas`);
-      Clio.aviso(partes.join(' · '), 'ok');
-    }
+    this.avisarResumo(final.resumo);
   },
 
   /* Lista de pessoas (as mais fotografadas primeiro) no campo do topo. */

@@ -1,18 +1,21 @@
 """API HTTP e a interface web (servida em http://127.0.0.1:8795)."""
 
+import datetime
 import hashlib
+import json
 import logging
 import subprocess
+import threading
 import time
 import webbrowser
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from clio import __version__, aniversarios, colecoes, google_fotos, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
+from clio import __version__, agenda, aniversarios, colecoes, google_fotos, jogos, nuvem, olhos, preferencias, revisao, steam, steam_envio
 from clio.analise import Analise, caminho_miniatura
 from clio.banco import Banco
 from clio import categorias
@@ -140,6 +143,12 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     capturas = nuvem.Nuvem(banco)
     app.state.banco, app.state.analise, app.state.organizador = banco, analise, organizador
     categorias.definir_do_usuario(banco.consultar("SELECT id, nome, grupo FROM categorias_usuario ORDER BY criada_em"))
+    # A tela abre com a última distribuição da biblioteca, sem esperar a
+    # conferência do disco (que a tela pede em segundo plano).
+    biblioteca = preferencias.carregar()["biblioteca"]
+    if biblioteca and Path(biblioteca).is_dir():
+        analise.retomar(Path(biblioteca).resolve())
+    cache_resultado: dict = {}
 
     @app.post("/api/log")
     def registrar_log(pedido: PedidoLog):
@@ -210,10 +219,29 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         webbrowser.open("https://takeout.google.com/")
         return {"ok": True}
 
+    def _chave_resultado() -> tuple:
+        """Muda quando algo que entra no resultado muda: qualquer gravação no
+        banco (a conexão é uma só), o dia (Neste dia) e a agenda da GAIA."""
+        try:
+            agenda_mtime = agenda.ARQUIVO.stat().st_mtime
+        except OSError:
+            agenda_mtime = None
+        return (str(analise.raiz), banco.conexao.total_changes, datetime.date.today(), agenda_mtime)
+
     @app.get("/api/resultado")
     def resultado():
+        """Com cache (2026-12-06): montar a lista levava de 5 a 55 s com a
+        análise rodando, e a tela pedia de novo a cada volta sem nada mudar."""
         if analise.raiz is None:
             return {"raiz": None, "itens": []}
+        chave = _chave_resultado()
+        if cache_resultado.get("chave") != chave:
+            # Já em JSON: converter os ~4 mil itens a cada pedido levava ~1 s.
+            corpo = json.dumps(_montar_resultado(), ensure_ascii=False).encode("utf-8")
+            cache_resultado.update(chave=chave, corpo=corpo)
+        return Response(cache_resultado["corpo"], media_type="application/json")
+
+    def _montar_resultado() -> dict:
         linhas = banco.consultar(
             "SELECT id, nome, caminho, tipo, tamanho, categoria, categoria_ia, confianca, categoria_manual, "
             "grupo_rajada, nitidez, duracao, data_foto, sha256, erro FROM arquivos WHERE raiz = ? "
@@ -675,4 +703,12 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         return resposta
 
     app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")
+    def _aquecer_resultado() -> None:
+        try:
+            resultado()
+        except Exception:
+            log_api.exception("Falha ao preparar o resultado")
+
+    if analise.raiz is not None:   # a lista fica pronta enquanto a janela abre (fria, levava ~9 s)
+        threading.Thread(target=_aquecer_resultado, daemon=True, name="clio-aquecer").start()
     return app

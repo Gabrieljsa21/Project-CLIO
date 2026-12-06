@@ -222,6 +222,15 @@ Medido nos logs (média de 3 dias) e numa cópia do banco:
 - **Envio**: sem chamada interna de upload conhecida. `Sessao.enviar_arquivos` abre o menu "Criar e adicionar fotos", clica com mouse de verdade (CDP `Input.dispatchMouseEvent`; o `click()` do JS não abre o seletor) em "Importar fotos do seu computador", intercepta o seletor (`Page.setInterceptFileChooserDialog` e o evento `Page.fileChooserOpened`, guardado em `_cdp` porque chega no meio de outra resposta) e entrega os arquivos (`DOM.setFileInputFiles`). Levas de 20, conferidas pelo hash a cada 5 s.
 - Tudo roda na tarefa única do Chrome da CLIO (`Limpeza`, fases `planejando` e `sincronizando`), com o `passo` na tela.
 
+## Abrir sem recarregar (0.48.0, 2026-12-06)
+
+Toda abertura chamava `/api/vigiar`, que zerava os cards e refazia a análise com a barra na tela: de 60 a 502 s nos logs, quase sempre sem foto nova. Medido numa cópia do banco: listar a pasta levava 2 s, ler os ~7 mil `.json` do Takeout 157 s, `_pendentes` 5 s, `reclassificar` 6 s e `colecoes.calcular` 3 s.
+- **Tabela `takeout_json`** (caminho, tamanho, mtime, título, info): `varrer(raiz, banco)` relê um `.json` só quando o tamanho ou a data mudaram e apaga do cache os que sumiram. Devolve também quantos releu.
+- **Sem mudança, sem reclassificar**: `_executar` só roda `_gravar_pessoas` e `reclassificar` se houve importação, arquivo removido, pendente, `.json` relido, IA refeita ou se a assinatura `versão|pasta` (chave `classificado` em `estado`) é outra. As correções manuais já reclassificam na hora, então o banco está certo. O resumo ganha `removidos` e `mudou`.
+- **`Analise.retomar`**: ao subir, a biblioteca que já tem linhas no banco vale como `pronta`, e a tela mostra a última distribuição na hora. A web confere por trás (`conferirEmSegundoPlano`, com "Conferindo..." no topo) e só chama `recarregarItens` se `mudou`. Pasta que não é a biblioteca não dispara a conferência.
+- **Cache do `/api/resultado`**, pela chave (pasta, `conexao.total_changes`, dia, mtime da agenda da GAIA): qualquer gravação no banco passa pela conexão única e muda o contador.
+- Com a conferência rodando, as rotas de `_raiz_pronta` (Coleções, revisão) continuam respondendo 409 "Aguarde a análise terminar", agora por segundos.
+
 ## Pendências
 
 Ver `docs/TODO.md`.
