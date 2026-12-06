@@ -199,12 +199,16 @@ def sobras(banco: Banco, raiz: Path) -> list[int]:
     descartadas = raiz / NOME_PASTA_SAIDA / "Descartadas"
     lixeira = descartadas / "Lixeira do Google"   # separada, não excluída pelo usuário
     excluidos: set[str] = set()
+    na_lixeira = os.path.normcase(str(lixeira)) + os.sep
     for linha in banco.consultar("SELECT destino FROM operacoes WHERE desfeita = 0 AND destino LIKE ?",
                                  (str(descartadas) + os.sep + "%",)):
         destino = Path(linha["destino"])
-        if destino.name.lower() not in por_nome or destino.is_relative_to(lixeira) or not destino.exists():
+        if destino.name.lower() not in por_nome or os.path.normcase(linha["destino"]).startswith(na_lixeira):
             continue
-        excluidos.add(sha_com_cache(banco, destino))
+        try:   # sem exists() antes: o stat do cache já diz se o arquivo sumiu (um acesso ao HD em vez de dois)
+            excluidos.add(sha_com_cache(banco, destino))
+        except OSError:   # sumiu ou não abre (o exists() antigo também pulava)
+            continue
     excluidos -= _shas_mantidos(banco)
     return sorted(l["id"] for lista in por_nome.values() for l in lista if l["sha256"] in excluidos)
 

@@ -91,13 +91,24 @@ def sha_com_cache(banco: Banco, arquivo: Path) -> str:
     return sha
 
 
-def _onde_fica(banco: Banco, raiz: Path, sha: str) -> str:
+def _mapa_copias(banco: Banco, raiz: Path) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """({sha: grupo da cópia recomprimida}, {grupo: caminhos na biblioteca}).
+    Uma consulta por listagem: a da view `arquivos_copia` por foto levava ~1 s
+    cada (não usa índice), e a tela levava minutos (medido em 2026-12-06)."""
+    grupo_de = {l["sha256"]: l["grupo"] for l in banco.consultar("SELECT sha256, grupo FROM copias")}
+    caminhos: dict[str, list[str]] = {}
+    for linha in banco.consultar("SELECT caminho, sha256 FROM arquivos WHERE raiz = ? AND sha256 IS NOT NULL "
+                                 "ORDER BY rowid", (str(raiz),)):
+        caminhos.setdefault(grupo_de.get(linha["sha256"], linha["sha256"]), []).append(linha["caminho"])
+    return grupo_de, caminhos
+
+
+def _onde_fica(mapa: tuple[dict[str, str], dict[str, list[str]]], raiz: Path, sha: str) -> str:
     """Rótulo da cópia que continua na biblioteca, ou SEM_COPIA."""
     # Também a mesma foto recomprimida (o print da Steam que o Google comprimiu).
-    for linha in banco.consultar(
-            "SELECT caminho FROM arquivos_copia WHERE raiz = ? AND grupo_copia = "
-            "COALESCE((SELECT grupo FROM copias WHERE sha256 = ?), ?)", (str(raiz), sha, sha)):
-        tipo, album = estrutura.origem(Path(linha["caminho"]), raiz)
+    grupo_de, caminhos = mapa
+    for caminho in caminhos.get(grupo_de.get(sha, sha), []):
+        tipo, album = estrutura.origem(Path(caminho), raiz)
         if tipo == "album":
             continue   # cópia de álbum do Google é o mesmo item que vai para a lixeira
         return {"ano": "Google Fotos", "celular": "Celular", "steam": "Steam"}.get(tipo, "Biblioteca")
@@ -116,6 +127,7 @@ def _base(banco: Banco, raiz: Path) -> list[dict]:
     if _cache["assinatura"] == assinatura:
         return _cache["itens"]
     itens, vistos = [], set()
+    mapa = _mapa_copias(banco, raiz)
     extensoes = EXTENSOES_FOTO | EXTENSOES_VIDEO
     for atual, _, nomes in pastas:
         jsons = [n for n in nomes if n.lower().endswith(".json")]
@@ -132,7 +144,7 @@ def _base(banco: Banco, raiz: Path) -> list[dict]:
                 "titulo": dados["titulo"],
                 "caminho": str(arquivo),
                 "pasta": arquivo.parent.name,
-                "fica": _onde_fica(banco, raiz, sha_com_cache(banco, arquivo)),
+                "fica": _onde_fica(mapa, raiz, sha_com_cache(banco, arquivo)),
             })
     _cache.update(assinatura=assinatura, itens=itens)
     return itens

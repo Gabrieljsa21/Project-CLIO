@@ -222,7 +222,7 @@ def test_copia_recomprimida_do_google_vira_duplicata_do_print_da_steam(tmp_path)
     assert revisao.ids_para_descartar(banco, raiz) == [google]
     # Descartada a cópia do Google, o Limpar Google ainda sabe que ela fica na Steam.
     banco.executar("DELETE FROM arquivos WHERE id = ?", (google,))
-    assert google_fotos._onde_fica(banco, raiz, "GOOGLE") == "Steam"
+    assert google_fotos._onde_fica(google_fotos._mapa_copias(banco, raiz), raiz, "GOOGLE") == "Steam"
 
 
 def test_decisao_antiga_de_duplicata_leva_a_copia_recomprimida(tmp_path):

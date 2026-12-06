@@ -200,6 +200,15 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 - Prompts mudaram, classificação refeita: `Analise._refazer_ia_se_mudou` compara `Clip.assinatura()` (hash dos prompts) com a tabela `estado` e reclassifica todos os vetores salvos (5.713 fotos em segundos).
 - Resultado: Jogos 2.270, Prints 1.839 para 146, Dia a dia 535 para 198, Grupos 497 para 404 (cenas de jogo).
 
+## Desempenho (0.45.0, 2026-12-06)
+
+Medido nos logs (média de 3 dias) e numa cópia do banco:
+- **`google_fotos._mapa_copias`**: a view `arquivos_copia` com `grupo_copia` calculado não usa índice e varria a biblioteca a cada foto (~1 s). Agora: `{sha: grupo}` de `copias` e `{grupo: caminhos}` de `arquivos`, uma vez por listagem. Cada consulta lenta segurava o `banco.lock`, e o resto da CLIO (até CSS e JS) esperava de 6 a 10 s.
+- **`Analise.reclassificar_depois`**: `/api/categoria` grava com `executemany` e reclassifica numa thread própria (pedidos seguidos viram um só, depois do último). `/api/estado` diz `reclassificando`; a web espera ele cair e só aplica o `/api/resultado` se nenhuma correção mais nova veio depois (`versaoCorrecao`). Com a análise rodando, não agenda: ela reclassifica no fim.
+- **`biblioteca.partes_na_biblioteca`**: mesmo resultado do `relative_to(...).parts`, comparando texto (o do pathlib custava ~0,5 ms por arquivo). Usado em `origem`, `do_whatsapp` e `steam.jogo_da_pasta`.
+- **`reclassificar`**: grava só as linhas cuja categoria ou rajada mudou, num `executemany`; em `revisao.sobras`, o `stat` do cache de SHA substitui o `exists()`.
+- Quase iguais (37 s de média nos logs) eram chamadas de 14 e 15/11, de versões antigas; hoje `revisao.grupos` leva menos de 0,3 s.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

@@ -598,10 +598,12 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def corrigir(pedido: PedidoCategoria):
         if pedido.categoria is not None and pedido.categoria not in POR_ID:
             raise HTTPException(400, "Categoria inválida")
-        for arquivo_id in pedido.ids:
-            banco.executar("UPDATE arquivos SET categoria_manual = ? WHERE id = ?", (pedido.categoria, arquivo_id))
-        if analise.raiz:
-            analise.reclassificar(analise.raiz)
+        with banco.lock:
+            banco.conexao.executemany("UPDATE arquivos SET categoria_manual = ? WHERE id = ?",
+                                      [(pedido.categoria, arquivo_id) for arquivo_id in pedido.ids])
+            banco.conexao.commit()
+        if analise.raiz and not analise.rodando:   # com a análise rodando, ela reclassifica no fim
+            analise.reclassificar_depois(analise.raiz)
         return {"ok": True}
 
     @app.post("/api/organizar")

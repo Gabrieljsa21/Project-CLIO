@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-06
+
+### Alterado
+- **Limpar o Google Fotos abre muito mais rápido**: a busca da cópia que fica usava uma consulta de ~1 s por foto (2.386 fotos: dezenas de minutos no pior caso, 2 min 40 s de média nos logs). Agora é um mapa montado uma vez: 6 s com o HD já lido, cerca de 1 min na primeira leitura depois de ligar o PC, 0,1 s nas aberturas seguintes. Enquanto isso, a CLIO não trava mais esperando o banco.
+- **Mudar a categoria responde na hora**: o servidor respondia só depois de reclassificar a biblioteca (9,5 s de média, até 40 s). A reclassificação vai para o segundo plano, uma por vez, juntando correções seguidas, e a tela busca o resultado quando ela termina.
+- **Reclassificar ficou 2,7 vezes mais rápido** (13 s para 4,9 s na biblioteca atual): caminho relativo comparado como texto, só as linhas que mudaram são gravadas, e um acesso ao HD por foto descartada em vez de dois. As coleções e os jogos também calculam mais rápido (1,9 s para 1 s).
+
 ## [0.44.0] - 2026-12-06
 
 ### Adicionado
