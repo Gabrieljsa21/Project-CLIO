@@ -2,7 +2,7 @@
 
 Estado atual do app (0.11.0).
 
-A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
+A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Abrir de novo com ela aberta só traz a janela para a frente. Pela bandeja da GAIA: "CLIO" > "Ligar" ou "Configurações" (traz a janela para a frente).
 
 ## Tela principal
 
@@ -120,7 +120,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 
 - As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.
 - A **Lixeira** do Google não é importada; a **Pasta trancada** vai para `Biblioteca\.privado`, oculta e ignorada pela CLIO.
-- A pasta escolhida vira a **biblioteca** e fica salva; ao abrir, a CLIO importa ZIPs novos e analisa só o que mudou.
+- A pasta escolhida vira a **biblioteca** e fica salva. Ao abrir, a tela mostra na hora a última distribuição; por trás, com "Conferindo..." no topo, a CLIO importa ZIPs novos e analisa só o que mudou. Os cards só se atualizam se algo mudou, com o aviso de quantas fotos chegaram.
 - ZIPs `takeout-*.zip` na pasta de downloads são extraídos sozinhos para `Biblioteca\Google Fotos` (sem sobrescrever nem apagar o ZIP).
 - Sem biblioteca, a tela mostra os 3 passos do Takeout e o botão "Abrir Takeout".
 - `--vigiar` faz a mesma importação e análise sem janela (usado pela GAIA uma vez por dia).

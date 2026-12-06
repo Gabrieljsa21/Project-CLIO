@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from clio import biblioteca as estrutura, cidades, classificacao, preferencias, steam, takeout as takeout_zip
+from clio import __version__, biblioteca as estrutura, cidades, classificacao, preferencias, steam, takeout as takeout_zip
 from clio.banco import Banco
 from clio.categorias import CATEGORIAS_TELA
 from clio.config import (
@@ -50,10 +50,22 @@ def tipo_do_arquivo(nome: str) -> str:
     return "outro"
 
 
-def varrer(raiz: Path) -> tuple[list[Path], dict[str, dict]]:
-    """Arquivos da pasta e subpastas (menos `Clio/`) e os .json do Takeout."""
+def varrer(raiz: Path, banco: Banco | None = None) -> tuple[list[Path], dict[str, dict], int]:
+    """Arquivos da pasta e subpastas (menos `Clio/`), os .json do Takeout e
+    quantos .json foram lidos de novo.
+
+    Com o banco, cada .json só é relido se o tamanho ou a data mudaram
+    (2026-12-06): ler os ~7 mil .json do Takeout a cada abertura levava
+    2,5 min, quase todo o tempo da análise, e eles quase nunca mudam."""
     arquivos: list[Path] = []
     takeout: dict[str, dict] = {}
+    cache = {}
+    if banco is not None:
+        cache = {r["caminho"]: r for r in banco.consultar(
+            "SELECT caminho, tamanho, mtime, titulo, info FROM takeout_json WHERE caminho LIKE ?",
+            (os.path.join(str(raiz), "%"),))}
+    lidos: list[tuple] = []
+    vistos: set[str] = set()
     for pasta, subpastas, nomes in os.walk(raiz):
         if Path(pasta) == raiz:
             subpastas[:] = [s for s in subpastas if s != NOME_PASTA_SAIDA]
@@ -63,13 +75,36 @@ def varrer(raiz: Path) -> tuple[list[Path], dict[str, dict]]:
                 continue
             caminho = Path(pasta) / nome
             if nome.lower().endswith(".json"):
-                lido = ler_json_takeout(caminho)
+                lido = _ler_json(caminho, cache, lidos)
+                vistos.add(str(caminho))
                 if lido:
                     titulo, info = lido
                     takeout[str(Path(pasta) / titulo).lower()] = info
                     continue
             arquivos.append(caminho)
-    return arquivos, takeout
+    if banco is not None:
+        sumidos = [(c,) for c in cache if c not in vistos]
+        with banco.lock:
+            banco.conexao.executemany("INSERT OR REPLACE INTO takeout_json (caminho, tamanho, mtime, titulo, info) "
+                                      "VALUES (?, ?, ?, ?, ?)", lidos)
+            banco.conexao.executemany("DELETE FROM takeout_json WHERE caminho = ?", sumidos)
+            banco.conexao.commit()
+    return arquivos, takeout, len(lidos)
+
+
+def _ler_json(caminho: Path, cache: dict, lidos: list[tuple]) -> tuple[str, dict] | None:
+    """`ler_json_takeout` com o cache do banco (pelo tamanho e pela data)."""
+    try:
+        info_arquivo = caminho.stat()
+    except OSError:
+        return None
+    salvo = cache.get(str(caminho))
+    if salvo is not None and salvo["tamanho"] == info_arquivo.st_size and salvo["mtime"] == info_arquivo.st_mtime:
+        return (salvo["titulo"], json.loads(salvo["info"])) if salvo["titulo"] is not None else None
+    lido = ler_json_takeout(caminho)
+    lidos.append((str(caminho), info_arquivo.st_size, info_arquivo.st_mtime,
+                  lido[0] if lido else None, json.dumps(lido[1]) if lido else None))
+    return lido
 
 
 class Analise:
@@ -102,6 +137,14 @@ class Analise:
             "ia": {"estado": self.clip.estado, "dispositivo": self.clip.dispositivo, "detalhe": self.clip.detalhe},
         }
 
+    def retomar(self, raiz: Path) -> None:
+        """Servidor recém-aberto: a pasta já analisada vale como pronta (o
+        resultado está no banco) até a próxima conferência."""
+        if self.rodando or self.raiz is not None:
+            return
+        if self.banco.consultar("SELECT 1 FROM arquivos WHERE raiz = ? LIMIT 1", (str(raiz),)):
+            self.raiz, self.fase = raiz, "pronta"
+
     def iniciar(self, raiz: Path) -> None:
         if self.rodando:
             raise RuntimeError("Já existe uma análise em andamento")
@@ -118,8 +161,8 @@ class Analise:
             importados += self._importar_steam(raiz)
             self._arrumar_especiais(raiz)
             self.fase, self.feito, self.total, self.detalhe = "lendo", 0, 0, ""
-            arquivos, takeout = varrer(raiz)
-            self._esquecer_removidos(raiz, arquivos)
+            arquivos, takeout, jsons_relidos = varrer(raiz, self.banco)
+            removidos = self._esquecer_removidos(raiz, arquivos)
             pendentes = self._pendentes(arquivos)
             self.fase, self.total = "analisando", len(pendentes)
             self.detalhe = f"{len(arquivos) - len(pendentes)} já analisados"
@@ -133,15 +176,28 @@ class Analise:
                     for dados in resultados:
                         dados.pop("_miniatura", None)
                         self.banco.salvar_arquivo(dados)
-            self._refazer_ia_se_mudou()
+            ia_refeita = self._refazer_ia_se_mudou()
             cidades.baixar_se_faltar()   # uma vez: nome do destino das viagens (sem internet, segue sem)
-            self.fase, self.detalhe = "classificando", ""
-            self._gravar_pessoas(raiz, takeout)
-            self.reclassificar(raiz)
+            # Nada mudou desde a última vez que as regras desta versão rodaram
+            # nesta pasta: o banco já está certo (as correções reclassificam na
+            # hora), então não refaz grupos e categorias.
+            assinatura = f"{__version__}|{raiz}"
+            salva = self.banco.consultar("SELECT valor FROM estado WHERE chave = 'classificado'")
+            mudou = bool(importados or removidos or pendentes or jsons_relidos or ia_refeita
+                         or not salva or salva[0]["valor"] != assinatura)
+            if mudou:
+                self.fase, self.detalhe = "classificando", ""
+                self._gravar_pessoas(raiz, takeout)
+                self.reclassificar(raiz)
+                self.banco.executar("INSERT OR REPLACE INTO estado (chave, valor) VALUES ('classificado', ?)",
+                                    (assinatura,))
             self.resumo = {"quando": time.strftime("%Y-%m-%d %H:%M"), "novos": self._novos,
-                           "importados": importados, "total": len(arquivos)}
+                           "importados": importados, "removidos": removidos, "total": len(arquivos),
+                           "mudou": mudou}
             self.fase = "pronta"
-            log.info("Análise de %s concluída em %.1fs", raiz, time.time() - self.iniciada_em)
+            log.info("Análise de %s concluída em %.1fs (%s; %d .json relidos, %d pendentes, %d removidos)",
+                     raiz, time.time() - self.iniciada_em, "reclassificada" if mudou else "sem mudança",
+                     jsons_relidos, len(pendentes), removidos)
         except Exception as erro:
             log.exception("Falha na análise")
             self.fase, self.detalhe = "erro", str(erro)[:300]
@@ -213,12 +269,15 @@ class Analise:
 
         return sum(takeout_zip.importar(z, raiz, self.banco, avancar) for z in zips)
 
-    def _esquecer_removidos(self, raiz: Path, arquivos: list[Path]) -> None:
+    def _esquecer_removidos(self, raiz: Path, arquivos: list[Path]) -> int:
         existentes = {str(c) for c in arquivos}
         linhas = self.banco.consultar("SELECT id, caminho FROM arquivos WHERE raiz = ?", (str(raiz),))
+        removidos = 0
         for linha in linhas:
             if linha["caminho"] not in existentes:
                 self.banco.executar("DELETE FROM arquivos WHERE id = ?", (linha["id"],))
+                removidos += 1
+        return removidos
 
     def _pendentes(self, arquivos: list[Path]) -> list[Path]:
         conhecidos = {
@@ -293,16 +352,16 @@ class Analise:
         self.banco.salvar_arquivo(dados)
         log.info("Foto girada (%s): %s", "horário" if horario else "anti-horário", caminho)
 
-    def _refazer_ia_se_mudou(self) -> None:
+    def _refazer_ia_se_mudou(self) -> bool:
         """Prompts novos (categoria nova, renomeada ou ajustada) valem também
         para as fotos já analisadas: refaz a classificação com os vetores
         salvos, sem reabrir as fotos (segundos para a biblioteca toda)."""
         assinatura = Clip.assinatura()
         salva = self.banco.consultar("SELECT valor FROM estado WHERE chave = 'prompts_ia'")
         if salva and salva[0]["valor"] == assinatura:
-            return
+            return False
         if not self.clip.carregar():
-            return
+            return False
         linhas = self.banco.consultar("SELECT id, embedding, camera FROM arquivos WHERE embedding IS NOT NULL")
         if linhas:
             vetores = np.stack([np.frombuffer(l["embedding"], dtype=np.float32) for l in linhas])
@@ -313,6 +372,7 @@ class Analise:
                 self.banco.conexao.commit()
         self.banco.executar("INSERT OR REPLACE INTO estado (chave, valor) VALUES ('prompts_ia', ?)", (assinatura,))
         log.info("IA: classificação refeita com os prompts novos (%d fotos)", len(linhas))
+        return True
 
     def _aplicar_ia(self, resultados: list[dict]) -> None:
         if self.clip.estado != "pronta":

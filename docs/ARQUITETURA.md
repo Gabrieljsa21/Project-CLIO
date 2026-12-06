@@ -78,7 +78,7 @@ data/               clio.db, miniaturas/, modelos/ (ignorado no git)
 ## Janela própria (0.2.0, 2026-11-13)
 
 - **pywebview (WebView2) em vez de aba do navegador.** Pedido do usuário: "prefiro q seja uma janela". O servidor roda numa thread e a janela no processo principal; fechar a janela encerra o processo inteiro (0.35.1): o evento `closed` chama `_encerrar`, que dá 2 s ao uvicorn e faz `os._exit(0)`. Esperar as threads terminarem deixou o processo vivo com a janela oculta, e a bandeja da GAIA, vendo o PID, não religava. A janela abre na hora com uma tela de "Abrindo" e troca para a página quando o uvicorn fica pronto (Doherty). Dados da WebView (localStorage) em `data/janela/`.
-- **Instância única.** Se a porta 8795 já responde, o segundo início só traz a janela existente para a frente.
+- **Instância única (2026-12-06).** Mutex nomeado do Windows (`Local\Nordware.Clio`, criado no início de `main`): se já existe, o segundo início só traz a janela existente para a frente (espera até 60 s por ela, caso a primeira ainda esteja abrindo) e sai. Antes a checagem era um GET em `/api/saude` com 0,5 s; com o servidor ocupado (análise, Google Fotos) ou ainda subindo, ela falhava, o segundo servidor não conseguia a porta e a segunda janela abria apontando para o primeiro (visto no log de 2026-12-06: erro 10048 e duas linhas "Janela fechada"). O Windows solta o mutex quando o processo morre, então não sobra trava. O `--vigiar` só consulta o mutex, sem reservar, e espera o servidor responder antes de pedir a análise.
 - **Escolher pasta** usa `create_file_dialog` da janela; o tkinter em subprocesso fica só para `--navegador`.
 - **Ícone.** `clio/web/icone.ico`, se existir, vira o ícone da janela e da barra de tarefas (WM_SETICON); o processo tem AppUserModelID próprio para não agrupar com outros Python. O emblema da CLIO ainda vai ser criado.
 - **Sem console.** O `pythonw.exe` do venv do uv é um atalho que abre o `python.exe` base: quem inicia a CLIO deve usar CREATE_NO_WINDOW (console invisível herdado), nunca DETACHED_PROCESS, que fazia o filho abrir um terminal.
@@ -221,6 +221,15 @@ Medido nos logs (média de 3 dias) e numa cópia do banco:
 - **`google_albuns.py`**: `candidatos` monta `{álbum: fotos}` das coleções (`colecoes.calcular`) e dos jogos (`jogos.calcular`), e a lista do celular e do WhatsApp (grupos pessoas, momentos e lugares). `Lado.planejar` confere, lê os álbuns (`Z5xsfc`) e os itens de cada um (`snAcKc`, comparados pelo dedup key) e guarda o plano; `Lado.executar` envia, cria o que falta (`OXvT9d`) e põe as fotos (`E1Cajb`, 200 por vez). Nomes casados por `normal` (sem acento, caixa e pontuação: o Takeout troca `:` e `/` por `_` e `-`).
 - **Envio**: sem chamada interna de upload conhecida. `Sessao.enviar_arquivos` abre o menu "Criar e adicionar fotos", clica com mouse de verdade (CDP `Input.dispatchMouseEvent`; o `click()` do JS não abre o seletor) em "Importar fotos do seu computador", intercepta o seletor (`Page.setInterceptFileChooserDialog` e o evento `Page.fileChooserOpened`, guardado em `_cdp` porque chega no meio de outra resposta) e entrega os arquivos (`DOM.setFileInputFiles`). Levas de 20, conferidas pelo hash a cada 5 s.
 - Tudo roda na tarefa única do Chrome da CLIO (`Limpeza`, fases `planejando` e `sincronizando`), com o `passo` na tela.
+
+## Abrir sem recarregar (0.48.0, 2026-12-06)
+
+Toda abertura chamava `/api/vigiar`, que zerava os cards e refazia a análise com a barra na tela: de 60 a 502 s nos logs, quase sempre sem foto nova. Medido numa cópia do banco: listar a pasta levava 2 s, ler os ~7 mil `.json` do Takeout 157 s, `_pendentes` 5 s, `reclassificar` 6 s e `colecoes.calcular` 3 s.
+- **Tabela `takeout_json`** (caminho, tamanho, mtime, título, info): `varrer(raiz, banco)` relê um `.json` só quando o tamanho ou a data mudaram e apaga do cache os que sumiram. Devolve também quantos releu.
+- **Sem mudança, sem reclassificar**: `_executar` só roda `_gravar_pessoas` e `reclassificar` se houve importação, arquivo removido, pendente, `.json` relido, IA refeita ou se a assinatura `versão|pasta` (chave `classificado` em `estado`) é outra. As correções manuais já reclassificam na hora, então o banco está certo. O resumo ganha `removidos` e `mudou`.
+- **`Analise.retomar`**: ao subir, a biblioteca que já tem linhas no banco vale como `pronta`, e a tela mostra a última distribuição na hora. A web confere por trás (`conferirEmSegundoPlano`, com "Conferindo..." no topo) e só chama `recarregarItens` se `mudou`. Pasta que não é a biblioteca não dispara a conferência.
+- **Cache do `/api/resultado`**, pela chave (pasta, `conexao.total_changes`, dia, mtime da agenda da GAIA): qualquer gravação no banco passa pela conexão única e muda o contador.
+- Com a conferência rodando, as rotas de `_raiz_pronta` (Coleções, revisão) continuam respondendo 409 "Aguarde a análise terminar", agora por segundos.
 
 ## Pendências
 

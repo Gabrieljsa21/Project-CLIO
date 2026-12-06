@@ -7,10 +7,14 @@
 - `--vigiar`: importa ZIPs novos do Takeout, analisa o que mudou na biblioteca,
   escreve o resumo em JSON na saída e sai. Com a CLIO aberta, pede a ela.
 
+Uma CLIO por vez: abrir de novo só traz a janela aberta para a frente (mutex
+nomeado do Windows, ver `_reservar_instancia`).
+
 Log em `%LOCALAPPDATA%\\Ecossistema\\CLIO\\Logs` (ver `registro.py`).
 """
 
 import ctypes
+import ctypes.wintypes as wt
 import json
 import logging
 import os
@@ -23,12 +27,17 @@ import httpx
 import uvicorn
 
 from clio import registro
-from clio.api import criar_app
 from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA
 
 URL = f"http://127.0.0.1:{PORTA}/app/"
+TITULO = "Clio"                    # a segunda abertura acha a janela por ele
 ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
 ESPERA_SERVIDOR_S = 2              # ao fechar a janela, quanto o servidor tem para parar sozinho
+NOME_MUTEX = r"Local\Nordware.Clio"   # marca "CLIO aberta" enquanto o processo vive
+ESPERA_JANELA_S = 60               # segunda abertura: quanto espera a janela da primeira aparecer
+ESPERA_VIGIA_S = 120               # --vigiar com a CLIO subindo: quanto espera o servidor responder
+ERRO_JA_EXISTE = 183               # ERROR_ALREADY_EXISTS
+SINCRONIZAR = 0x00100000           # SYNCHRONIZE, para só abrir o mutex e ver se existe
 
 log = logging.getLogger(__name__)
 
@@ -37,14 +46,49 @@ _CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display
 justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo a Clio...</body></html>"""
 
 
-def _ja_rodando() -> bool:
-    try:
-        return httpx.get(f"http://127.0.0.1:{PORTA}/api/saude", timeout=0.5).status_code == 200
-    except httpx.HTTPError:
+_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_kernel32.CreateMutexW.restype = wt.HANDLE
+_kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR]
+_kernel32.OpenMutexW.restype = wt.HANDLE
+_kernel32.OpenMutexW.argtypes = [wt.DWORD, wt.BOOL, wt.LPCWSTR]
+_mutex = None   # fica aberto até o processo morrer; o Windows solta sozinho
+
+
+def _reservar_instancia() -> bool:
+    """True se esta é a única CLIO aberta (2026-12-06). Antes a checagem era
+    um GET em /api/saude com 0,5 s: com o servidor ocupado (análise, Google
+    Fotos) ou ainda subindo, ela falhava e uma segunda janela abria por cima
+    da primeira. O mutex não depende do servidor responder."""
+    global _mutex
+    _mutex = _kernel32.CreateMutexW(None, False, NOME_MUTEX)
+    return bool(_mutex) and ctypes.get_last_error() != ERRO_JA_EXISTE
+
+
+def _clio_aberta() -> bool:
+    """Outra CLIO (janela ou servidor) está aberta, sem reservar nada."""
+    handle = _kernel32.OpenMutexW(SINCRONIZAR, False, NOME_MUTEX)
+    if not handle:
         return False
+    _kernel32.CloseHandle(handle)
+    return True
+
+
+def _servidor_responde(espera_s: float) -> bool:
+    limite = time.time() + espera_s
+    while True:
+        try:
+            if httpx.get(f"http://127.0.0.1:{PORTA}/api/saude", timeout=5).status_code == 200:
+                return True
+        except httpx.HTTPError:
+            pass
+        if time.time() >= limite:
+            return False
+        time.sleep(1)
 
 
 def _servidor() -> uvicorn.Server:
+    from clio.api import criar_app   # aqui: a segunda abertura só foca a janela, sem carregar o app
+
     servidor = uvicorn.Server(uvicorn.Config(criar_app(), host=HOST, port=PORTA, log_level="warning"))
     threading.Thread(target=servidor.run, daemon=True, name="clio-servidor").start()
     return servidor
@@ -66,12 +110,19 @@ def _definir_icone(titulo: str) -> None:
             user32.SendMessageW(hwnd, 0x80, tipo, handle)   # WM_SETICON
 
 
-def _focar_janela_existente() -> None:
+def _focar_janela_existente() -> bool:
+    """Traz a janela da CLIO já aberta para a frente. Espera um pouco: a
+    primeira pode ter acabado de ser lançada e a janela ainda não existir."""
     user32 = ctypes.windll.user32
-    hwnd = user32.FindWindowW(None, "Clio")
-    if hwnd:
-        user32.ShowWindow(hwnd, 9)   # SW_RESTORE
-        user32.SetForegroundWindow(hwnd)
+    limite = time.time() + ESPERA_JANELA_S
+    while not (hwnd := user32.FindWindowW(None, TITULO)):
+        if time.time() >= limite:
+            return False
+        time.sleep(0.2)
+    # Minimizada volta ao tamanho de antes; maximizada continua maximizada.
+    user32.ShowWindow(hwnd, 9 if user32.IsIconic(hwnd) else 5)   # SW_RESTORE / SW_SHOW
+    user32.SetForegroundWindow(hwnd)
+    return True
 
 
 def _abrir_janela(servidor: uvicorn.Server) -> None:
@@ -81,7 +132,7 @@ def _abrir_janela(servidor: uvicorn.Server) -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID_APP_WINDOWS)
     except (AttributeError, OSError):
         pass
-    titulo = "Clio"
+    titulo = TITULO
     janela = webview.create_window(titulo, html=_CARREGANDO, width=1440, height=900, min_size=(1000, 640),
                                    background_color="#0d0d0f", text_select=True)
 
@@ -110,7 +161,10 @@ def _vigiar() -> int:
         print(json.dumps({"erro": "sem_biblioteca"}), file=sys.__stdout__ or sys.stdout)
         return 2
     base = f"http://127.0.0.1:{PORTA}/api"
-    if _ja_rodando():
+    if _clio_aberta():
+        if not _servidor_responde(ESPERA_VIGIA_S):
+            print(json.dumps({"erro": "clio_aberto_sem_resposta"}), file=sys.__stdout__ or sys.stdout)
+            return 1
         resposta = httpx.post(f"{base}/vigiar", timeout=10)
         if resposta.status_code != 200:   # CLIO aberta é de uma versão sem /vigiar
             print(json.dumps({"erro": f"clio_aberto_{resposta.status_code}"}), file=sys.__stdout__ or sys.stdout)
@@ -144,12 +198,14 @@ def main() -> None:
     registro.configurar("CLIO")
     if "--vigiar" in sys.argv:
         sys.exit(_vigiar())
-    if _ja_rodando():
-        # Já aberto: não sobe um segundo servidor; traz a janela para a frente.
+    if not _reservar_instancia():
+        # Já aberta: não sobe outro servidor nem outra janela; traz a primeira.
         if "--navegador" in sys.argv:
             webbrowser.open(URL)
+        elif _focar_janela_existente():
+            log.info("CLIO já aberta: janela trazida para a frente")
         else:
-            _focar_janela_existente()
+            log.warning("CLIO já aberta, mas a janela dela não apareceu")
         return
     servidor = _servidor()
     if "--sem-janela" in sys.argv:

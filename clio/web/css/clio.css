@@ -38,6 +38,7 @@ body { margin: 0; background: var(--fundo); overflow: hidden; }
 .titulo h1 { margin: 0; font-size: 22px; font-weight: 600; }
 .titulo em { font-family: Georgia, 'Times New Roman', serif; color: var(--ouro); font-weight: 400; }
 .info { color: var(--texto-fraco); cursor: help; font-size: 15px; user-select: none; }
+.conferindo { color: var(--texto-fraco); font-size: 13px; cursor: help; }
 .info:hover { color: var(--ouro); }
 
 .barra { display: flex; gap: 8px; flex-wrap: wrap; }
