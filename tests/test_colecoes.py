@@ -142,3 +142,19 @@ def test_sugestoes_da_agenda(tmp_path):
     por_id, info = colecoes.calcular(banco, raiz)
     assert "Casamento Lucas" in info and len([i for i, c in por_id.items() if "Casamento Lucas" in c]) == 6
     assert "Casamento Lucas" not in {s["titulo"] for s in colecoes.sugestoes_agenda(banco, raiz, agenda)}
+
+
+def test_melhores_fotos_espalhadas_pelo_evento(tmp_path):
+    banco = Banco(tmp_path / "clio.db")
+    raiz = str(tmp_path)
+    ids = []
+    for n in range(30):   # 30 fotos, uma a cada 30 s: as nítidas estão todas no começo
+        arquivo_id = _foto(banco, raiz, n)
+        banco.executar("UPDATE arquivos SET data_foto = ?, nitidez = ? WHERE id = ?", (1000 + 30 * n, 1000 - n, arquivo_id))
+        ids.append(arquivo_id)
+    banco.executar("UPDATE arquivos SET categoria = 'borradas' WHERE id = ?", (ids[1],))
+    escolhidas = colecoes.melhores_fotos(banco, ids, 5)
+    assert len(escolhidas) == 5 and ids[1] not in escolhidas and escolhidas[0] == ids[0]
+    datas = [1000 + 30 * ids.index(i) for i in escolhidas]
+    assert all(b - a >= colecoes.MELHORES_INTERVALO_S for a, b in zip(datas, datas[1:]))
+    assert colecoes.melhores_fotos(banco, ids[:3], 5) == [ids[0], ids[2]]   # poucas: todas menos a borrada

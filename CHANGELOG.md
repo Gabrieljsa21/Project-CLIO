@@ -4,6 +4,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-06
+
+### Adicionado
+- **Neste dia**: botão no topo (com a contagem) e primeiro ladrilho de Coleções com as fotos do mesmo dia em anos anteriores, separadas por ano ("há 3 anos · 12 fotos"). Só pessoas, momentos e lugares; prints, artes e documentos ficam de fora.
+- **Melhores**: em coleções com 40 fotos ou mais, o botão Melhores mostra só as 20 melhores (nítidas, olhos abertos, boa luz), espalhadas pelo evento em vez de 20 fotos do mesmo minuto. Clicar de novo volta para todas.
+
+### Alterado
+- **Limpar Google abre na hora também na primeira vez**: o nome de cada foto no Google, lido do `.json` do Takeout, fica guardado no banco. A primeira abertura depois de ligar o PC caiu de cerca de 1 min para 2,4 s; as seguintes, 0,3 s.
+
+### Removido
+- "Pessoas por rosto" saiu do TODO: as fotos só do celular podem passar pelo Google Fotos, que marca os rostos, e voltam pelo Takeout.
+
 ## [0.45.0] - 2026-12-06
 
 ### Alterado

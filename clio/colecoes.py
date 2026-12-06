@@ -41,6 +41,13 @@ FRACAO_NO_LUGAR = 0.8        # 80% das fotos com GPS perto do centro = coleção
 LONGE_DE_CASA_KM = 5.0       # lugar mais perto de casa que isso não cresce pelo GPS
 MIN_DA_TURMA = 3             # pessoas da turma juntas num dia para sugerir o dia
 MIN_FOTOS_NA_TURMA = 3       # fotos da coleção em que a pessoa aparece para ser "da turma"
+# Melhores fotos (pedido do usuário, 2026-12-06): as N com melhor nota,
+# espalhadas pelo evento (duas escolhidas ficam a pelo menos 2 min uma da
+# outra; só completa com as mais próximas se faltar foto).
+MELHORES_PADRAO = 20
+MELHORES_INTERVALO_S = 120
+FORA_DAS_MELHORES = {"duplicatas", "quase_iguais", "borradas", "copia_album"}
+LUZ_RUIM = 0.5   # metade dos pixels pretos ou brancos (95% das fotos medidas ficam abaixo)
 COLECAO_JOGOS = "Virtual Realms"   # o álbum do usuário que reúne os jogos (a web usa o mesmo nome)
 FRACAO_COM_JOGO = 0.6
 SUGERIDAS_SIMILARIDADE = 0.80  # média das 3 fotos da coleção mais parecidas (CLIP)
@@ -374,3 +381,47 @@ def sugestoes_agenda(banco: Banco, raiz: str, eventos_agenda: list[dict] | None 
         resultado.append({"titulo": evento["titulo"], "colecao": destino, "existente": destino in info,
                           "dias": dias, "fotos": len(ids), "amostra": ids[:8]})
     return resultado
+
+
+def melhores_fotos(banco: Banco, ids: list[int], n: int = MELHORES_PADRAO) -> list[int]:
+    """As `n` melhores fotos entre `ids`, em ordem de data. Nota: nitidez
+    (percentil dentro do conjunto), mais um pouco para quem tem rosto de olhos
+    abertos, menos para olho fechado e luz ruim (só onde já foi medido:
+    nada é calculado aqui)."""
+    linhas = []
+    for inicio in range(0, len(ids), 900):
+        parte = ids[inicio:inicio + 900]
+        linhas += banco.consultar(
+            "SELECT a.id, a.data_foto, a.nitidez, a.tipo, a.categoria, e.perdida, o.rostos, o.fechados "
+            "FROM arquivos a LEFT JOIN exposicao e ON e.sha256 = a.sha256 LEFT JOIN olhos o ON o.sha256 = a.sha256 "
+            f"WHERE a.id IN ({','.join('?' * len(parte))})", parte)
+    fotos = [l for l in linhas if l["tipo"] == "foto" and l["categoria"] not in FORA_DAS_MELHORES]
+    por_data = lambda l: (l["data_foto"] or 0, l["id"])  # noqa: E731
+    if len(fotos) <= n:
+        return [l["id"] for l in sorted(fotos, key=por_data)]
+    ordem = sorted(fotos, key=lambda l: l["nitidez"] or 0)
+    percentil = {l["id"]: k / (len(ordem) - 1) for k, l in enumerate(ordem)}
+
+    def nota(l) -> float:
+        valor = percentil[l["id"]]
+        if l["fechados"]:
+            valor -= 0.5
+        elif l["rostos"]:
+            valor += 0.15
+        if (l["perdida"] or 0) > LUZ_RUIM:
+            valor -= 0.3
+        return valor
+
+    candidatas = sorted(fotos, key=nota, reverse=True)
+    escolhidas: list = []
+    for espacar in (True, False):
+        for foto in candidatas:
+            if len(escolhidas) >= n:
+                break
+            if foto in escolhidas:
+                continue
+            if espacar and foto["data_foto"] and any(
+                    e["data_foto"] and abs(e["data_foto"] - foto["data_foto"]) < MELHORES_INTERVALO_S for e in escolhidas):
+                continue
+            escolhidas.append(foto)
+    return [l["id"] for l in sorted(escolhidas, key=por_data)]
