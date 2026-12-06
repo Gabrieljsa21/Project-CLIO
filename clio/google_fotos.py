@@ -32,7 +32,7 @@ from datetime import datetime
 from pathlib import Path
 
 from clio import biblioteca as estrutura
-from clio import chrome_google
+from clio import chrome_google, google_albuns
 from clio.banco import Banco
 from clio.config import EXTENSOES_FOTO, EXTENSOES_VIDEO, NOME_PASTA_SAIDA
 
@@ -220,18 +220,21 @@ def registrar(banco: Banco, resultados: list[dict]) -> int:
 
 
 class Limpeza:
-    """Uma tarefa por vez no Chrome da CLIO (entrar, conferir a conta ou
-    apagar), com andamento para a tela."""
+    """Uma tarefa por vez no Chrome da CLIO (entrar, conferir a conta,
+    apagar, conferir as fotos ou sincronizar os álbuns), com andamento para
+    a tela."""
 
     def __init__(self, banco: Banco):
         self.banco = banco
         self.lock = threading.Lock()
-        self.fase = "parada"          # parada | entrando | conferindo | apagando
+        self.fase = "parada"          # parada | entrando | conferindo | apagando | planejando | sincronizando
+        self.passo = ""
         self.feito = self.total = 0
         self.erro: str | None = None
         self.conta: dict | None = None   # {"logado", "conta"} da última conferência
         self.ultimo: dict | None = None
         self._thread: threading.Thread | None = None
+        self.lado = google_albuns.Lado(banco, self)
 
     @property
     def rodando(self) -> bool:
@@ -239,6 +242,7 @@ class Limpeza:
 
     def estado(self) -> dict:
         return {"fase": self.fase if self.rodando else "parada", "feito": self.feito, "total": self.total,
+                "passo": self.passo, "plano": self.lado.plano,
                 "erro": self.erro, "conta": self.conta, "ultimo": self.ultimo,
                 "chrome": chrome_google.achar_chrome() is not None}
 
@@ -246,7 +250,7 @@ class Limpeza:
         with self.lock:
             if self.rodando:
                 raise RuntimeError("O Google Fotos já está ocupado")
-            self.fase, self.feito, self.total, self.erro = fase, 0, 0, None
+            self.fase, self.feito, self.total, self.erro, self.passo = fase, 0, 0, None, ""
             self._thread = threading.Thread(target=self._proteger, args=(alvo, *args), daemon=True)
             self._thread.start()
 
@@ -331,3 +335,32 @@ class Limpeza:
         feitas = sum(1 for r in resultados if r.get("ok"))
         self.ultimo = {"acao": "apagar", "feitas": feitas, "falhas": len(resultados) - feitas}
         log.info("Google Fotos: %d na lixeira, %d falhas", feitas, len(resultados) - feitas)
+
+    # --- lado do Google: álbuns e envio (0.47.0) ---------------------------
+    def _sessao_logada(self):
+        sessao = chrome_google.Sessao()
+        self.conta = sessao.conta()
+        if not self.conta.get("logado"):
+            sessao.fechar()
+            raise chrome_google.SemLogin("Entre no Google pela CLIO antes")
+        return sessao
+
+    def planejar(self, raiz: Path) -> None:
+        """Confere o que está no Google e monta o plano (nada muda lá)."""
+        self._iniciar("planejando", self._planejar, str(raiz))
+
+    def _planejar(self, raiz: str) -> None:
+        with self._sessao_logada() as sessao:
+            self.lado.planejar(sessao, raiz)
+
+    def sincronizar(self, nomes: list[str], enviar_albuns: bool, enviar_celular: bool) -> None:
+        if self.lado.plano is None:
+            raise RuntimeError("Confira as fotos antes")
+        self._iniciar("sincronizando", self._sincronizar, nomes, enviar_albuns, enviar_celular)
+
+    def _sincronizar(self, nomes, enviar_albuns, enviar_celular) -> None:
+        log.info("Google Fotos: sincronizar %d álbuns, enviar álbuns=%s, celular=%s (pedido do usuário)",
+                 len(nomes), enviar_albuns, enviar_celular)
+        with self._sessao_logada() as sessao:
+            self.ultimo = self.lado.executar(sessao, nomes, enviar_albuns, enviar_celular)
+        log.info("Google Fotos: %s", self.ultimo)

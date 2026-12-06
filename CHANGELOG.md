@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-06
+
+### Adicionado
+- **Google Fotos em Coleções**: cada coleção e cada jogo vira um álbum no Google Fotos. A coleção que veio de um álbum do Google usa o mesmo álbum (o da edição do ano da foto, como "RDPA 2025"); as outras ganham um álbum novo com o nome delas. Jogo que já tem álbum próprio (Blade & Soul em "B&S") não ganha outro. A CLIO só acrescenta: nunca tira foto de álbum nem apaga álbum.
+- **Enviar ao Google**: as fotos dos álbuns que ainda não estão no Google, e as de pessoas, momentos e lugares do celular e do WhatsApp, podem subir junto, para o Google marcar os rostos (o Takeout traz as marcações de volta). A tela mostra quantas e quantos MB antes.
+- **Saber o que está no Google sem Takeout**: a CLIO acha cada foto no Google pelo SHA-1 do arquivo, o mesmo hash que o Google guarda do original.
+
+### Corrigido
+- Coleções não se redesenha mais por cima de outra janela quando os aniversários terminam de carregar (cerca de 22 s depois de abrir).
+
+### Removido
+- "Lado do Google Fotos" saiu do TODO (feito nesta versão).
+
 ## [0.46.0] - 2026-12-06
 
 ### Adicionado

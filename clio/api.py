@@ -98,6 +98,12 @@ class PedidoGoogle(BaseModel):
     chaves: list[str]
 
 
+class PedidoSincronia(BaseModel):
+    albuns: list[str]
+    enviar_albuns: bool = False
+    enviar_celular: bool = False
+
+
 class PedidoLog(BaseModel):
     nivel: str = "info"
     texto: str
@@ -418,6 +424,16 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def google_apagar(pedido: PedidoGoogle):
         """Manda para a lixeira do Google as marcadas e confirmadas na tela."""
         return _google(limpeza.apagar, _biblioteca(), pedido.chaves)
+
+    @app.post("/api/google/conferir")
+    def google_conferir():
+        """Lado do Google: confere o que já está lá e monta o plano de álbuns e envio."""
+        return _google(limpeza.planejar, _raiz_pronta())
+
+    @app.post("/api/google/sincronizar")
+    def google_sincronizar(pedido: PedidoSincronia):
+        """Envia as escolhidas e põe as fotos nos álbuns marcados (só acrescenta)."""
+        return _google(limpeza.sincronizar, pedido.albuns, pedido.enviar_albuns, pedido.enviar_celular)
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):

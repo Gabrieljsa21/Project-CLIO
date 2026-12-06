@@ -110,6 +110,12 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - Rodapé: a conta do Google conectada ao Chrome da CLIO. Na primeira vez, **Entrar no Google** abre esse Chrome (perfil só da CLIO, separado do seu Chrome): entre na conta e feche a janela.
 - **Apagar no Google** pede confirmação e faz tudo em segundo plano, com andamento: confere o nome de cada foto no Google, manda para a lixeira e confere se entrou. "Falhou" fica marcado na miniatura, com o motivo no hover. As fotos ficam 60 dias na lixeira do Google; a CLIO nunca esvazia a lixeira.
 
+## Google Fotos (álbuns e envio)
+
+- **Google Fotos**, no topo de Coleções: confere sozinha o que já está no Google (sem Takeout) e mostra os álbuns com algo a fazer: "+N" fotos a pôr, "N fora do Google", e "novo" quando o álbum ainda não existe lá. Cada álbum tem a sua caixa.
+- **Enviar**: "Para os álbuns" (as fotos dos álbuns marcados que não estão no Google) e "Celular e WhatsApp" (pessoas, momentos e lugares), com quantidade e MB. Ocupam espaço na conta do Google.
+- **Sincronizar** envia as escolhidas, cria os álbuns novos e põe as fotos. Nunca tira foto de álbum nem apaga nada. Usa o mesmo Chrome da CLIO do Limpar Google (Entrar no Google uma vez).
+
 ## Google Takeout
 
 - As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.

@@ -93,6 +93,7 @@ class Sessao:
              f"--user-agent={agente}", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self._id = 0
+        self._seletor = None
         self.ws = None
         inicio = time.time()
         try:
@@ -128,10 +129,35 @@ class Sessao:
             if restante <= 0:
                 raise TimeoutError(f"{metodo} sem resposta")
             mensagem = json.loads(self.ws.recv(timeout=restante))
+            if mensagem.get("method") == "Page.fileChooserOpened":
+                self._seletor = mensagem["params"]   # chega no meio de outra resposta
             if mensagem.get("id") == meu:
                 if "error" in mensagem:
                     raise RuntimeError(mensagem["error"].get("message"))
                 return mensagem.get("result", {})
+
+    def enviar_arquivos(self, caminhos: list[str]) -> None:
+        """Entrega os arquivos ao "Importar fotos do seu computador" do Google
+        Fotos: abre o menu, clica com o mouse (o Chrome só abre o seletor com
+        um clique de verdade), intercepta o seletor e põe os arquivos nele.
+        O envio continua na página; quem chama confere depois pelo hash."""
+        self._seletor = None
+        self._cdp("Page.enable")
+        self._cdp("Page.setInterceptFileChooserDialog", {"enabled": True})
+        try:
+            x, y = self.avaliar("window.__clio.pontoDoEnvio()", 30)
+            for tipo in ("mouseMoved", "mousePressed", "mouseReleased"):
+                self._cdp("Input.dispatchMouseEvent", {"type": tipo, "x": x, "y": y, "button": "left", "clickCount": 1})
+            limite = time.time() + 10
+            while self._seletor is None:
+                if time.time() > limite:
+                    raise RuntimeError("o Google Fotos não abriu o seletor de arquivos")
+                self.avaliar("1", 5)   # lê os eventos que chegaram
+                time.sleep(0.3)
+            self._cdp("DOM.enable")
+            self._cdp("DOM.setFileInputFiles", {"files": caminhos, "backendNodeId": self._seletor["backendNodeId"]})
+        finally:
+            self._cdp("Page.setInterceptFileChooserDialog", {"enabled": False})
 
     def avaliar(self, expressao: str, espera: float = 180):
         resultado = self._cdp("Runtime.evaluate", {"expression": expressao, "awaitPromise": True,
@@ -153,6 +179,10 @@ class Sessao:
             if pronto:
                 break
         self.avaliar(SCRIPT.read_text(encoding="utf-8"), 30)
+
+    def recarregar(self) -> None:
+        """Abre o Google Fotos de novo (com o script da CLIO)."""
+        self._abrir(URL_FOTOS)
 
     def conta(self) -> dict:
         """{"logado": bool, "conta": e-mail, "url": página atual}."""

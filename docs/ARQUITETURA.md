@@ -215,6 +215,13 @@ Medido nos logs (média de 3 dias) e numa cópia do banco:
 - **`colecoes.melhores_fotos`** (`POST /api/melhores`): nota = percentil da nitidez, -0,5 com olhos fechados, +0,15 com rostos de olhos abertos, -0,3 com mais da metade da luz perdida; fica de fora o que está em duplicatas, quase iguais, borradas e cópia de álbum. Escolha gulosa com 2 min entre as fotos, completando sem espaçamento se faltar. A web guarda o resultado por coleção e só filtra a grade.
 - **Tabela `google_info`** (caminho, tamanho, mtime, media key, título): `google_fotos._base` lê o `.json` de cada descartada só quando o arquivo mudou. A varredura usa `os.scandir` e os caches (`google_hash`, `google_info`) entram de uma vez em dicionários.
 
+## Lado do Google Fotos (0.47.0, 2026-12-06)
+
+- **Busca por hash**: a chamada interna `swbisb` da página do Google Fotos recebe SHA-1 em base64 (com `=`) e devolve o item da biblioteca (media key em `[1][0]`, dedup key em `[1][3]`). Conferido em 2026-12-06 com fotos do Takeout, inclusive uma editada (o Google guarda o hash do original). 80 hashes por chamada responderam em 0,6 s. Resultado em `google_remoto` (por SHA-256; `media_key` NULL = não está lá; só essas são buscadas de novo).
+- **`google_albuns.py`**: `candidatos` monta `{álbum: fotos}` das coleções (`colecoes.calcular`) e dos jogos (`jogos.calcular`), e a lista do celular e do WhatsApp (grupos pessoas, momentos e lugares). `Lado.planejar` confere, lê os álbuns (`Z5xsfc`) e os itens de cada um (`snAcKc`, comparados pelo dedup key) e guarda o plano; `Lado.executar` envia, cria o que falta (`OXvT9d`) e põe as fotos (`E1Cajb`, 200 por vez). Nomes casados por `normal` (sem acento, caixa e pontuação: o Takeout troca `:` e `/` por `_` e `-`).
+- **Envio**: sem chamada interna de upload conhecida. `Sessao.enviar_arquivos` abre o menu "Criar e adicionar fotos", clica com mouse de verdade (CDP `Input.dispatchMouseEvent`; o `click()` do JS não abre o seletor) em "Importar fotos do seu computador", intercepta o seletor (`Page.setInterceptFileChooserDialog` e o evento `Page.fileChooserOpened`, guardado em `_cdp` porque chega no meio de outra resposta) e entrega os arquivos (`DOM.setFileInputFiles`). Levas de 20, conferidas pelo hash a cada 5 s.
+- Tudo roda na tarefa única do Chrome da CLIO (`Limpeza`, fases `planejando` e `sincronizando`), com o `passo` na tela.
+
 ## Pendências
 
 Ver `docs/TODO.md`.
