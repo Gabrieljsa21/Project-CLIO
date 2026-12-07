@@ -8,13 +8,12 @@
   escreve o resumo em JSON na saída e sai. Com a CLIO aberta, pede a ela.
 
 Uma CLIO por vez: abrir de novo só traz a janela aberta para a frente (mutex
-nomeado do Windows, ver `_reservar_instancia`).
+nomeado do Windows, componente `instancia_unica`).
 
 Log em `%LOCALAPPDATA%\\Ecossistema\\CLIO\\Logs` (ver `registro.py`).
 """
 
 import ctypes
-import ctypes.wintypes as wt
 import json
 import logging
 import os
@@ -26,51 +25,22 @@ import webbrowser
 import httpx
 import uvicorn
 
-from clio import registro
+from clio import instancia_unica, registro
 from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA
 
 URL = f"http://127.0.0.1:{PORTA}/app/"
 TITULO = "Clio"                    # a segunda abertura acha a janela por ele
 ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
 ESPERA_SERVIDOR_S = 2              # ao fechar a janela, quanto o servidor tem para parar sozinho
-NOME_MUTEX = r"Local\Nordware.Clio"   # marca "CLIO aberta" enquanto o processo vive
+NOME_INSTANCIA = "Clio"            # mutex Local\Nordware.Clio: marca "CLIO aberta" enquanto o processo vive
 ESPERA_JANELA_S = 60               # segunda abertura: quanto espera a janela da primeira aparecer
 ESPERA_VIGIA_S = 120               # --vigiar com a CLIO subindo: quanto espera o servidor responder
-ERRO_JA_EXISTE = 183               # ERROR_ALREADY_EXISTS
-SINCRONIZAR = 0x00100000           # SYNCHRONIZE, para só abrir o mutex e ver se existe
 
 log = logging.getLogger(__name__)
 
 # Tela enquanto o servidor sobe (Doherty: a janela aparece na hora).
 _CARREGANDO = """<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;
 justify-content:center;background:#0d0d0f;color:#8f8d8a;font:15px 'Segoe UI',sans-serif">Abrindo a Clio...</body></html>"""
-
-
-_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-_kernel32.CreateMutexW.restype = wt.HANDLE
-_kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR]
-_kernel32.OpenMutexW.restype = wt.HANDLE
-_kernel32.OpenMutexW.argtypes = [wt.DWORD, wt.BOOL, wt.LPCWSTR]
-_mutex = None   # fica aberto até o processo morrer; o Windows solta sozinho
-
-
-def _reservar_instancia() -> bool:
-    """True se esta é a única CLIO aberta (2026-12-06). Antes a checagem era
-    um GET em /api/saude com 0,5 s: com o servidor ocupado (análise, Google
-    Fotos) ou ainda subindo, ela falhava e uma segunda janela abria por cima
-    da primeira. O mutex não depende do servidor responder."""
-    global _mutex
-    _mutex = _kernel32.CreateMutexW(None, False, NOME_MUTEX)
-    return bool(_mutex) and ctypes.get_last_error() != ERRO_JA_EXISTE
-
-
-def _clio_aberta() -> bool:
-    """Outra CLIO (janela ou servidor) está aberta, sem reservar nada."""
-    handle = _kernel32.OpenMutexW(SINCRONIZAR, False, NOME_MUTEX)
-    if not handle:
-        return False
-    _kernel32.CloseHandle(handle)
-    return True
 
 
 def _servidor_responde(espera_s: float) -> bool:
@@ -161,7 +131,7 @@ def _vigiar() -> int:
         print(json.dumps({"erro": "sem_biblioteca"}), file=sys.__stdout__ or sys.stdout)
         return 2
     base = f"http://127.0.0.1:{PORTA}/api"
-    if _clio_aberta():
+    if instancia_unica.ja_aberto(NOME_INSTANCIA):
         if not _servidor_responde(ESPERA_VIGIA_S):
             print(json.dumps({"erro": "clio_aberto_sem_resposta"}), file=sys.__stdout__ or sys.stdout)
             return 1
@@ -198,7 +168,7 @@ def main() -> None:
     registro.configurar("CLIO")
     if "--vigiar" in sys.argv:
         sys.exit(_vigiar())
-    if not _reservar_instancia():
+    if not instancia_unica.reservar(NOME_INSTANCIA):
         # Já aberta: não sobe outro servidor nem outra janela; traz a primeira.
         if "--navegador" in sys.argv:
             webbrowser.open(URL)

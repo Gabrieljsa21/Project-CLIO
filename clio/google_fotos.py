@@ -258,6 +258,9 @@ class Limpeza:
         inicio = time.time()
         try:
             alvo(*args)
+        except chrome_google.SemLogin as erro:   # esperado: a tela mostra "Entrar no Google"
+            log.warning("Google Fotos: %s parou: %s", self.fase, erro)
+            self.erro = str(erro)
         except Exception as erro:
             log.exception("Google Fotos: %s falhou", self.fase)
             self.erro = str(erro)
@@ -346,7 +349,16 @@ class Limpeza:
         return sessao
 
     def planejar(self, raiz: Path) -> None:
-        """Confere o que está no Google e monta o plano (nada muda lá)."""
+        """Confere o que está no Google e monta o plano (nada muda lá).
+
+        Sem login na última conferência, avisa na hora: abrir o Chrome só
+        para descobrir isso levava de 24 a 27 s (2026-12-06). Entrar pela
+        CLIO confere a conta de novo e libera."""
+        with self.lock:
+            if not self.rodando and self.conta is not None and not self.conta.get("logado"):
+                self.erro = str(chrome_google.SemLogin("Entre no Google pela CLIO antes"))
+                log.info("Google Fotos: planejar pulado, sem login na última conferência")
+                return
         self._iniciar("planejando", self._planejar, str(raiz))
 
     def _planejar(self, raiz: str) -> None:

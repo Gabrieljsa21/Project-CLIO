@@ -2,17 +2,20 @@
 
 import uuid
 
-from clio import main
+from clio import instancia_unica, main
 
 
-def test_segunda_abertura_ve_a_primeira(monkeypatch):
-    monkeypatch.setattr(main, "NOME_MUTEX", f"Local\ClioTeste-{uuid.uuid4()}")
-    monkeypatch.setattr(main, "_mutex", None)
-    assert not main._clio_aberta()
-    assert main._reservar_instancia()       # primeira: fica com a vaga
-    primeiro = main._mutex
-    assert main._clio_aberta()
-    assert not main._reservar_instancia()   # segunda: só foca a janela
-    main._kernel32.CloseHandle(main._mutex)
-    main._kernel32.CloseHandle(primeiro)
-    assert not main._clio_aberta()          # processo fechado: vaga livre de novo
+def test_segunda_abertura_ve_a_primeira():
+    nome = f"ClioTeste-{uuid.uuid4()}"
+    assert not instancia_unica.ja_aberto(nome)
+    assert instancia_unica.reservar(nome)       # primeira: fica com a vaga
+    assert instancia_unica.ja_aberto(nome)
+    primeiro = instancia_unica._reservados.pop(nome)   # finge outro processo
+    assert not instancia_unica.reservar(nome)   # segunda: só foca a janela
+    instancia_unica._kernel32.CloseHandle(primeiro)
+    assert not instancia_unica.ja_aberto(nome)  # processo fechado: vaga livre de novo
+
+
+def test_clio_usa_o_mesmo_mutex_de_antes():
+    # Quem já está com a CLIO 0.48 aberta continua sendo visto (mesmo nome de mutex).
+    assert instancia_unica._nome_completo(main.NOME_INSTANCIA) == r"Local\Nordware.Clio"

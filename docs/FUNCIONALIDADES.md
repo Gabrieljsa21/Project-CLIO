@@ -115,12 +115,13 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - **Google Fotos**, no topo de Coleções: confere sozinha o que já está no Google (sem Takeout) e mostra os álbuns com algo a fazer: "+N" fotos a pôr, "N fora do Google", e "novo" quando o álbum ainda não existe lá. Cada álbum tem a sua caixa.
 - **Enviar**: "Para os álbuns" (as fotos dos álbuns marcados que não estão no Google) e "Celular e WhatsApp" (pessoas, momentos e lugares), com quantidade e MB. Ocupam espaço na conta do Google.
 - **Sincronizar** envia as escolhidas, cria os álbuns novos e põe as fotos. Nunca tira foto de álbum nem apaga nada. Usa o mesmo Chrome da CLIO do Limpar Google (Entrar no Google uma vez).
+- Sem login na última conferência, a tela pede **Entrar no Google** na hora, sem abrir o Chrome antes.
 
 ## Google Takeout
 
 - As cópias que o Takeout grava em cada pasta de álbum não aparecem: viram etiqueta do álbum na foto oficial.
 - A **Lixeira** do Google não é importada; a **Pasta trancada** vai para `Biblioteca\.privado`, oculta e ignorada pela CLIO.
-- A pasta escolhida vira a **biblioteca** e fica salva. Ao abrir, a tela mostra na hora a última distribuição; por trás, com "Conferindo..." no topo, a CLIO importa ZIPs novos e analisa só o que mudou. Os cards só se atualizam se algo mudou, com o aviso de quantas fotos chegaram.
+- A pasta escolhida vira a **biblioteca** e fica salva. Ao abrir, a tela mostra na hora a última distribuição; por trás, com "Conferindo..." no topo, a CLIO importa ZIPs novos e analisa só o que mudou. Os cards só se atualizam se algo mudou, com o aviso de quantas fotos chegaram. Coleções e as revisões continuam abertas durante a conferência; só esperam se as categorias estiverem sendo refeitas.
 - ZIPs `takeout-*.zip` na pasta de downloads são extraídos sozinhos para `Biblioteca\Google Fotos` (sem sobrescrever nem apagar o ZIP).
 - Sem biblioteca, a tela mostra os 3 passos do Takeout e o botão "Abrir Takeout".
 - `--vigiar` faz a mesma importação e análise sem janela (usado pela GAIA uma vez por dia).
