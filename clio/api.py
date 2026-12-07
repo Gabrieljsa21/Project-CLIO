@@ -149,6 +149,9 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     if biblioteca and Path(biblioteca).is_dir():
         analise.retomar(Path(biblioteca).resolve())
     cache_resultado: dict = {}
+    # Um monta e os outros esperam: o aquecimento e a tela recém-aberta
+    # montavam a mesma lista ao mesmo tempo (6,9 s na primeira abertura).
+    lock_resultado = threading.Lock()
 
     @app.post("/api/log")
     def registrar_log(pedido: PedidoLog):
@@ -234,12 +237,14 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         análise rodando, e a tela pedia de novo a cada volta sem nada mudar."""
         if analise.raiz is None:
             return {"raiz": None, "itens": []}
-        chave = _chave_resultado()
-        if cache_resultado.get("chave") != chave:
-            # Já em JSON: converter os ~4 mil itens a cada pedido levava ~1 s.
-            corpo = json.dumps(_montar_resultado(), ensure_ascii=False).encode("utf-8")
-            cache_resultado.update(chave=chave, corpo=corpo)
-        return Response(cache_resultado["corpo"], media_type="application/json")
+        with lock_resultado:
+            chave = _chave_resultado()
+            if cache_resultado.get("chave") != chave:
+                # Já em JSON: converter os ~4 mil itens a cada pedido levava ~1 s.
+                corpo = json.dumps(_montar_resultado(), ensure_ascii=False).encode("utf-8")
+                cache_resultado.update(chave=chave, corpo=corpo)
+            corpo = cache_resultado["corpo"]
+        return Response(corpo, media_type="application/json")
 
     def _montar_resultado() -> dict:
         linhas = banco.consultar(
@@ -294,7 +299,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def lista_aniversarios():
         """Aniversários detectados (bolo), aprendidos (data) e confirmados.
         Carrega a IA se preciso (para a nota de "bolo com velas")."""
-        raiz = str(_raiz_pronta())
+        raiz = str(_raiz_legivel())
         clip = analise.clip if analise.clip.carregar() else None
         return {"eventos": aniversarios.eventos(banco, raiz, clip), "dono": aniversarios.dono(banco, raiz)}
 
@@ -309,12 +314,12 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/api/agenda/sugestoes")
     def sugestoes_agenda():
         """Eventos da agenda com fotos naquelas datas, como coleção sugerida."""
-        return {"eventos": colecoes.sugestoes_agenda(banco, str(_raiz_pronta()))}
+        return {"eventos": colecoes.sugestoes_agenda(banco, str(_raiz_legivel()))}
 
     @app.get("/api/jogos/sugestoes")
     def sugestoes_jogos():
         """Álbuns de jogo e prints parecidos com os de um jogo, para confirmar."""
-        return {"sugestoes": jogos.sugestoes(banco, str(_raiz_pronta()))}
+        return {"sugestoes": jogos.sugestoes(banco, str(_raiz_legivel()))}
 
     @app.post("/api/jogos/decidir")
     def decidir_jogo(pedido: PedidoJogo):
@@ -465,7 +470,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
     @app.get("/api/colecoes/{nome}/sugestoes")
     def sugestoes_colecao(nome: str):
-        return {"eventos": colecoes.sugestoes(banco, str(_raiz_pronta()), nome)}
+        return {"eventos": colecoes.sugestoes(banco, str(_raiz_legivel()), nome)}
 
     @app.post("/api/melhores")
     def melhores(pedido: PedidoMelhores):
@@ -475,7 +480,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     @app.get("/api/colecoes/{nome}/fotos-sugeridas")
     def fotos_sugeridas(nome: str):
         """Fotos da biblioteca parecidas com as da coleção, para pôr nela."""
-        return {"fotos": colecoes.sugestoes_fotos(banco, str(_raiz_pronta()), nome)}
+        return {"fotos": colecoes.sugestoes_fotos(banco, str(_raiz_legivel()), nome)}
 
     @app.post("/api/colecoes/{nome}/fotos")
     def fotos_colecao(nome: str, pedido: PedidoFotosColecao):
@@ -551,7 +556,17 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
         return FileResponse(destino, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
     def _raiz_pronta() -> Path:
+        """Para o que grava: espera a análise terminar."""
         if analise.raiz is None or analise.rodando:
+            raise HTTPException(409, "Aguarde a análise terminar")
+        return analise.raiz
+
+    def _raiz_legivel() -> Path:
+        """Para o que só lê: o banco tem a última distribuição enquanto a
+        conferência lê o disco; só espera quando as categorias estão sendo
+        refeitas (2026-12-06: Coleções e revisões recusavam os ~4 s da
+        conferência que roda a cada abertura)."""
+        if analise.raiz is None or (analise.rodando and analise.fase == "classificando"):
             raise HTTPException(409, "Aguarde a análise terminar")
         return analise.raiz
 
@@ -566,7 +581,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     def revisao_grupos(tipo: str):
         if tipo not in revisao.TIPOS:
             raise HTTPException(404)
-        return {"grupos": revisao.grupos(banco, _raiz_pronta(), tipo)}
+        return {"grupos": revisao.grupos(banco, _raiz_legivel(), tipo)}
 
     @app.post("/api/revisao/{tipo}/decidir")
     def revisao_decidir(tipo: str, pedido: PedidoDecisao):
@@ -583,7 +598,7 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
 
     @app.get("/api/revisao-resumo")
     def revisao_resumo():
-        return revisao.resumo(banco, _raiz_pronta())
+        return revisao.resumo(banco, _raiz_legivel())
 
     @app.post("/api/revisao-concluir")
     def revisao_concluir():

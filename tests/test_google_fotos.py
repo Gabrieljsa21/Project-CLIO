@@ -127,3 +127,12 @@ def test_segunda_leitura_usa_o_cache_sem_abrir_os_json(tmp_path, monkeypatch):
     monkeypatch.setattr(google_fotos, "_do_json", lambda *_: (_ for _ in ()).throw(AssertionError("leu o .json")))
     monkeypatch.setattr(google_fotos, "sha_com_cache", lambda *_: (_ for _ in ()).throw(AssertionError("leu o arquivo")))
     assert google_fotos.listar(banco, raiz) == primeira
+
+
+def test_planejar_sem_login_avisa_sem_abrir_o_chrome(tmp_path, monkeypatch):
+    limpeza = google_fotos.Limpeza(Banco(tmp_path / "clio.db"))
+    monkeypatch.setattr(google_fotos.chrome_google, "Sessao", lambda: (_ for _ in ()).throw(AssertionError("abriu o Chrome")))
+    limpeza.conta = {"logado": False, "conta": None}   # a última conferência viu sem login
+    limpeza.planejar(tmp_path)
+    assert not limpeza.rodando
+    assert "Entre no Google" in limpeza.estado()["erro"]

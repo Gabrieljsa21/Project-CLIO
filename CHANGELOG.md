@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-07
+
+### Alterado
+- **Coleções e revisões durante o "Conferindo..."**: continuam respondendo enquanto a CLIO confere o disco depois de abrir. Só esperam quando as categorias estão sendo refeitas, o que acontece quando chegou ou mudou alguma foto. Antes, recusavam com "Aguarde a análise terminar".
+- **Sem login no Google, o aviso vem na hora**: conferir os álbuns sem estar logado mostrava "Entre no Google" só depois de 24 a 27 s, o tempo de abrir o Chrome da CLIO para descobrir isso. Agora a CLIO lembra o resultado da última conferência e só abre o Chrome depois de Entrar no Google.
+- A primeira lista depois de abrir não é montada duas vezes: a tela espera a que já estava sendo preparada (6,9 s na primeira abertura da 0.48.0).
+- Log e janela única passam a usar os componentes do ecossistema (`log` e `instancia-unica`), iguais aos dos outros projetos. O mutex continua com o mesmo nome.
+
+### Corrigido
+- Falta de login no Google não aparece mais no log como erro com traceback; vira um aviso de uma linha.
+
+### Removido
+- "Comando de voz na GAIA" saiu do TODO: você decidiu que não vale a pena.
 ## [0.48.0] - 2026-12-06
 
 ### Corrigido

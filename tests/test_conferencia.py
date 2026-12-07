@@ -53,3 +53,22 @@ def test_retomar_vale_so_para_pasta_ja_analisada(tmp_path):
                    (str(raiz / "a.jpg"), str(raiz), "a.jpg", "foto", 1, 1.0))
     analise.retomar(raiz)
     assert analise.raiz == raiz and analise.fase == "pronta"
+
+
+def test_leituras_seguem_durante_a_conferencia(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from clio import api
+
+    app = api.criar_app(tmp_path / "clio.db")
+    analise = app.state.analise
+    monkeypatch.setattr(type(analise), "rodando", property(lambda _: True))
+    analise.raiz = tmp_path
+    cliente = TestClient(app)
+
+    analise.fase = "lendo"                     # o banco ainda tem a última distribuição
+    assert cliente.get("/api/revisao-resumo").status_code == 200
+    assert cliente.post("/api/revisao-concluir", json={}).status_code == 409   # gravar espera
+
+    analise.fase = "classificando"             # categorias sendo refeitas: leitura espera
+    assert cliente.get("/api/revisao-resumo").status_code == 409
