@@ -6,9 +6,9 @@ screenshots/`, um appid por jogo. A CLIO copia os novos para
 `<biblioteca>/Steam/<Jogo>/` (backup local; a pasta da Steam nunca é
 alterada). Jogos adultos (descritores 3 ou 4 da loja: conteúdo sexual adulto
 ou frequente) vão para `<biblioteca>/.privado/Steam/<Jogo>/`, que a CLIO não
-lê nem mostra. Nome e descritores vêm da loja (API pública `appdetails`),
-guardados em `data/steam_jogos.json`; sem internet, o nome sai do
-`appmanifest` local ou fica o appid.
+lê nem mostra. Nome e marca adulta vêm da HESTIA (`GET /jogo/<appid>`, que
+guarda a `appdetails` da loja), copiados em `data/steam_jogos.json`; sem a
+HESTIA, o nome sai do `appmanifest` local ou fica o appid.
 """
 
 import json
@@ -16,15 +16,13 @@ import logging
 import os
 import re
 import shutil
-import ssl
 import winreg
 from pathlib import Path
 
 import httpx
-import truststore
 
 from clio import biblioteca as estrutura
-from clio.config import PASTA_DADOS
+from clio.config import PASTA_DADOS, URL_HESTIA
 from clio.midia import data_do_nome
 from clio.organizar import nome_livre
 
@@ -32,7 +30,6 @@ log = logging.getLogger("clio.steam")
 
 PASTA_STEAM = estrutura.PASTA_STEAM
 ARQUIVO_JOGOS = PASTA_DADOS / "steam_jogos.json"
-DESCRITORES_ADULTOS = {3, 4}   # Adult Only Sexual Content, Frequent Nudity or Sexual Content
 _INVALIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
@@ -65,19 +62,17 @@ def nome_de_pasta(nome: str) -> str:
 
 
 def _da_loja(appid: str) -> dict | None:
-    contexto = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    """Nome e marca adulta pela HESTIA (`GET /jogo/<appid>`, fonte única dos
+    dados da loja da Steam no ecossistema). HESTIA desligada ou jogo fora da
+    loja: None, e o nome sai do `appmanifest` até a próxima importação."""
     try:
-        resposta = httpx.get("https://store.steampowered.com/api/appdetails",
-                             params={"appids": appid, "filters": "basic,content_descriptors"},
-                             timeout=15, verify=contexto)
-        dados = resposta.json().get(appid) or {}
+        resposta = httpx.get(f"{URL_HESTIA}/jogo/{appid}", timeout=30)
+        info = resposta.json() if resposta.status_code == 200 else None
     except (httpx.HTTPError, ValueError):
         return None
-    if not dados.get("success"):
+    if not info:
         return None
-    info = dados["data"]
-    descritores = set((info.get("content_descriptors") or {}).get("ids") or [])
-    return {"nome": info.get("name") or appid, "adulto": bool(descritores & DESCRITORES_ADULTOS)}
+    return {"nome": info.get("nome") or appid, "adulto": bool(info.get("adulto"))}
 
 
 def _do_manifesto(steam: Path | None, appid: str) -> str | None:

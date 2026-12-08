@@ -93,3 +93,21 @@ def test_print_descartado_nao_volta(tmp_path, monkeypatch):
     (biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg").unlink()   # descartado na CLIO
     assert steam.importar(biblioteca, origem, banco=banco)["copiados"] == 0
     assert not (biblioteca / "Steam" / "Cyberpunk 2077" / "20201211093104_1.jpg").exists()
+
+
+def test_dados_da_loja_vem_da_hestia(monkeypatch):
+    class Resposta:
+        def __init__(self, status, corpo):
+            self.status_code, self._corpo = status, corpo
+
+        def json(self):
+            return self._corpo
+    respostas = {"10": Resposta(200, {"nome": "Jogo", "adulto": True}), "11": Resposta(404, {"encontrado": False})}
+    monkeypatch.setattr(steam.httpx, "get", lambda url, timeout: respostas[url.rsplit("/", 1)[1]])
+    assert steam._da_loja("10") == {"nome": "Jogo", "adulto": True}
+    assert steam._da_loja("11") is None                                               # fora da loja
+
+    def _desligada(*a, **k):
+        raise steam.httpx.ConnectError("recusada")
+    monkeypatch.setattr(steam.httpx, "get", _desligada)
+    assert steam._da_loja("10") is None                                               # HESTIA desligada
