@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-08
+
+### Alterado
+- **Nome e classificação dos jogos da Steam pela HESTIA:** a CLIO deixou de chamar a loja da Steam e pergunta à HESTIA (`GET /jogo/<appid>`), que é a fonte única desses dados no ecossistema. Com a HESTIA desligada, o nome sai do `appmanifest` local como antes e a próxima importação tenta de novo. As leituras locais (pastas de prints em `userdata`, `SteamPath` no registro) continuam na CLIO, porque só ela usa.
+- Componente de log na v2: linhas de `print` com erro ou aviso entram no log com o nível certo.
+
 ## [0.49.0] - 2026-12-07
 
 ### Alterado
