@@ -19,7 +19,7 @@ Clio.cards = {
         card.style.setProperty('--cor', grupo.cor);
         card.innerHTML = `
           <div class="card-topo">
-            <span class="card-nome">${cat.nome}<span class="info" title="${cat.info}">ⓘ</span></span>
+            <span class="card-nome">${cat.nome}<span class="info" title="# ${cat.nome}\n${cat.info}">ⓘ</span></span>
             <span class="contador">0</span>
           </div>
           <div class="mosaico"></div>`;

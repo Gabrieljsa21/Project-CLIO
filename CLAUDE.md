@@ -5,7 +5,7 @@ Organizador de fotos pessoal, satélite do ecossistema GAIA. Backend Python
 
 ## Ao mudar o código
 
-- Visual: tokens da GAIA em `clio/web/css/clio.css`; uma ação dourada por estado da tela; explicação em ⓘ com hover.
+- Visual: tokens da GAIA em `clio/web/css/clio.css`; uma ação dourada por estado da tela; explicação em ⓘ com hover, no balão do componente `dica-web` (`clio/web/js/dica.js`): `# Título` na primeira linha, texto curto e `- Escolha: explicação` nas listas.
 - Categorias só em `clio/categorias.py` (a interface lê de `/api/catalogo`).
 - Regras de classificação ficam puras em `clio/classificacao.py`, com teste em `tests/`.
 - Nunca apagar nem sobrescrever arquivo do usuário; toda operação passa por `organizar.py` e tem Desfazer.

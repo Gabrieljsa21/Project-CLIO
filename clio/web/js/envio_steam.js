@@ -14,13 +14,13 @@ Clio.envioSteam = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Enviar para a Steam
-          <span class="info" title="A Clio copia os prints para a pasta de prints do jogo escolhido na Steam e registra cada um, com backup do registro. Depois, na Steam: Biblioteca → o jogo → Prints → selecione → Enviar. A Steam precisa estar fechada durante a cópia.">ⓘ</span></h2>
+          <span class="info" title="# Enviar para a Steam\nA CLIO copia os prints para o jogo escolhido, com a Steam fechada. Depois, na Steam: Biblioteca, o jogo, Prints, selecione e Enviar.">ⓘ</span></h2>
         <button class="fechar" data-fechar>×</button>
       </div>
       <div class="modal-corpo envio-steam">
         <p class="envio-resumo">${Clio.formatarNumero(this.itens.length)} prints de <b>${jogo}</b></p>
         <input id="envio-busca" class="aniv-nome envio-busca" value="${jogo.replace(/"/g, '&quot;')}"
-               placeholder="Jogo, link da loja ou appid" title="Aceita o nome, o link da loja (store.steampowered.com/app/...) ou o appid">
+               placeholder="Jogo, link da loja ou appid" title="Jogo\nAceita o nome, o link da loja (store.steampowered.com/app/...) ou o appid.">
         <div id="envio-resultados" class="envio-resultados"></div>
         <div id="envio-estado" class="envio-estado"></div>
       </div>

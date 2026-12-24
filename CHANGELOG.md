@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-24
+
+### Alterado
+- **Balão novo nas dicas.** Todo hover abre no balão com seta do ecossistema (componente `dica-web`, `clio/web/js/dica.js`), no lugar do balão do navegador. É o modelo que o usuário escolheu para todos os projetos.
+- **Textos revistos.** Toda dica abre com título em dourado, e as teclas da revisão e da comparação viraram lista. O teste `tests/test_dicas.py` acusa dica sem título ou com mais de 180 letras.
+
 ## [0.50.0] - 2026-12-08
 
 ### Alterado
