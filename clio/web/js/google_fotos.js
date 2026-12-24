@@ -24,8 +24,8 @@ Clio.googleFotos = {
     Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Limpar o Google Fotos
-          <span class="info" title="Fotos que você excluiu na CLIO e que vieram do Google. As marcadas vão para a lixeira do Google Fotos (ficam lá 60 dias). A CLIO usa um Chrome só dela, em segundo plano; você entra na conta uma vez. Ela nunca esvazia a lixeira.">ⓘ</span></h2>
-        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+          <span class="info" title="# Limpar Google\nFotos do Google que você excluiu na CLIO. As marcadas vão para a lixeira do Google Fotos, que a CLIO nunca esvazia, e ficam lá 60 dias.">ⓘ</span></h2>
+        <button class="fechar" data-fechar title="Fechar\nAtalho: Esc.">×</button>
       </div>
       <div class="modal-corpo goo" id="goo-corpo"><small>Lendo as excluídas...</small></div>
       <div class="modal-rodape" id="goo-rodape"></div>`, 'grande');
@@ -97,13 +97,13 @@ Clio.googleFotos = {
     Clio.$('goo-corpo').innerHTML = grupos.length ? grupos.map(([fica, itens]) => {
       const todas = itens.every((i) => this.marcadas.has(i.media_key));
       const aviso = fica === 'Sem outra cópia'
-        ? ' <span class="info" title="A única outra cópia é a do HD, em Clio\\Descartadas (quase iguais excluídas). Apagar do Google deixa só essa.">ⓘ</span>' : '';
+        ? ' <span class="info" title="# Sem outra cópia\nA única outra cópia está no HD, em Clio\\Descartadas. Apagar do Google deixa só essa.">ⓘ</span>' : '';
       return `<section class="goo-grupo">
         <label class="goo-titulo"><input type="checkbox" data-grupo="${fica}" ${todas ? 'checked' : ''}>
           Fica em <b>${fica}</b>${aviso} <small>${n(itens.length)}</small></label>
         <div class="grade">${itens.map((i) => `
           <div class="miniatura goo-item ${this.marcadas.has(i.media_key) ? 'marcada' : ''}" data-chave="${i.media_key}"
-               title="${i.titulo}${i.motivo ? ` · ${i.motivo}` : ''}">
+               title="# ${i.titulo}${i.motivo ? `\n${i.motivo}` : ''}">
             <img src="/api/google/miniatura?caminho=${encodeURIComponent(i.caminho)}" loading="lazy" alt="">
             ${i.situacao === 'falha' ? '<span class="goo-selo falha">Falhou</span>' : ''}
           </div>`).join('')}</div></section>`;
@@ -131,9 +131,9 @@ Clio.googleFotos = {
     // botão Entrar só aparece depois dela (antes, um clique nesse intervalo
     // era recusado sem aviso visível).
     if (t.fase === 'conferindo' || (!t.conta && t.fase === 'parada' && !t.erro)) return '<span class="goo-ext">Conferindo a conta do Google...</span>';
-    if (t.conta && t.conta.logado) return `<span class="goo-ext ok" title="Chrome da CLIO">Google: ${t.conta.conta || 'conectado'}</span>`;
+    if (t.conta && t.conta.logado) return `<span class="goo-ext ok" title="Google conectado\nPelo Chrome próprio da CLIO.">Google: ${t.conta.conta || 'conectado'}</span>`;
     return `<button class="bt" id="goo-entrar">Entrar no Google</button>
-      <span class="info" title="Abre um Chrome só da CLIO. Entre na sua conta e feche a janela; o login fica guardado nesse Chrome e a CLIO passa a apagar sozinha, em segundo plano.">ⓘ</span>`;
+      <span class="info" title="# Entrar no Google\nAbre um Chrome só da CLIO. Entre na sua conta e feche a janela; o login fica guardado, e ela passa a apagar em segundo plano.">ⓘ</span>`;
   },
 
   desenharRodape() {
@@ -147,7 +147,7 @@ Clio.googleFotos = {
       <span class="espaco">${c.na_lixeira ? `${n(c.na_lixeira)} na lixeira do Google` : ''}</span>
       <button class="bt" data-fechar>Fechar</button>
       <button class="bt perigo" id="goo-apagar" ${total && logado ? '' : 'disabled'}
-        title="${logado ? '' : 'Entre no Google primeiro'}">${total ? `Apagar ${n(total)} no Google` : 'Nada marcado'}</button>`;
+        title="${logado ? '' : 'Falta entrar\nEntre no Google primeiro.'}">${total ? `Apagar ${n(total)} no Google` : 'Nada marcado'}</button>`;
     Clio.$('goo-rodape').querySelector('[data-fechar]').addEventListener('click', () => { clearTimeout(this._timer); Clio.modal.fechar(); });
     const entrar = Clio.$('goo-entrar');
     if (entrar) entrar.addEventListener('click', () => {
@@ -203,9 +203,9 @@ Clio.googleLado = {
   enviar: { albuns: false, celular: true },   // GBs de prints só de propósito
   _timer: null,
 
-  INFO: 'Cada coleção e cada jogo vira um álbum no Google Fotos (a coleção que veio de um álbum do Google usa o mesmo álbum). A CLIO acha as fotos de lá pelo arquivo, sem Takeout, e só acrescenta: nunca tira foto de álbum nem apaga nada.',
-  INFO_ALBUNS: 'Fotos dos álbuns marcados que ainda não estão no Google (prints da Steam, fotos do celular). Ocupam espaço na sua conta.',
-  INFO_CELULAR: 'Pessoas, momentos e lugares do celular e do WhatsApp que não estão no Google. Lá o Google marca os rostos, e o próximo Takeout traz as marcações para a CLIO.',
+  INFO: '# Google Fotos\nCada coleção e cada jogo vira um álbum. A CLIO só acrescenta: nunca tira foto de álbum nem apaga nada.',
+  INFO_ALBUNS: '# Para os álbuns\nFotos dos álbuns marcados que ainda não estão no Google. Ocupam espaço na sua conta.',
+  INFO_CELULAR: '# Celular e WhatsApp\nPessoas, momentos e lugares que não estão no Google. Lá ele marca os rostos, e o próximo Takeout traz as marcações.',
 
   aberto() { return !!Clio.$('gal-corpo'); },
 
@@ -213,7 +213,7 @@ Clio.googleLado = {
     Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>GOOGLE FOTOS <span class="info" title="${this.INFO}">ⓘ</span></h2>
-        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+        <button class="fechar" data-fechar title="Fechar\nAtalho: Esc.">×</button>
       </div>
       <div class="modal-corpo goo" id="gal-corpo"><small>Abrindo...</small></div>
       <div class="modal-rodape" id="gal-rodape"></div>`, 'grande');

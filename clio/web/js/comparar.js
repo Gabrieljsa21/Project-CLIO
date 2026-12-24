@@ -104,11 +104,11 @@ Clio.comparar = {
     const origens = this.origensPendentes();
     if (this.origem && !origens.some(([o]) => o === this.origem)) this.origem = null;
     const seletor = origens.length > 1 ? `
-      <div class="comp-origens" title="Qual cópia fica em cada grupo">
+      <div class="comp-origens" title="Manter\nQual cópia fica em cada grupo.">
         <span>Manter</span>
         <button class="chip ${this.origem ? '' : 'ativo'}" data-origem="">Sugestão</button>
         ${origens.map(([o, n]) => `<button class="chip ${this.origem === o ? 'ativo' : ''}" data-origem="${o.replace(/"/g, '&quot;')}">${o} <small>${Clio.formatarNumero(n)}</small></button>`).join('')}
-        <span class="info" title="Escolha de onde fica a cópia em todos os grupos pendentes; os grupos sem cópia dessa origem ficam com a sugestão. Nada muda até Aceitar.">ⓘ</span>
+        <span class="info" title="# Manter\nEscolha de onde fica a cópia em todos os grupos pendentes. Grupo sem cópia dessa origem segue a sugestão. Nada muda até Aceitar.">ⓘ</span>
       </div>` : '';
     const linhas = this.grupos.map((g, n) => {
       const manter = this.manterNaLista(g);
@@ -135,8 +135,8 @@ Clio.comparar = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Duplicatas <span class="contador" style="--cor:#e9a35f">${Clio.formatarNumero(this.grupos.length)}</span>
-          <span class="info" title="Arquivos idênticos, ou a mesma foto recomprimida (a cópia do Google de um print da Steam, o reenvio pelo WhatsApp). A sugestão fica com a maior resolução; empatada, a origem (Steam, depois Google Fotos, que traz data, GPS e pessoas no .json) e por fim o arquivo maior. O motivo aparece à direita de cada linha, e o dado que decidiu fica em dourado. Clique numa linha para escolher outra.">ⓘ</span></h2>
-        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+          <span class="info" title="# Duplicatas\nArquivos idênticos ou a mesma foto recomprimida. Clique numa linha para trocar a que fica. A sugestão segue esta ordem:\n- 1º: maior resolução\n- 2º: origem (Steam, depois Google Fotos)\n- 3º: arquivo maior">ⓘ</span></h2>
+        <button class="fechar" data-fechar title="Fechar\nAtalho: Esc.">×</button>
       </div>
       <div class="modal-corpo"><div class="comp-lista">${linhas}</div></div>
       <div class="modal-rodape">
@@ -178,29 +178,29 @@ Clio.comparar = {
       <div class="comp-cartao" data-id="${item.id}" data-k="${k}">
         <div class="comp-foto"><img src="/api/miniatura/${item.id}${this.v(item.id)}" alt="" loading="lazy"></div>
         <span class="comp-num">${k + 1}</span>
-        <span class="comp-sugerida" title="Sugestão da Clio" hidden>★</span>
-        <span class="comp-olho" title="Alguém de olho fechado" hidden></span>
-        <button class="comp-selo" title="Manter ou excluir (${k + 1})"></button>
+        <span class="comp-sugerida" title="Sugestão da CLIO" hidden>★</span>
+        <span class="comp-olho" title="Olho fechado\nAlguém saiu de olho fechado." hidden></span>
+        <button class="comp-selo" title="Manter ou excluir\nAtalho: ${k + 1}."></button>
       </div>`).join('');
     const pct = Math.floor((this.decididos() / this.grupos.length) * 100);
     const totais = this.totais();
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
-          <span class="info" title="A foto em foco aparece grande; clique nela (ou Espaço) para manter ou excluir. ← → andam pelo grupo, 1 a 9 marcam direto, Enter confirma, Delete exclui o grupo inteiro, M mantém o grupo inteiro, R gira a foto (Shift+R para a esquerda), Backspace volta um grupo, F amplia, Esc sai e guarda. Passe o mouse na foto para a lupa. A ★ é a sugestão da Clio: olhos abertos primeiro, depois a bem exposta, depois a mais nítida.">ⓘ</span></h2>
-        <span class="comp-totais" title="Total nos grupos já decididos">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
+          <span class="info" title="# Quase iguais\nA ★ é a sugestão: olhos abertos, boa luz e nitidez, nessa ordem. O mouse na foto abre a lupa.\n- Clique ou Espaço: manter ou excluir\n- ← →: andar pelo grupo\n- 1 a 9: marcar direto\n- Enter: confirmar\n- Delete: excluir o grupo inteiro\n- M: manter o grupo inteiro\n- R ou Shift+R: girar para a direita ou esquerda\n- F: ampliar\n- Backspace: voltar um grupo\n- PageDown: pular o grupo\n- Esc: sair e guardar">ⓘ</span></h2>
+        <span class="comp-totais" title="Totais\nSoma dos grupos já decididos.">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
         <span class="andamento-pct">${pct}%</span>
         <button class="fechar comp-ampliar" id="comp-ampliar"></button>
-        <button class="fechar" data-fechar title="Sair (Esc)">×</button>
+        <button class="fechar" data-fechar title="Sair\nGuarda o que você decidiu. Atalho: Esc.">×</button>
       </div>
       <div class="modal-corpo comp-palco">
-        <div class="comp-foco" id="comp-foco" title="Clique para manter ou excluir (Espaço)">
+        <div class="comp-foco" id="comp-foco" title="Manter ou excluir\nClique na foto. Atalho: Espaço.">
           <img id="comp-foco-img" alt="">
           <div class="comp-lupa" id="comp-lupa" hidden></div>
           <span class="comp-selo grande" id="comp-foco-selo"></span>
           <div class="comp-girar">
-            <button class="bt" id="comp-girar-esq" title="Girar para a esquerda (Shift+R)">↺</button>
-            <button class="bt" id="comp-girar-dir" title="Girar para a direita (R)">↻</button>
+            <button class="bt" id="comp-girar-esq" title="Girar para a esquerda\nAtalho: Shift+R.">↺</button>
+            <button class="bt" id="comp-girar-dir" title="Girar para a direita\nAtalho: R.">↻</button>
             <button class="bt" id="comp-pasta" title="Mostrar na pasta">📂</button>
           </div>
           <div class="comp-foco-info"><span id="comp-foco-meta"></span><span class="comp-olho-texto" id="comp-foco-olho"></span></div>
@@ -208,13 +208,13 @@ Clio.comparar = {
         <div class="comp-fita">${cartoes}</div>
       </div>
       <div class="modal-rodape">
-        <button class="bt perigo" id="comp-todas" title="Exclui o grupo inteiro e vai para o próximo (Delete)">Excluir todas</button>
-        <button class="bt" id="comp-manter-todas" title="Mantém o grupo inteiro e vai para o próximo (M)">Manter todas</button>
-        <button class="bt principal" id="comp-confirmar" title="Enter">Confirmar</button>
+        <button class="bt perigo" id="comp-todas" title="Excluir todas\nExclui o grupo inteiro e vai para o próximo. Atalho: Delete.">Excluir todas</button>
+        <button class="bt" id="comp-manter-todas" title="Manter todas\nMantém o grupo inteiro e vai para o próximo. Atalho: M.">Manter todas</button>
+        <button class="bt principal" id="comp-confirmar" title="Confirmar\nGuarda a escolha e vai para o próximo grupo. Atalho: Enter.">Confirmar</button>
         <span class="espaco" id="comp-conta"></span>
-        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Backspace">Voltar</button>
-        <button class="bt" id="comp-pular" title="PageDown">Pular</button>
-        <button class="bt" id="comp-parar" title="Para aqui e abre o resumo para excluir as marcadas até agora; o resto continua depois">Finalizar</button>
+        <button class="bt" id="comp-voltar" ${this.indice === 0 ? 'disabled' : ''} title="Voltar\nVolta ao grupo anterior. Atalho: Backspace.">Voltar</button>
+        <button class="bt" id="comp-pular" title="Pular\nVai ao próximo grupo sem decidir. Atalho: PageDown.">Pular</button>
+        <button class="bt" id="comp-parar" title="Finalizar\nPara aqui e abre o resumo, para excluir as marcadas até agora. O resto continua depois.">Finalizar</button>
       </div>`, 'grande');
     modal.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => this.fechar()));
     this.pintarAmpliado();
@@ -438,7 +438,7 @@ Clio.comparar = {
     const botao = Clio.$('comp-ampliar');
     if (!botao) return;
     botao.textContent = sim ? '⤡' : '⤢';
-    botao.title = sim ? 'Reduzir (F)' : 'Ampliar (F)';
+    botao.title = sim ? 'Reduzir\nAtalho: F.' : 'Ampliar\nAtalho: F.';
   },
 
   teclado(e) {
@@ -476,8 +476,8 @@ Clio.comparar = {
         <div class="comp-fim-detalhe">
           Duplicatas ${r.duplicatas.decididos}/${r.duplicatas.grupos} · Quase iguais ${r.quase_iguais.decididos}/${r.quase_iguais.grupos}
           ${r.sobras ? `· ${Clio.formatarNumero(r.sobras)} cópias de álbum
-            <span class="info" title="Cópias, nas pastas de álbum do Takeout, de fotos que você já excluiu numa revisão. No Google é o mesmo item; saem junto para não voltarem à revisão.">ⓘ</span>` : ''}
-          <span class="info" title="As excluídas vão para Fotos\\Clio\\Descartadas, com as subpastas de origem. Nada é apagado de verdade e o Desfazer volta o último lote. Quando tiver certeza, apague essa pasta para liberar o espaço.">ⓘ</span>
+            <span class="info" title="# Cópias de álbum\nCópias, nas pastas de álbum do Takeout, de fotos que você já excluiu. Saem junto para não voltarem à revisão.">ⓘ</span>` : ''}
+          <span class="info" title="# Excluídas\nVão para Fotos\\Clio\\Descartadas, e o Desfazer volta o último lote. O espaço só é liberado quando você apagar essa pasta.">ⓘ</span>
         </div>
       </div>
       <div class="modal-rodape">

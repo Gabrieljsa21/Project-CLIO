@@ -9,6 +9,7 @@ A CLIO abre numa janela própria; fechar a janela encerra a CLIO. Abrir de novo 
 | Elemento | O que faz |
 |---|---|
 | Escolher pasta | Abre a janela do Windows e analisa a pasta e as subpastas (menos `Clio/`). |
+| Dicas | Passar o mouse num botão ou num ⓘ abre um balão com título, explicação curta e atalhos. |
 | Demo | Biblioteca falsa só para ver a animação; não toca em arquivos. |
 | Separar (`Espaço`) | Miniaturas voam da pilha para os cards; contadores sobem até o total. |
 | Replay (`R`) | Remonta a pilha e separa de novo. |

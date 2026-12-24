@@ -25,7 +25,7 @@ Clio.app = {
     // Retoma a última análise (servidor já aberto ou pasta lembrada).
     const estado = await Clio.api('/api/estado');
     const prefs = await Clio.api('/api/preferencias');
-    Clio.$('info-downloads').title = `A Clio procura ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinha.`;
+    Clio.$('info-downloads').title = `# Pasta de downloads\nA CLIO procura os ZIPs do Takeout (takeout-*.zip) em ${prefs.pasta_takeout} e importa sozinha.`;
     this.mostrarIa(estado.analise.ia);
     Clio.googleFotos.atualizarBotao();   // não espera: a lista do Google lê o HD
     const fase = estado.analise.fase;
@@ -82,7 +82,7 @@ Clio.app = {
       this.mostrarIa(analise.ia);
       if (!this.FASES_ANALISE.includes(analise.fase)) break;
       const andamento = analise.total ? ` (${Clio.formatarNumero(analise.feito)} de ${Clio.formatarNumero(analise.total)})` : '';
-      aviso.title = `${textos[analise.fase] || 'Conferindo'}${andamento}. A tela atualiza sozinha se algo mudou.`;
+      aviso.title = `${textos[analise.fase] || 'Conferindo'}${andamento}\nA tela atualiza sozinha se algo mudou.`;
     }
     aviso.hidden = true;
     if (analise.fase === 'erro') { Clio.aviso(analise.detalhe, 'erro'); return; }
@@ -224,7 +224,7 @@ Clio.app = {
     const textos = { desligada: 'desligada', baixando: 'baixando', carregando: 'carregando', pronta: `pronta · ${ia.dispositivo}`, erro: 'indisponível' };
     el.textContent = textos[ia.estado] || ia.estado;
     el.className = ia.estado === 'pronta' ? 'pronta' : ia.estado === 'erro' ? 'erro' : '';
-    el.parentElement.title = ia.estado === 'erro' ? `Sem IA: ${ia.detalhe}. As regras (duplicatas, prints, vídeos) continuam valendo.` : '';
+    el.parentElement.title = ia.estado === 'erro' ? `Sem IA\n${ia.detalhe}. As regras (duplicatas, prints, vídeos) continuam valendo.` : '';
   },
 
   andamento(texto, fracao = null, detalhe = '') {
@@ -320,7 +320,7 @@ Clio.app = {
     Clio.$('bt-separar').disabled = true;
     Clio.$('bt-replay').disabled = false;
     Clio.$('bt-organizar').disabled = Clio.demo;
-    Clio.$('bt-organizar').title = Clio.demo ? 'A Demo não mexe em arquivos' : '';
+    Clio.$('bt-organizar').title = Clio.demo ? 'Organizar\nA Demo não mexe em arquivos.' : '';
     Clio.$('dica').hidden = false;
     Clio.$('dica').innerHTML = 'Clique num card para revisar · <kbd>R</kbd> repete';
     this.destacar(Clio.demo ? 'bt-pasta' : 'bt-organizar');

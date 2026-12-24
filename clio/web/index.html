@@ -13,24 +13,24 @@
       <div class="titulo">
         <h1>Organizando a pasta <em id="nome-pasta">...</em></h1>
         <span class="conferindo" id="conferindo" hidden>Conferindo...</span>
-        <span class="info" title="A Clio lê a pasta escolhida (com subpastas e o Google Takeout), classifica cada arquivo com IA local e só mexe nos arquivos quando você confirmar. Nunca apaga nem sobrescreve.">ⓘ</span>
+        <span class="info" title="# CLIO&#10;Lê a pasta escolhida e separa cada arquivo com IA local. Só mexe nos arquivos quando você confirma, e nunca apaga nem sobrescreve.">ⓘ</span>
       </div>
       <div class="barra">
         <div class="filtro">
           <input id="filtro-pessoa" list="lista-pessoas" placeholder="Pessoa" autocomplete="off" disabled
-                 title="Mostra só as fotos de uma pessoa (marcações do Google Fotos). Aceita parte do nome, sem acento.">
+                 title="# Pessoa&#10;Mostra só as fotos de uma pessoa marcada no Google Fotos. Aceita parte do nome, sem acento.">
           <button class="limpar" id="limpar-pessoa" hidden title="Todas as pessoas">×</button>
           <datalist id="lista-pessoas"></datalist>
         </div>
-        <button id="bt-neste-dia" class="bt" hidden title="Fotos deste dia em anos anteriores">Neste dia <span class="contador">0</span></button>
+        <button id="bt-neste-dia" class="bt" hidden title="Neste dia&#10;Fotos deste dia em anos anteriores.">Neste dia <span class="contador">0</span></button>
         <button id="bt-colecoes" class="bt">Coleções</button>
-        <button id="bt-google" class="bt" hidden title="Apagar no Google Fotos o que você excluiu">Limpar Google <span class="contador">0</span></button>
+        <button id="bt-google" class="bt" hidden title="Limpar Google&#10;Apaga no Google Fotos o que você excluiu aqui.">Limpar Google <span class="contador">0</span></button>
         <button id="bt-pasta" class="bt principal">Escolher pasta</button>
         <button id="bt-demo" class="bt">Demo</button>
-        <button id="bt-replay" class="bt" disabled title="Atalho: R">Replay</button>
-        <button id="bt-separar" class="bt" disabled title="Atalho: Espaço">Separar</button>
+        <button id="bt-replay" class="bt" disabled title="Replay&#10;Repete a animação. Atalho: R.">Replay</button>
+        <button id="bt-separar" class="bt" disabled title="Separar&#10;Distribui as fotos nas categorias. Atalho: Espaço.">Separar</button>
         <button id="bt-organizar" class="bt" disabled>Organizar</button>
-        <button id="bt-desfazer" class="bt perigo" hidden title="Volta o último lote (exclusão ou Organizar)">Desfazer</button>
+        <button id="bt-desfazer" class="bt perigo" hidden title="Desfazer&#10;Volta o último lote excluído ou organizado.">Desfazer</button>
       </div>
     </header>
 
@@ -39,7 +39,7 @@
       <div class="numero"><span id="n-fotos">0</span><small>Fotos</small></div>
       <div class="numero"><span id="n-videos">0</span><small>Vídeos</small></div>
       <div class="numero"><span id="n-duplicatas">0</span><small>Duplicatas</small></div>
-      <div class="numero" title="Duplicatas, quase iguais e borradas"><span id="n-espaco">0 MB</span><small>Espaço liberável ⓘ</small></div>
+      <div class="numero" title="Espaço liberável&#10;Soma das duplicatas, das quase iguais e das borradas."><span id="n-espaco">0 MB</span><small>Espaço liberável ⓘ</small></div>
       <div class="numero ia"><span id="n-ia">desligada</span><small>IA</small></div>
     </section>
 
@@ -54,11 +54,11 @@
         </div>
         <div class="inicio" id="inicio" hidden>
           <h2>Comece pelo Google Takeout
-            <span class="info" title="O Google não deixa programas lerem a biblioteca do Google Fotos direto. O Takeout exporta tudo em ZIPs; a Clio importa sozinha os ZIPs que chegarem na pasta de downloads e analisa as fotos.">ⓘ</span></h2>
+            <span class="info" title="# Google Takeout&#10;O Google só entrega a biblioteca em ZIPs, pelo Takeout. A CLIO importa sozinha os que chegarem na pasta de downloads.">ⓘ</span></h2>
           <ol>
-            <li>Exporte só o <b>Google Fotos</b> <span class="info" title="Em takeout.google.com: Desmarcar tudo, marcar Google Fotos, Próxima etapa. Destino: link por e-mail; .zip de 50 GB.">ⓘ</span></li>
+            <li>Exporte só o <b>Google Fotos</b> <span class="info" title="# Como exportar&#10;Em takeout.google.com: Desmarcar tudo, marcar Google Fotos, Próxima etapa. Escolha link por e-mail e .zip de 50 GB.">ⓘ</span></li>
             <li>Baixe os ZIPs na pasta de downloads <span class="info" id="info-downloads" title="">ⓘ</span></li>
-            <li>Escolha a pasta da biblioteca <span class="info" title="Onde as fotos vão ficar no PC, por exemplo E:\Fotos. Os ZIPs do Takeout são extraídos para Biblioteca\Google Fotos e o celular pode sincronizar para Biblioteca\Celular.">ⓘ</span></li>
+            <li>Escolha a pasta da biblioteca <span class="info" title="# Pasta da biblioteca&#10;Onde as fotos ficam no PC, como E:\Fotos. Dentro dela, a CLIO usa Google Fotos para os ZIPs e Celular para a cópia do celular.">ⓘ</span></li>
           </ol>
           <button class="bt" id="bt-takeout">Abrir Takeout</button>
         </div>
@@ -72,6 +72,7 @@
   <div class="modal-fundo" id="modal-fundo" hidden><div class="modal" id="modal"></div></div>
   <div class="aviso" id="aviso" hidden></div>
 
+  <script src="js/dica.js"></script>
   <script src="js/util.js"></script>
   <script src="js/cards.js"></script>
   <script src="js/pilha.js"></script>

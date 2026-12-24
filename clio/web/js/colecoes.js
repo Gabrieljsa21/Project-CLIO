@@ -46,7 +46,7 @@ Clio.colecoes = {
     const inicio = (n) => Math.min(...grupos[n].map((i) => i.data_foto || Infinity));
     nomes.sort((a, b) => inicio(b) - inicio(a));
     return `<h3 class="col-sub">Viagens
-        <span class="info" title="Dias seguidos com fotos a mais de 50 km de casa, pelo GPS, com o nome da cidade. As fotos sem GPS desses dias entram junto. Só aparecem viagens com fotos que têm localização.">ⓘ</span></h3>
+        <span class="info" title="# Viagens\nDias seguidos com fotos a mais de 50 km de casa, pelo GPS. As fotos sem GPS desses dias entram junto.">ⓘ</span></h3>
       <div class="col-grade">${nomes.map((n) => this.ladrilho(n, grupos[n], `${Clio.formatarNumero(grupos[n].length)} fotos`, 'colecao')).join('')}</div>`;
   },
 
@@ -55,7 +55,7 @@ Clio.colecoes = {
     const datas = (dias) => (dias.length > 1 ? `${this.dataCurta(dias[0])} a ${this.dataCurta(dias[dias.length - 1])}` : this.dataCurta(dias[0]))
       + ` de ${dias[0].slice(0, 4)}`;
     return `<h3 class="col-sub">Da agenda
-        <span class="info" title="Eventos da sua agenda pessoal (exportada pela GAIA) com fotos naquelas datas. Criar põe os dias inteiros numa coleção com o nome do evento; se já existe uma com o mesmo nome (RDPA 5.0 → RDPA), as fotos entram nela.">ⓘ</span></h3>
+        <span class="info" title="# Eventos da agenda\nEventos da sua agenda com fotos naquelas datas. Criar põe os dias inteiros numa coleção; se já existe uma com o nome, as fotos entram nela.">ⓘ</span></h3>
       ${this.daAgenda.map((e, n) => `
       <div class="col-evento agenda-evento" data-n="${n}">
         <div class="col-evento-topo">
@@ -239,7 +239,7 @@ Clio.colecoes = {
       corpo = this.grade(((this.secoes(colecao, grupos[colecao] || []) || []).find(([nome]) => nome === ano) || [null, []])[1]);
     }
     const lugar = colecao && (this.info[colecao] || {}).pelo_lugar
-      ? `<span class="info" title="Esta coleção também reúne as fotos tiradas no mesmo lugar (${this.info[colecao].pelo_lugar} além do álbum).">ⓘ</span>` : '';
+      ? `<span class="info" title="# Pelo lugar\nEsta coleção reúne também as fotos tiradas no mesmo lugar (${this.info[colecao].pelo_lugar} além do álbum).">ⓘ</span>` : '';
     // Renomear e Ocultar só na página de uma coleção comum (Aniversários é fixa).
     const ajustavel = colecao && !ano && colecao !== this.ANIV && colecao !== this.JOGOS && this.info[colecao];
     const info = ajustavel ? this.info[colecao] : null;
@@ -247,24 +247,24 @@ Clio.colecoes = {
       <div class="modal-topo">
         <h2 class="col-migalhas">${this.migalhas()} ${lugar}</h2>
         ${this.jogoParaEnviar() ? `<div class="col-acoes">
-          <button class="bt pequeno" id="col-enviar-steam" title="Põe estes prints na Steam, num jogo de lá; depois é só enviar pela própria Steam">Enviar para a Steam</button></div>` : ''}
+          <button class="bt pequeno" id="col-enviar-steam" title="Enviar para a Steam\nPõe estes prints num jogo da Steam. O envio final é feito pela própria Steam.">Enviar para a Steam</button></div>` : ''}
         ${this.jogoDaSteam() ? `<div class="col-acoes">
-          <button class="bt pequeno perigo" id="col-privado" title="Os prints deste jogo vão para a pasta privada (oculta) e somem da Clio">Privado</button></div>` : ''}
+          <button class="bt pequeno perigo" id="col-privado" title="Privado\nOs prints deste jogo vão para a pasta oculta e somem da CLIO.">Privado</button></div>` : ''}
         ${colecao === this.JOGOS && !ano ? `<div class="col-acoes">
-          <button class="bt pequeno" id="col-nuvem" hidden title="Capturas da Steam Cloud: baixar as que faltam e limpar a nuvem">Nuvem da Steam</button></div>` : ''}
+          <button class="bt pequeno" id="col-nuvem" hidden title="Nuvem da Steam\nBaixa as capturas que faltam e limpa a nuvem.">Nuvem da Steam</button></div>` : ''}
         ${ajustavel ? `<div class="col-acoes">
-          ${info.viagem ? '' : `<select class="col-divisao" id="col-divisao" title="Como separar as fotos desta coleção">
+          ${info.viagem ? '' : `<select class="col-divisao" id="col-divisao" title="Divisão\nComo separar as fotos desta coleção.">
             ${Object.entries(this.DIVISOES).filter(([v]) => v !== 'edicao' || info.recorrente).map(([v, rotulo]) => `<option value="${v}"
               ${(v === 'auto' && info.divisao === info.divisao_auto) || (v !== 'auto' && v === info.divisao && info.divisao !== info.divisao_auto) ? 'selected' : ''}>${v === 'auto' ? `${rotulo} (${this.DIVISOES[info.divisao_auto].toLowerCase()})` : rotulo}</option>`).join('')}
           </select>`}
           <button class="bt pequeno" id="col-renomear">Renomear</button>
-          <button class="bt pequeno" id="col-ocultar" title="Some da lista; dá para mostrar de novo em Ocultas">Ocultar</button></div>` : ''}
+          <button class="bt pequeno" id="col-ocultar" title="Ocultar\nSome da lista. Dá para mostrar de novo em Ocultas.">Ocultar</button></div>` : ''}
         ${!colecao ? `<div class="col-acoes">
-          <button class="bt pequeno" id="col-google" title="Coleções e jogos viram álbuns no Google Fotos; as fotos que faltam lá vão junto">Google Fotos</button></div>` : ''}
+          <button class="bt pequeno" id="col-google" title="Google Fotos\nColeções e jogos viram álbuns lá. As fotos que faltam vão junto.">Google Fotos</button></div>` : ''}
         ${(this.gradeCompleta || []).length >= this.MELHORES_A_PARTIR && corpo.includes('class="grade"') ? `<div class="col-acoes">
           <button class="bt pequeno ${this.melhores && this.melhores[this.chaveMelhores()] ? 'ativo' : ''}" id="col-melhores"
-            title="Só as 20 melhores: nítidas, sem olho fechado nem luz ruim, espalhadas pelo evento">Melhores</button></div>` : ''}
-        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+            title="Melhores\nSó as 20 melhores: nítidas, sem olho fechado nem luz ruim, espalhadas pelo evento.">Melhores</button></div>` : ''}
+        <button class="fechar" data-fechar title="Fechar\nAtalho: Esc.">×</button>
       </div>
       <div class="modal-corpo">${corpo}</div>`, 'grande');
     if (Clio.$('col-melhores')) {
@@ -332,7 +332,7 @@ Clio.colecoes = {
     const titulo = document.querySelector('.col-migalhas');
     const originais = this.info[colecao].originais;
     titulo.innerHTML = `<a data-nivel="0">Coleções</a><i>›</i>
-      <input class="col-nome" value="${colecao.replace(/"/g, '&quot;')}" title="Enter salva, Esc cancela; vazio volta ao nome do álbum">`;
+      <input class="col-nome" value="${colecao.replace(/"/g, '&quot;')}" title="Renomear\n- Enter: salva\n- Esc: cancela\n- Vazio: volta ao nome do álbum">`;
     titulo.querySelector('[data-nivel]').addEventListener('click', () => this.ir([]));
     const campo = titulo.querySelector('.col-nome');
     campo.focus();
@@ -420,7 +420,7 @@ Clio.colecoes = {
     const marcadas = new Set();
     alvo.innerHTML = `
       <h3 class="col-sub">Sugestões <small>${fotos.length}</small>
-        <span class="info" title="Fotos da biblioteca parecidas com as de ${colecao}. Marque as que são e clique em Adicionar; as que ficarem sem marca não voltam a aparecer.">ⓘ</span>
+        <span class="info" title="# Fotos parecidas\nParecidas com as de ${colecao}. Marque as que são e clique em Adicionar; as sem marca não voltam a aparecer.">ⓘ</span>
         <span class="espaco"></span>
         <button class="bt pequeno" id="sug-decidir">Nenhuma é</button></h3>
       <div class="grade sugeridas">${fotos.map((f) => `
@@ -489,7 +489,7 @@ Clio.colecoes = {
     const sugestoes = this.sugJogos || [];
     if (sugestoes.length) {
       html += `<h3 class="col-sub">Para confirmar
-          <span class="info" title="Álbuns do Google em que a maioria das fotos é print viram um jogo com o nome do álbum; prints muito parecidos com os de um jogo já conhecido (a interface do jogo é sempre igual) são sugeridos para ele. Edite o nome se precisar.">ⓘ</span></h3>
+          <span class="info" title="# Sugestões de jogo\nÁlbuns do Google feitos de prints e prints parecidos com os de um jogo já conhecido. Edite o nome se precisar.">ⓘ</span></h3>
         <datalist id="lista-jogos">${nomes.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">`).join('')}</datalist>
         ${sugestoes.map((s, n) => `
         <div class="col-evento jogo-sugestao" data-n="${n}">
@@ -615,7 +615,7 @@ Clio.colecoes = {
     if (pendentes.length) {
       const nomes = [...new Set(Clio.itens.flatMap((i) => i.pessoas || []))].sort();
       html += `<h3 class="col-sub">Para confirmar
-          <span class="info" title="Dias com bolo de aniversário nas fotos (ou perto da data de um aniversário já confirmado, com a pessoa presente). O nome sugerido vem das pessoas marcadas no dia: quem aparece nas fotos do bolo e em festas na mesma época de outros anos.">ⓘ</span></h3>
+          <span class="info" title="# Aniversários\nDias com bolo nas fotos ou perto de um aniversário já confirmado. O nome sugerido vem das pessoas marcadas no dia.">ⓘ</span></h3>
         <datalist id="lista-aniversariantes">${nomes.map((n) => `<option value="${n}">`).join('')}</datalist>
         ${pendentes.map((e) => `
         <div class="col-evento aniv-evento" data-chave="${e.chave}">
@@ -673,12 +673,12 @@ Clio.colecoes = {
     const data = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
     alvo.innerHTML = `
       <h3 class="col-sub">Talvez seja ${colecao}
-        <span class="info" title="Dias de outros anos em que 3 ou mais pessoas que aparecem nas fotos de ${colecao} estão juntas. Confirme para o dia inteiro entrar na coleção.">ⓘ</span></h3>
+        <span class="info" title="# Mesma turma\nDias de outros anos com 3 ou mais pessoas de ${colecao} juntas. Confirme para o dia inteiro entrar na coleção.">ⓘ</span></h3>
       ${eventos.map((e, n) => `
         <div class="col-evento" data-n="${n}">
           <div class="col-evento-topo">
             <strong>${e.dias.length > 1 ? `${data(e.dias[0])} a ${data(e.dias[e.dias.length - 1])}` : data(e.dias[0])}</strong>
-            <small>${e.fotos} fotos · ${e.turma.length} da turma <span class="info" title="${e.turma.join(', ')}">ⓘ</span></small>
+            <small>${e.fotos} fotos · ${e.turma.length} da turma <span class="info" title="# Turma\n${e.turma.join(', ')}">ⓘ</span></small>
             <span class="espaco"></span>
             <button class="bt" data-incluir="0">Não é</button>
             <button class="bt principal" data-incluir="1">É ${colecao}</button>
@@ -715,11 +715,11 @@ Clio.colecoes = {
       camada.innerHTML = `<img alt=""><div class="ampliada-legenda"></div><button class="bt ampliada-pasta">📂 Mostrar na pasta</button><button class="fechar">×</button>
         <div class="ampliada-acoes" hidden>
           <span class="ampliada-aviso"></span>
-          <button class="bt perigo" data-acao="excluir" title="Del">Excluir</button>
-          <select data-acao="mover" title="Só muda a categoria na CLIO; o arquivo fica onde está"></select>
-          <select data-acao="jogo" title="Põe o print num jogo" hidden></select>
+          <button class="bt perigo" data-acao="excluir" title="Excluir\nAtalho: Delete.">Excluir</button>
+          <select data-acao="mover" title="Mover\nSó muda a categoria na CLIO. O arquivo fica onde está."></select>
+          <select data-acao="jogo" title="Pôr num jogo" hidden></select>
           <input class="ampliada-novo" maxlength="60" placeholder="Nome do jogo" autocomplete="off" hidden>
-          <button class="bt principal" data-acao="conferir" title="Enter">Conferir</button>
+          <button class="bt principal" data-acao="conferir" title="Conferir\nConfirma a categoria da foto. Atalho: Enter.">Conferir</button>
         </div>`;
       camada.querySelector('.ampliada-pasta').addEventListener('click', () => {
         if (this.ampliada) Clio.mostrarNaPasta(this.ampliada.lista[this.ampliada.indice].id);

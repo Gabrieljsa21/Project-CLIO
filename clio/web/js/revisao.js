@@ -212,37 +212,37 @@ Clio.revisao = {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>${cat.nome} <span class="contador" style="--cor:${Clio.grupoDe(this.categoriaId).cor}">${Clio.formatarNumero(todas.length)}</span>
-          <span class="info" title="Selecione fotos (Shift marca um intervalo, Ctrl+A todas) e confirme que estão no lugar certo, mude a categoria ou exclua. Foto conferida a IA não muda mais.">ⓘ</span></h2>
+          <span class="info" title="# Revisão\nSelecione fotos e confira, mude a categoria ou exclua. A IA não muda mais a foto conferida.\n- Shift: marca um intervalo\n- Ctrl+A: marca todas\n- Enter: confere\n- Delete: exclui">ⓘ</span></h2>
         <div class="rev-filtro">
           <button class="chip ${this.filtro === 'conferir' ? 'ativo' : ''}" data-filtro="conferir">A conferir <small>${Clio.formatarNumero(todas.length - conferidas)}</small></button>
           <button class="chip ${this.filtro === 'todas' ? 'ativo' : ''}" data-filtro="todas">Todas <small>${Clio.formatarNumero(todas.length)}</small></button>
         </div>
         <button class="fechar rev-cheia" id="rev-cheia" title="${this.cheia() ? 'Sair da tela cheia' : 'Tela cheia'}">${this.cheia() ? '⤡' : '⤢'}</button>
-        <button class="fechar" data-fechar title="Fechar (Esc)">×</button>
+        <button class="fechar" data-fechar title="Fechar\nAtalho: Esc.">×</button>
       </div>
       ${this.porJogo()
         ? `<div class="modal-corpo rev-dividido">${this.listaJogos()}<div class="rev-principal"><div class="grade"></div></div></div>`
         : '<div class="modal-corpo"><div class="grade"></div></div>'}
       <div class="modal-rodape">
         <span class="espaco" id="rev-selecao"></span>
-        <button class="rev-link" id="rev-todas" title="Ctrl+A">Selecionar tudo</button>
+        <button class="rev-link" id="rev-todas" title="Selecionar tudo\nAtalho: Ctrl+A.">Selecionar tudo</button>
         <span class="rev-acoes" id="rev-acoes" hidden>
           ${Clio.demo ? '' : '<button class="bt perigo" id="rev-excluir">Excluir</button>'}
-          <select id="rev-destino" title="Só muda a categoria na CLIO; o arquivo fica onde está">
+          <select id="rev-destino" title="Mover\nSó muda a categoria na CLIO. O arquivo fica onde está.">
             <option value="__mover" selected disabled>Mover para…</option>${opcoes}${Clio.demo ? '' : '<option value="">Devolver para a IA</option><option value="__nova">+ Nova categoria</option>'}</select>
           <span class="rev-nova" id="rev-nova" hidden>
             <input id="rev-nova-nome" maxlength="40" placeholder="Nome da categoria" autocomplete="off">
             <select id="rev-nova-grupo">${Clio.catalogo.grupos.filter((g) => ['pessoas', 'momentos', 'lugares', 'utilitarios'].includes(g.id))
               .map((g) => `<option value="${g.id}" ${g.id === Clio.categoria(this.categoriaId).grupo ? 'selected' : ''}>${g.nome}</option>`).join('')}</select>
-            <span class="info" title="Categoria sua, como Desenhos: a IA não põe fotos nela; elas entram pelo Mover para e ficam conferidas.">ⓘ</span>
+            <span class="info" title="# Categoria sua\nA IA não põe fotos nela. Elas entram pelo Mover para e já ficam conferidas.">ⓘ</span>
             <button class="bt" id="rev-criar">Criar</button>
           </span>
-          ${this.porJogo() && !Clio.demo ? `<select id="rev-jogo" title="Põe os prints num jogo">${this.opcoesJogo()}</select>
+          ${this.porJogo() && !Clio.demo ? `<select id="rev-jogo" title="Pôr num jogo">${this.opcoesJogo()}</select>
           <span class="rev-nova" id="rev-novo-jogo" hidden>
             <input id="rev-novo-jogo-nome" maxlength="60" placeholder="Nome do jogo" autocomplete="off">
             <button class="bt" id="rev-criar-jogo">Criar</button>
           </span>` : ''}
-          <button class="bt principal" id="rev-confirmar" title="Estão na categoria certa; saem de A conferir (Enter)">Conferir</button>
+          <button class="bt principal" id="rev-confirmar" title="Conferir\nConfirma a categoria; as fotos saem de A conferir. Atalho: Enter.">Conferir</button>
         </span>
       </div>`, `grande${this.cheia() ? ' cheia' : ''}`);
     Clio.$('rev-cheia').addEventListener('click', () => { this.cheia(!this.cheia()); this.desenhar(); });
@@ -339,7 +339,7 @@ Clio.revisao = {
     }
     const ver = document.createElement('button');
     ver.className = 'mini-ver';
-    ver.title = 'Ver grande (duplo clique ou Espaço)';
+    ver.title = 'Ver grande\nTambém com duplo clique ou Espaço.';
     ver.textContent = '⤢';
     ver.addEventListener('click', (e) => { e.stopPropagation(); this.ampliar(mostradas, n); });
     el.appendChild(ver);
@@ -493,7 +493,7 @@ Clio.confirmarOrganizar = function (total) {
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
         <h2>Organizar ${Clio.formatarNumero(total)} arquivos?
-          <span class="info" title="Os arquivos vão para a pasta Clio, dentro da pasta escolhida, separados por grupo e categoria. Nada é apagado nem sobrescrito, e o Desfazer volta tudo.">ⓘ</span></h2>
+          <span class="info" title="# Organizar\nLeva os arquivos para a pasta Clio, separados por grupo e categoria. Nada é apagado nem sobrescrito, e o Desfazer volta tudo.">ⓘ</span></h2>
         <button class="fechar" data-fechar>×</button>
       </div>
       <div class="modal-corpo">
