@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-26
+
+### Corrigido
+- **Contagens no formato brasileiro em todas as telas:** fotos por pessoa e por coleção, sugestões, "para confirmar", grupos da comparação e avisos ganham o ponto a cada 3 casas ("Grupo 1.101 de 1.234").
+
+### Alterado
+- `Clio.formatarNumero` recebe o número de casas decimais e serve também ao tamanho dos arquivos. O teste `tests/test_numeros.py` acusa tela que formata decimal por conta própria.
+
 ## [0.51.0] - 2026-12-24
 
 ### Alterado

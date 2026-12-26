@@ -239,6 +239,10 @@ Toda abertura chamava `/api/vigiar`, que zerava os cards e refazia a análise co
 - **Componentes** (`Project-GAIA/docs/COMPONENTES.md`): `clio/registro.py` é o `log` v1 e `clio/instancia_unica.py` o `instancia-unica` v1, cópias marcadas na primeira linha que não se editam aqui. O nome do mutex segue `Local\Nordware.Clio`.
 - Medido na cópia dos dados: com o HD já lido, a conferência sem mudança leva de 4 a 7 s, e os aniversários respondem em 0,9 s no meio dela. Com o HD parado (meia-noite), a conferência leva cerca de 1 min, por trás.
 
+## Números na tela (0.51.1, 2026-12-26)
+
+A API devolve o número cru e a página o escreve com `Clio.formatarNumero(valor, casas)` (`clio/web/js/util.js`): ponto a cada 3 casas e vírgula no decimal. Nenhum outro arquivo usa `toFixed`; o `tests/test_numeros.py` confere.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

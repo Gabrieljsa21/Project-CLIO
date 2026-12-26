@@ -101,7 +101,7 @@ Clio.revisao = {
   salvarJogo(ids, jogo) {
     const alvo = new Set(ids);
     for (const item of Clio.itens) if (alvo.has(item.id)) item.jogo = jogo;
-    Clio.aviso(jogo ? `${ids.length} em ${jogo}` : `${ids.length} sem jogo`, 'ok');
+    Clio.aviso(jogo ? `${Clio.formatarNumero(ids.length)} em ${jogo}` : `${Clio.formatarNumero(ids.length)} sem jogo`, 'ok');
     return Clio.api('/api/jogos/decidir', { method: 'POST', body: { ids, jogo } })
       .catch((erro) => Clio.aviso(erro.message, 'erro'));
   },
@@ -418,7 +418,7 @@ Clio.revisao = {
     for (const id of ids) this.marcados.delete(id);
     this.ultimo = null;
     this.desenhar();
-    Clio.aviso(destino === this.categoriaId ? `${ids.length} conferida(s)` : `Categoria de ${ids.length} alterada`, 'ok');
+    Clio.aviso(destino === this.categoriaId ? `${Clio.formatarNumero(ids.length)} conferida(s)` : `Categoria de ${Clio.formatarNumero(ids.length)} alterada`, 'ok');
     try {
       await Clio.app.corrigirCategoria(ids, destino);
       if (Clio.modal.aberto() && Clio.$('modal').dataset.categoria === this.categoriaId) this.desenhar();

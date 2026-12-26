@@ -60,7 +60,7 @@ Clio.colecoes = {
       <div class="col-evento agenda-evento" data-n="${n}">
         <div class="col-evento-topo">
           <strong>${e.titulo}</strong>
-          <small>${datas(e.dias)} · ${e.fotos} fotos</small>
+          <small>${datas(e.dias)} · ${Clio.formatarNumero(e.fotos)} fotos</small>
           <span class="espaco"></span>
           <button class="bt" data-incluir="0">Ignorar</button>
           <button class="bt principal" data-incluir="1">${e.existente ? `Pôr em ${e.colecao}` : 'Criar coleção'}</button>
@@ -220,7 +220,7 @@ Clio.colecoes = {
       corpo += this.secaoViagens(grupos, Object.keys(grupos).filter(viagem));
       corpo += this.secaoAgenda();
       if ((this.ocultas || []).length) {
-        corpo += `<details class="col-ocultas"><summary>Ocultas (${this.ocultas.length})</summary>
+        corpo += `<details class="col-ocultas"><summary>Ocultas (${Clio.formatarNumero(this.ocultas.length)})</summary>
           ${this.ocultas.map((c, n) => `<div class="col-oculta"><span>${c.nome}</span><small>${Clio.formatarNumero(c.fotos)} fotos</small>
             <button class="bt" data-mostrar="${n}">Mostrar</button></div>`).join('')}</details>`;
       }
@@ -419,7 +419,7 @@ Clio.colecoes = {
     if (!alvo || !fotos.length || this.caminho[0] !== colecao || this.caminho[1]) return;
     const marcadas = new Set();
     alvo.innerHTML = `
-      <h3 class="col-sub">Sugestões <small>${fotos.length}</small>
+      <h3 class="col-sub">Sugestões <small>${Clio.formatarNumero(fotos.length)}</small>
         <span class="info" title="# Fotos parecidas\nParecidas com as de ${colecao}. Marque as que são e clique em Adicionar; as sem marca não voltam a aparecer.">ⓘ</span>
         <span class="espaco"></span>
         <button class="bt pequeno" id="sug-decidir">Nenhuma é</button></h3>
@@ -431,7 +431,7 @@ Clio.colecoes = {
         const id = Number(m.dataset.id);
         if (marcadas.has(id)) marcadas.delete(id); else marcadas.add(id);
         m.classList.toggle('marcada', marcadas.has(id));
-        botao.textContent = marcadas.size ? `Adicionar ${marcadas.size}` : 'Nenhuma é';
+        botao.textContent = marcadas.size ? `Adicionar ${Clio.formatarNumero(marcadas.size)}` : 'Nenhuma é';
         botao.classList.toggle('principal', marcadas.size > 0);
       });
       m.addEventListener('dblclick', () => {
@@ -447,7 +447,7 @@ Clio.colecoes = {
         await Clio.api(`/api/colecoes/${encodeURIComponent(colecao)}/fotos`, { method: 'POST', body: { incluir, recusar } });
         if (incluir.length) {
           for (const item of Clio.itens) if (marcadas.has(item.id)) item.colecoes = [...(item.colecoes || []), colecao];
-          Clio.aviso(`${incluir.length} foto(s) em ${colecao}`, 'ok');
+          Clio.aviso(`${Clio.formatarNumero(incluir.length)} foto(s) em ${colecao}`, 'ok');
           await this.carregarInfo();   // as divisões contam as fotos novas
         }
         this.desenhar();
@@ -470,7 +470,7 @@ Clio.colecoes = {
     if (!todos.length && !pendentes) return '';
     return `<div class="col-ladrilho jogos" data-chave="${this.JOGOS}">
       <div class="col-capa">${this.capa(todos)}</div>
-      <div class="col-texto"><strong>${this.JOGOS}</strong><small>${Object.keys(grupos).filter((n) => n !== this.SEM_JOGO).length} jogos · ${Clio.formatarNumero(todos.length)} fotos${pendentes ? ` · ${pendentes} para confirmar` : ''}</small></div></div>`;
+      <div class="col-texto"><strong>${this.JOGOS}</strong><small>${Object.keys(grupos).filter((n) => n !== this.SEM_JOGO).length} jogos · ${Clio.formatarNumero(todos.length)} fotos${pendentes ? ` · ${Clio.formatarNumero(pendentes)} para confirmar` : ''}</small></div></div>`;
   },
 
   corpoJogos() {
@@ -495,7 +495,7 @@ Clio.colecoes = {
         <div class="col-evento jogo-sugestao" data-n="${n}">
           <div class="col-evento-topo">
             <input class="aniv-nome jogo-nome" list="lista-jogos" value="${s.jogo.replace(/"/g, '&quot;')}">
-            <small>${s.fotos} ${s.fonte === 'album' ? 'fotos do álbum' : 'prints parecidos'}</small>
+            <small>${Clio.formatarNumero(s.fotos)} ${s.fonte === 'album' ? 'fotos do álbum' : 'prints parecidos'}</small>
             <span class="espaco"></span>
             <button class="bt" data-jogo="nao">Não é jogo</button>
             <button class="bt principal" data-jogo="sim">Confirmar</button>
@@ -578,7 +578,7 @@ Clio.colecoes = {
     const capa = eventos.find((e) => e.amostra.length);
     return `<div class="col-ladrilho aniv" data-chave="${this.ANIV}">
       <div class="col-capa">${capa ? `<img src="/api/miniatura/${capa.amostra[0]}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>
-      <div class="col-texto"><strong>${this.ANIV}</strong><small>${confirmados} confirmados${pendentes ? ` · ${pendentes} para confirmar` : ''}</small></div></div>`;
+      <div class="col-texto"><strong>${this.ANIV}</strong><small>${Clio.formatarNumero(confirmados)} confirmados${pendentes ? ` · ${Clio.formatarNumero(pendentes)} para confirmar` : ''}</small></div></div>`;
   },
 
   corpoAniversarios() {
@@ -594,7 +594,7 @@ Clio.colecoes = {
         const capa = lista.find((e) => e.amostra.length);
         return `<div class="col-ladrilho ano" data-chave="${a}">
           <div class="col-capa">${capa ? `<img src="/api/miniatura/${capa.amostra[0]}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>
-          <div class="col-texto"><strong>${a}</strong><small>${conf} confirmados${lista.length - conf ? ` · ${lista.length - conf} para confirmar` : ''}</small></div></div>`;
+          <div class="col-texto"><strong>${a}</strong><small>${Clio.formatarNumero(conf)} confirmados${lista.length - conf ? ` · ${Clio.formatarNumero(lista.length - conf)} para confirmar` : ''}</small></div></div>`;
       }).join('')}</div>`;
     }
     const doAno = eventos.filter((e) => String(e.ano) === String(ano));
@@ -610,7 +610,7 @@ Clio.colecoes = {
       const fotos = this.fotosDoEvento(e);
       return `<div class="col-ladrilho pessoa" data-chave="${e.pessoa}">
         <div class="col-capa">${this.capa(fotos)}</div>
-        <div class="col-texto"><strong>${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${fotos.length} fotos</small></div></div>`;
+        <div class="col-texto"><strong>${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${Clio.formatarNumero(fotos.length)} fotos</small></div></div>`;
     }).join('')}</div>` : '';
     if (pendentes.length) {
       const nomes = [...new Set(Clio.itens.flatMap((i) => i.pessoas || []))].sort();
@@ -621,7 +621,7 @@ Clio.colecoes = {
         <div class="col-evento aniv-evento" data-chave="${e.chave}">
           <div class="col-evento-topo">
             <strong>${e.dias.length > 1 ? `${this.dataCurta(e.dias[0])} a ${this.dataCurta(e.dias[e.dias.length - 1])}` : this.dataCurta(e.dias[0])}</strong>
-            <small>${e.fotos} fotos${e.motivo === 'bolo' ? ` · ${e.bolo} com bolo` : e.motivo === 'agenda' ? ' · pela agenda' : ' · perto da data de um aniversário'}</small>
+            <small>${Clio.formatarNumero(e.fotos)} fotos${e.motivo === 'bolo' ? ` · ${e.bolo} com bolo` : e.motivo === 'agenda' ? ' · pela agenda' : ' · perto da data de um aniversário'}</small>
             <span class="espaco"></span>
             <input class="aniv-nome" list="lista-aniversariantes" value="${e.sugestao || ''}" placeholder="Aniversariante">
             <button class="bt" data-status="nao_e">Não é</button>
@@ -678,7 +678,7 @@ Clio.colecoes = {
         <div class="col-evento" data-n="${n}">
           <div class="col-evento-topo">
             <strong>${e.dias.length > 1 ? `${data(e.dias[0])} a ${data(e.dias[e.dias.length - 1])}` : data(e.dias[0])}</strong>
-            <small>${e.fotos} fotos · ${e.turma.length} da turma <span class="info" title="# Turma\n${e.turma.join(', ')}">ⓘ</span></small>
+            <small>${Clio.formatarNumero(e.fotos)} fotos · ${e.turma.length} da turma <span class="info" title="# Turma\n${e.turma.join(', ')}">ⓘ</span></small>
             <span class="espaco"></span>
             <button class="bt" data-incluir="0">Não é</button>
             <button class="bt principal" data-incluir="1">É ${colecao}</button>
@@ -763,7 +763,7 @@ Clio.colecoes = {
     camada.querySelector('img').src = item.tipo === 'foto' ? `/api/previa/${item.id}` : `/api/miniatura/${item.id}`;
     const quando = item.data_foto ? new Date(item.data_foto * 1000).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
     camada.querySelector('.ampliada-legenda').textContent =
-      [`${indice + 1} de ${lista.length}`, quando, (item.pessoas || []).join(', ')].filter(Boolean).join(' · ');
+      [`${Clio.formatarNumero(indice + 1)} de ${Clio.formatarNumero(lista.length)}`, quando, (item.pessoas || []).join(', ')].filter(Boolean).join(' · ');
     camada.hidden = false;
     const proxima = lista[indice + 1];
     if (proxima && proxima.tipo === 'foto') new Image().src = `/api/previa/${proxima.id}`;

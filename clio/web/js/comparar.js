@@ -141,7 +141,7 @@ Clio.comparar = {
       <div class="modal-corpo"><div class="comp-lista">${linhas}</div></div>
       <div class="modal-rodape">
         ${seletor}
-        <span class="espaco">${this.decididos()} de ${this.grupos.length} decididos</span>
+        <span class="espaco">${Clio.formatarNumero(this.decididos())} de ${Clio.formatarNumero(this.grupos.length)} decididos</span>
         <button class="bt" id="comp-um-a-um">Um a um</button>
         <button class="bt principal" id="comp-aceitar">${this.origem ? `Manter ${this.origem}` : 'Aceitar sugestões'}</button>
       </div>`, 'grande');
@@ -186,7 +186,7 @@ Clio.comparar = {
     const totais = this.totais();
     const modal = Clio.modal.abrir(`
       <div class="modal-topo">
-        <h2>${this.nomes[this.tipo]} · Grupo ${this.indice + 1} de ${this.grupos.length}
+        <h2>${this.nomes[this.tipo]} · Grupo ${Clio.formatarNumero(this.indice + 1)} de ${Clio.formatarNumero(this.grupos.length)}
           <span class="info" title="# Quase iguais\nA ★ é a sugestão: olhos abertos, boa luz e nitidez, nessa ordem. O mouse na foto abre a lupa.\n- Clique ou Espaço: manter ou excluir\n- ← →: andar pelo grupo\n- 1 a 9: marcar direto\n- Enter: confirmar\n- Delete: excluir o grupo inteiro\n- M: manter o grupo inteiro\n- R ou Shift+R: girar para a direita ou esquerda\n- F: ampliar\n- Backspace: voltar um grupo\n- PageDown: pular o grupo\n- Esc: sair e guardar">ⓘ</span></h2>
         <span class="comp-totais" title="Totais\nSoma dos grupos já decididos.">Manter <b>${Clio.formatarNumero(totais.manter)}</b> · Excluir <b>${Clio.formatarNumero(totais.excluir)}</b></span>
         <span class="andamento-pct">${pct}%</span>
@@ -474,7 +474,7 @@ Clio.comparar = {
         <div class="comp-fim-numero">${Clio.formatarNumero(r.descartar)}</div>
         <div>para excluir · ${Clio.formatarBytes(r.bytes)} liberados</div>
         <div class="comp-fim-detalhe">
-          Duplicatas ${r.duplicatas.decididos}/${r.duplicatas.grupos} · Quase iguais ${r.quase_iguais.decididos}/${r.quase_iguais.grupos}
+          Duplicatas ${Clio.formatarNumero(r.duplicatas.decididos)}/${Clio.formatarNumero(r.duplicatas.grupos)} · Quase iguais ${Clio.formatarNumero(r.quase_iguais.decididos)}/${Clio.formatarNumero(r.quase_iguais.grupos)}
           ${r.sobras ? `· ${Clio.formatarNumero(r.sobras)} cópias de álbum
             <span class="info" title="# Cópias de álbum\nCópias, nas pastas de álbum do Takeout, de fotos que você já excluiu. Saem junto para não voltarem à revisão.">ⓘ</span>` : ''}
           <span class="info" title="# Excluídas\nVão para Fotos\\Clio\\Descartadas, e o Desfazer volta o último lote. O espaço só é liberado quando você apagar essa pasta.">ⓘ</span>
