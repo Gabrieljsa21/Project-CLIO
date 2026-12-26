@@ -64,13 +64,15 @@ Clio.aviso = function (texto, tipo = '', acao = null) {
 };
 
 Clio.formatarBytes = function (bytes) {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB`;
+  if (bytes >= 1e9) return `${Clio.formatarNumero(bytes / 1e9, 1)} GB`;
   if (bytes >= 1e7) return `${Math.round(bytes / 1e6)} MB`;
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1).replace('.', ',')} MB`;
+  if (bytes >= 1e6) return `${Clio.formatarNumero(bytes / 1e6, 1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 };
 
-Clio.formatarNumero = (n) => n.toLocaleString('pt-BR');
+/* Todo número de tela passa por aqui: ponto a cada 3 casas e vírgula no decimal. */
+Clio.formatarNumero = (n, casas = 0) =>
+  n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
 
 Clio.urlMiniatura = (item) => item.dataUrl || (item.miniatura ? `/api/miniatura/${item.id}` : null);
 

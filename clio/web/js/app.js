@@ -187,7 +187,7 @@ Clio.app = {
     const contagem = {};
     for (const item of Clio.itens) for (const nome of item.pessoas || []) contagem[nome] = (contagem[nome] || 0) + 1;
     const nomes = Object.keys(contagem).sort((a, b) => contagem[b] - contagem[a] || a.localeCompare(b));
-    Clio.$('lista-pessoas').innerHTML = nomes.map((n) => `<option value="${n}">${contagem[n]} fotos</option>`).join('');
+    Clio.$('lista-pessoas').innerHTML = nomes.map((n) => `<option value="${n}">${Clio.formatarNumero(contagem[n])} fotos</option>`).join('');
     Clio.$('filtro-pessoa').disabled = !nomes.length;
     Clio.$('filtro-pessoa').placeholder = nomes.length ? 'Pessoa' : 'Sem pessoas';
     this._nomesPessoas = nomes;
