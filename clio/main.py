@@ -31,6 +31,7 @@ from clio.config import HOST, PASTA_DADOS, PASTA_WEB, PORTA
 URL = f"http://127.0.0.1:{PORTA}/app/"
 TITULO = "Clio"                    # a segunda abertura acha a janela por ele
 ID_APP_WINDOWS = "Nordware.Clio"   # agrupa a janela na barra de tarefas com ícone próprio
+CLASSE_MINIATURA = "Windows.Internal.Shell.TabProxyWindow"   # do Explorer, ver `_janela_existente`
 ESPERA_SERVIDOR_S = 2              # ao fechar a janela, quanto o servidor tem para parar sozinho
 NOME_INSTANCIA = "Clio"            # mutex Local\Nordware.Clio: marca "CLIO aberta" enquanto o processo vive
 ESPERA_JANELA_S = 60               # segunda abertura: quanto espera a janela da primeira aparecer
@@ -64,14 +65,26 @@ def _servidor() -> uvicorn.Server:
     return servidor
 
 
-def _definir_icone(titulo: str) -> None:
+def _janela_existente() -> int:
+    """hwnd da janela com o título, 0 se não houver. Só o título não basta: o Explorer guarda
+    miniaturas da barra de tarefas com o título de janelas que já fecharam (2026-12-27)."""
+    user32 = ctypes.windll.user32
+    hwnd, classe = 0, ctypes.create_unicode_buffer(256)
+    while hwnd := user32.FindWindowExW(None, hwnd, None, TITULO):
+        user32.GetClassNameW(hwnd, classe, len(classe))
+        if classe.value != CLASSE_MINIATURA:
+            return hwnd
+    return 0
+
+
+def _definir_icone() -> None:
     """Ícone da janela e da barra de tarefas a partir de `clio/web/icone.ico`,
     se existir (o emblema da CLIO ainda vai ser criado)."""
     icone = PASTA_WEB / "icone.ico"
     if not icone.exists():
         return
     user32 = ctypes.windll.user32
-    hwnd = user32.FindWindowW(None, titulo)
+    hwnd = _janela_existente()
     if not hwnd:
         return
     for tamanho, tipo in ((16, 0), (32, 1)):   # ICON_SMALL, ICON_BIG
@@ -85,7 +98,7 @@ def _focar_janela_existente() -> bool:
     primeira pode ter acabado de ser lançada e a janela ainda não existir."""
     user32 = ctypes.windll.user32
     limite = time.time() + ESPERA_JANELA_S
-    while not (hwnd := user32.FindWindowW(None, TITULO)):
+    while not (hwnd := _janela_existente()):
         if time.time() >= limite:
             return False
         time.sleep(0.2)
@@ -102,12 +115,11 @@ def _abrir_janela(servidor: uvicorn.Server) -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID_APP_WINDOWS)
     except (AttributeError, OSError):
         pass
-    titulo = TITULO
-    janela = webview.create_window(titulo, html=_CARREGANDO, width=1440, height=900, min_size=(1000, 640),
+    janela = webview.create_window(TITULO, html=_CARREGANDO, width=1440, height=900, min_size=(1000, 640),
                                    background_color="#0d0d0f", text_select=True)
 
     def _quando_abrir():
-        _definir_icone(titulo)
+        _definir_icone()
         limite = time.time() + 60
         while not servidor.started and time.time() < limite:
             time.sleep(0.05)

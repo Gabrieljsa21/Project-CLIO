@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.51.3] - 2026-12-27
+
+### Corrigido
+- **Abrir de novo não trazia a janela para a frente**, e o ícone às vezes ficava o genérico: o Windows guarda miniaturas de janelas da CLIO já fechadas, com o mesmo título, e uma delas era pega no lugar da janela.
+
 ## [0.51.2] - 2026-12-26
 
 ### Corrigido
