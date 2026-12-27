@@ -243,6 +243,10 @@ Toda abertura chamava `/api/vigiar`, que zerava os cards e refazia a análise co
 
 A API devolve o número cru e a página o escreve com `Clio.formatarNumero(valor, casas)` (`clio/web/js/util.js`): ponto a cada 3 casas e vírgula no decimal. Nenhum outro arquivo usa `toFixed`; o `tests/test_numeros.py` confere.
 
+## Tudo cabe na largura (0.51.2, 2026-12-26)
+
+Da largura de 375 px à janela maximizada, nenhuma tela rola para o lado. O `body` quebra palavra comprida (`overflow-wrap: anywhere`), fileira de botões e de fotos usa `flex-wrap`, e nome com reticências leva o texto inteiro no `title`. Abaixo de 720 px, o cabeçalho das janelas põe título e Fechar na primeira linha e o resto na de baixo.
+
 ## Pendências
 
 Ver `docs/TODO.md`.

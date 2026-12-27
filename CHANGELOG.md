@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.51.2] - 2026-12-26
+
+### Corrigido
+- **Nada rola para o lado:** na comparação, a fileira de fotos de um grupo grande passa para a linha de baixo. Em Duplicatas, um grupo com muitas cópias espremia o texto até uma letra por linha.
+- **Nomes com reticências** de jogo, coleção e aniversariante mostram o nome inteiro ao passar o mouse.
+- **Fotos cortadas ao meio** na ponta das sugestões de evento e aniversário: agora só aparecem as que cabem inteiras.
+- **Tela estreita (celular):** o Fechar das janelas fica sempre à vista, os botões passam para a linha de baixo e a lista de jogos dos Prints fica em cima das fotos.
+
 ## [0.51.1] - 2026-12-26
 
 ### Corrigido

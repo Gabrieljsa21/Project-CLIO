@@ -610,7 +610,7 @@ Clio.colecoes = {
       const fotos = this.fotosDoEvento(e);
       return `<div class="col-ladrilho pessoa" data-chave="${e.pessoa}">
         <div class="col-capa">${this.capa(fotos)}</div>
-        <div class="col-texto"><strong>${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${Clio.formatarNumero(fotos.length)} fotos</small></div></div>`;
+        <div class="col-texto"><strong title="${e.pessoa.replace(/"/g, '&quot;')}">${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${Clio.formatarNumero(fotos.length)} fotos</small></div></div>`;
     }).join('')}</div>` : '';
     if (pendentes.length) {
       const nomes = [...new Set(Clio.itens.flatMap((i) => i.pessoas || []))].sort();
@@ -661,7 +661,7 @@ Clio.colecoes = {
   ladrilho(chave, itens, legenda, tipo) {
     return `<div class="col-ladrilho ${tipo}" data-chave="${chave}">
       <div class="col-capa">${this.capa(itens)}</div>
-      <div class="col-texto"><strong>${chave}</strong><small>${legenda}</small></div></div>`;
+      <div class="col-texto"><strong title="${chave.replace(/"/g, '&quot;')}">${chave}</strong><small>${legenda}</small></div></div>`;
   },
 
   /* Eventos de outros anos em que a turma da coleção aparece junta. */

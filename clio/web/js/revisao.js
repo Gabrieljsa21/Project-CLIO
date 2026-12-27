@@ -194,7 +194,7 @@ Clio.revisao = {
     const jogos = this.jogos();
     const todos = jogos.reduce((s, [, n]) => s + n, 0);
     const botao = (valor, nome, n) => `<button class="rev-jogo ${(this.jogo || '') === valor ? 'ativo' : ''}" data-jogo="${valor.replace(/"/g, '&quot;')}">
-        <span>${nome}</span><small>${Clio.formatarNumero(n)}</small></button>`;
+        <span title="${nome.replace(/"/g, '&quot;')}">${nome}</span><small>${Clio.formatarNumero(n)}</small></button>`;
     return `<aside class="rev-jogos">${botao('', 'Todos', todos)}${jogos.map(([j, n]) => botao(j, j, n)).join('')}</aside>`;
   },
 
