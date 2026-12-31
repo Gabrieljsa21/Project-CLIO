@@ -64,7 +64,7 @@ def test_leituras_seguem_durante_a_conferencia(tmp_path, monkeypatch):
     analise = app.state.analise
     monkeypatch.setattr(type(analise), "rodando", property(lambda _: True))
     analise.raiz = tmp_path
-    cliente = TestClient(app)
+    cliente = TestClient(app, base_url="http://127.0.0.1")
 
     analise.fase = "lendo"                     # o banco ainda tem a última distribuição
     assert cliente.get("/api/revisao-resumo").status_code == 200

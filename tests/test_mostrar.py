@@ -12,7 +12,7 @@ def test_mostrar_na_pasta_abre_o_explorer(tmp_path, monkeypatch):
     arquivo.write_bytes(b"x")
     app.state.banco.executar("INSERT INTO arquivos (id, caminho, raiz, nome, tamanho, mtime, tipo) VALUES (1, ?, ?, ?, 1, 0, 'video')",
                              (str(arquivo), str(tmp_path), arquivo.name))
-    cliente = TestClient(app)
+    cliente = TestClient(app, base_url="http://127.0.0.1")
     assert cliente.post("/api/mostrar/1").status_code == 200
     assert chamadas == [f'explorer /select,"{arquivo}"']
     assert arquivo.is_file()                                  # o arquivo fica onde está
@@ -23,7 +23,7 @@ def test_mostrar_na_pasta_abre_o_explorer(tmp_path, monkeypatch):
 def test_criar_categoria_propria(tmp_path):
     from clio import categorias
     try:
-        cliente = TestClient(api.criar_app(tmp_path / "clio.db"))
+        cliente = TestClient(api.criar_app(tmp_path / "clio.db"), base_url="http://127.0.0.1")
         r = cliente.post("/api/categorias", json={"nome": "  Desenhos ", "grupo": "utilitarios"})
         assert r.status_code == 200 and r.json()["id"] == "u_desenhos"
         nomes = [c["nome"] for c in cliente.get("/api/catalogo").json()["categorias"]]

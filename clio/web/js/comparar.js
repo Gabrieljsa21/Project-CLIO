@@ -125,7 +125,7 @@ Clio.comparar = {
             <span${destaque('resolucao')}>${i.largura && i.altura ? `${i.largura}×${i.altura}` : 'Sem resolução'}</span>
             <span${destaque('tamanho')}>${i.tamanho ? Clio.formatarBytes(i.tamanho) : ''}${data ? ` · ${data}` : ''}</span>
             <span${destaque('origem')}>${i.origem}</span>
-            <span class="dup-nome" title="${i.nome.replace(/"/g, '&quot;')}">${i.nome}</span>
+            <span class="dup-nome" title="${Clio.esc(i.nome)}">${Clio.esc(i.nome)}</span>
           </div>
         </div>`;
       }).join('');

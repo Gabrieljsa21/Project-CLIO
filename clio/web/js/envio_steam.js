@@ -18,8 +18,8 @@ Clio.envioSteam = {
         <button class="fechar" data-fechar>×</button>
       </div>
       <div class="modal-corpo envio-steam">
-        <p class="envio-resumo">${Clio.formatarNumero(this.itens.length)} prints de <b>${jogo}</b></p>
-        <input id="envio-busca" class="aniv-nome envio-busca" value="${jogo.replace(/"/g, '&quot;')}"
+        <p class="envio-resumo">${Clio.formatarNumero(this.itens.length)} prints de <b>${Clio.esc(jogo)}</b></p>
+        <input id="envio-busca" class="aniv-nome envio-busca" value="${Clio.esc(jogo)}"
                placeholder="Jogo, link da loja ou appid" title="Jogo\nAceita o nome, o link da loja (store.steampowered.com/app/...) ou o appid.">
         <div id="envio-resultados" class="envio-resultados"></div>
         <div id="envio-estado" class="envio-estado"></div>
@@ -48,7 +48,7 @@ Clio.envioSteam = {
     try { jogos = (await Clio.api(`/api/steam/buscar?termo=${encodeURIComponent(termo)}`)).jogos; } catch { /* sem internet */ }
     if (!Clio.$('envio-resultados')) return;
     alvo.innerHTML = jogos.length ? jogos.map((j, n) => `
-      <label class="envio-opcao"><input type="radio" name="envio-jogo" value="${n}"> ${j.nome} <small>${j.appid}</small></label>`).join('')
+      <label class="envio-opcao"><input type="radio" name="envio-jogo" value="${n}"> ${Clio.esc(j.nome)} <small>${j.appid}</small></label>`).join('')
       : '<small>Nada encontrado. Cole o link da loja do jogo.</small>';
     alvo.querySelectorAll('input[name="envio-jogo"]').forEach((r) => r.addEventListener('change', () => {
       this.escolhido = jogos[Number(r.value)];
@@ -81,10 +81,10 @@ Clio.envioSteam = {
         <div class="modal-topo"><h2>Prints na Steam</h2><button class="fechar" data-fechar>×</button></div>
         <div class="modal-corpo comp-fim">
           <div class="comp-fim-numero">${Clio.formatarNumero(r.enviados)}</div>
-          <div>prints em ${this.escolhido.nome}${r.pulados ? ` · ${r.pulados} já estavam lá` : ''}</div>
+          <div>prints em ${Clio.esc(this.escolhido.nome)}${r.pulados ? ` · ${r.pulados} já estavam lá` : ''}</div>
           <ol class="envio-passos">
             <li>Abra a Steam</li>
-            <li>Biblioteca → ${this.escolhido.nome} → Prints</li>
+            <li>Biblioteca → ${Clio.esc(this.escolhido.nome)} → Prints</li>
             <li>Selecione todos e clique em Enviar</li>
           </ol>
         </div>

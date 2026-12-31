@@ -267,7 +267,13 @@ class Analise:
         def avancar():
             self.feito += 1
 
-        return sum(takeout_zip.importar(z, raiz, self.banco, avancar) for z in zips)
+        novos = 0
+        for z in zips:
+            try:
+                novos += takeout_zip.importar(z, raiz, self.banco, avancar)
+            except takeout_zip.ZipSuspeito as erro:   # os outros ZIPs e a análise seguem
+                log.warning("%s não foi importado: %s", z.name, erro)
+        return novos
 
     def _esquecer_removidos(self, raiz: Path, arquivos: list[Path]) -> int:
         existentes = {str(c) for c in arquivos}

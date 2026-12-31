@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-31
+
+### Segurança
+- **Só a janela do programa usa o servidor local:** um pedido vindo de outra página aberta no navegador, ou com outro endereço no cabeçalho, agora é recusado (403).
+- **ZIP do Takeout conferido antes de abrir:** se algum arquivo do pacote apontar para fora da pasta de destino, o ZIP inteiro é recusado e nada é extraído.
+- **Nomes de arquivo, álbum e jogo** aparecem na tela sempre como texto, mesmo com símbolos de HTML; a página também só roda os scripts dela (CSP).
+
+### Interno
+- Componente `guarda-local` v1 da GAIA (`clio/guarda_local.py`), com teste.
+
 ## [0.52.0] - 2026-12-31
 
 ### Adicionado
