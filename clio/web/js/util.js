@@ -19,6 +19,9 @@ Clio.visiveis = function () {
 
 Clio.$ = (id) => document.getElementById(id);
 
+/* Texto que vem de fora (nome de arquivo, álbum, jogo, pessoa) antes de entrar no HTML. */
+Clio.esc = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 /* Abre o Explorer com o arquivo selecionado; não mexe no arquivo. */
 Clio.mostrarNaPasta = async function (id) {
   try { await Clio.api(`/api/mostrar/${id}`, { method: 'POST' }); } catch (erro) { Clio.aviso(erro.message, 'erro'); }

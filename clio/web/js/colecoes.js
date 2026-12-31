@@ -59,7 +59,7 @@ Clio.colecoes = {
       ${this.daAgenda.map((e, n) => `
       <div class="col-evento agenda-evento" data-n="${n}">
         <div class="col-evento-topo">
-          <strong>${e.titulo}</strong>
+          <strong>${Clio.esc(e.titulo)}</strong>
           <small>${datas(e.dias)} · ${Clio.formatarNumero(e.fotos)} fotos</small>
           <span class="espaco"></span>
           <button class="bt" data-incluir="0">Ignorar</button>
@@ -196,7 +196,7 @@ Clio.colecoes = {
     const partes = [`<a data-nivel="0">Coleções</a>`];
     this.caminho.forEach((parte, n) => partes.push(n === this.caminho.length - 1
       ? `<span>${parte}</span>` : `<a data-nivel="${n + 1}">${parte}</a>`));
-    const pessoa = Clio.filtro.pessoa ? `<span class="col-pessoa">· ${Clio.filtro.pessoa}</span>` : '';
+    const pessoa = Clio.filtro.pessoa ? `<span class="col-pessoa">· ${Clio.esc(Clio.filtro.pessoa)}</span>` : '';
     return partes.join('<i>›</i>') + pessoa;
   },
 
@@ -221,7 +221,7 @@ Clio.colecoes = {
       corpo += this.secaoAgenda();
       if ((this.ocultas || []).length) {
         corpo += `<details class="col-ocultas"><summary>Ocultas (${Clio.formatarNumero(this.ocultas.length)})</summary>
-          ${this.ocultas.map((c, n) => `<div class="col-oculta"><span>${c.nome}</span><small>${Clio.formatarNumero(c.fotos)} fotos</small>
+          ${this.ocultas.map((c, n) => `<div class="col-oculta"><span>${Clio.esc(c.nome)}</span><small>${Clio.formatarNumero(c.fotos)} fotos</small>
             <button class="bt" data-mostrar="${n}">Mostrar</button></div>`).join('')}</details>`;
       }
     } else if (!ano) {
@@ -332,7 +332,7 @@ Clio.colecoes = {
     const titulo = document.querySelector('.col-migalhas');
     const originais = this.info[colecao].originais;
     titulo.innerHTML = `<a data-nivel="0">Coleções</a><i>›</i>
-      <input class="col-nome" value="${colecao.replace(/"/g, '&quot;')}" title="Renomear\n- Enter: salva\n- Esc: cancela\n- Vazio: volta ao nome do álbum">`;
+      <input class="col-nome" value="${Clio.esc(colecao)}" title="Renomear\n- Enter: salva\n- Esc: cancela\n- Vazio: volta ao nome do álbum">`;
     titulo.querySelector('[data-nivel]').addEventListener('click', () => this.ir([]));
     const campo = titulo.querySelector('.col-nome');
     campo.focus();
@@ -406,7 +406,7 @@ Clio.colecoes = {
     }
     this.listaAtual = itens;
     return `<div class="grade">${itens.map((i, n) => `
-      <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
+      <div class="miniatura" data-n="${n}" title="${Clio.esc(i.nome)}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
   },
 
   /* Fotos da biblioteca parecidas com as da coleção (pedido do usuário,
@@ -480,7 +480,7 @@ Clio.colecoes = {
       const itens = (grupos[jogo] || []).sort((a, b) => (a.data_foto || 0) - (b.data_foto || 0));
       this.listaAtual = itens;
       return `<div class="grade">${itens.map((i, n) => `
-        <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
+        <div class="miniatura" data-n="${n}" title="${Clio.esc(i.nome)}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
     }
     if (this.sugJogos === null) this.carregarJogos();
     const nomes = Object.keys(grupos).sort((a, b) => (a === this.SEM_JOGO) - (b === this.SEM_JOGO) || grupos[b].length - grupos[a].length);
@@ -490,11 +490,11 @@ Clio.colecoes = {
     if (sugestoes.length) {
       html += `<h3 class="col-sub">Para confirmar
           <span class="info" title="# Sugestões de jogo\nÁlbuns do Google feitos de prints e prints parecidos com os de um jogo já conhecido. Edite o nome se precisar.">ⓘ</span></h3>
-        <datalist id="lista-jogos">${nomes.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">`).join('')}</datalist>
+        <datalist id="lista-jogos">${nomes.map((n) => `<option value="${Clio.esc(n)}">`).join('')}</datalist>
         ${sugestoes.map((s, n) => `
         <div class="col-evento jogo-sugestao" data-n="${n}">
           <div class="col-evento-topo">
-            <input class="aniv-nome jogo-nome" list="lista-jogos" value="${s.jogo.replace(/"/g, '&quot;')}">
+            <input class="aniv-nome jogo-nome" list="lista-jogos" value="${Clio.esc(s.jogo)}">
             <small>${Clio.formatarNumero(s.fotos)} ${s.fonte === 'album' ? 'fotos do álbum' : 'prints parecidos'}</small>
             <span class="espaco"></span>
             <button class="bt" data-jogo="nao">Não é jogo</button>
@@ -602,21 +602,21 @@ Clio.colecoes = {
       const itens = doAno.filter((e) => e.status === 'confirmado' && e.pessoa === pessoa).flatMap((e) => this.fotosDoEvento(e));
       this.listaAtual = itens;
       return `<div class="grade">${itens.map((i, n) => `
-        <div class="miniatura" data-n="${n}" title="${i.nome}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
+        <div class="miniatura" data-n="${n}" title="${Clio.esc(i.nome)}">${i.miniatura ? `<img src="/api/miniatura/${i.id}" loading="lazy" alt="">` : '<div class="falso"></div>'}</div>`).join('')}</div>`;
     }
     const confirmados = doAno.filter((e) => e.status === 'confirmado');
     const pendentes = doAno.filter((e) => e.status !== 'confirmado');
     let html = confirmados.length ? `<div class="col-grade">${confirmados.map((e) => {
       const fotos = this.fotosDoEvento(e);
-      return `<div class="col-ladrilho pessoa" data-chave="${e.pessoa}">
+      return `<div class="col-ladrilho pessoa" data-chave="${Clio.esc(e.pessoa)}">
         <div class="col-capa">${this.capa(fotos)}</div>
-        <div class="col-texto"><strong title="${e.pessoa.replace(/"/g, '&quot;')}">${e.pessoa}</strong><small>${this.dataCurta(e.dias[0])} · ${Clio.formatarNumero(fotos.length)} fotos</small></div></div>`;
+        <div class="col-texto"><strong title="${Clio.esc(e.pessoa)}">${Clio.esc(e.pessoa)}</strong><small>${this.dataCurta(e.dias[0])} · ${Clio.formatarNumero(fotos.length)} fotos</small></div></div>`;
     }).join('')}</div>` : '';
     if (pendentes.length) {
       const nomes = [...new Set(Clio.itens.flatMap((i) => i.pessoas || []))].sort();
       html += `<h3 class="col-sub">Para confirmar
           <span class="info" title="# Aniversários\nDias com bolo nas fotos ou perto de um aniversário já confirmado. O nome sugerido vem das pessoas marcadas no dia.">ⓘ</span></h3>
-        <datalist id="lista-aniversariantes">${nomes.map((n) => `<option value="${n}">`).join('')}</datalist>
+        <datalist id="lista-aniversariantes">${nomes.map((n) => `<option value="${Clio.esc(n)}">`).join('')}</datalist>
         ${pendentes.map((e) => `
         <div class="col-evento aniv-evento" data-chave="${e.chave}">
           <div class="col-evento-topo">
@@ -627,7 +627,7 @@ Clio.colecoes = {
             <button class="bt" data-status="nao_e">Não é</button>
             <button class="bt principal" data-status="confirmado">Confirmar</button>
           </div>
-          ${(e.agenda || []).length ? `<div class="aniv-agenda">Agenda: ${e.agenda.map((n) => `<button class="aniv-chip" data-nome="${n.replace(/"/g, '&quot;')}">${n}</button>`).join('')}</div>` : ''}
+          ${(e.agenda || []).length ? `<div class="aniv-agenda">Agenda: ${e.agenda.map((n) => `<button class="aniv-chip" data-nome="${Clio.esc(n)}">${Clio.esc(n)}</button>`).join('')}</div>` : ''}
           <div class="col-evento-fotos">${e.amostra.map((id) => `<img src="/api/miniatura/${id}" loading="lazy" alt="">`).join('')}</div>
         </div>`).join('')}`;
     }
@@ -661,7 +661,7 @@ Clio.colecoes = {
   ladrilho(chave, itens, legenda, tipo) {
     return `<div class="col-ladrilho ${tipo}" data-chave="${chave}">
       <div class="col-capa">${this.capa(itens)}</div>
-      <div class="col-texto"><strong title="${chave.replace(/"/g, '&quot;')}">${chave}</strong><small>${legenda}</small></div></div>`;
+      <div class="col-texto"><strong title="${Clio.esc(chave)}">${Clio.esc(chave)}</strong><small>${legenda}</small></div></div>`;
   },
 
   /* Eventos de outros anos em que a turma da coleção aparece junta. */

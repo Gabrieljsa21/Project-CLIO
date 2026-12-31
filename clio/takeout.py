@@ -52,6 +52,19 @@ def membros_de_fotos(arquivo_zip: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo
             if not info.is_dir() and (relativo := _destino_relativo(info.filename))]
 
 
+class ZipSuspeito(ValueError):
+    """O ZIP tem arquivo que sairia da pasta de destino; nada dele é importado."""
+
+
+def _dentro(base: Path, relativo: str) -> Path:
+    """`base / relativo`, ou ZipSuspeito se `..`, unidade ou caminho absoluto levar para fora de `base`.
+    O ZIP vem de Downloads, onde qualquer site consegue deixar um arquivo com o nome certo."""
+    destino = base / relativo
+    if ":" in relativo or not destino.resolve().is_relative_to(base.resolve()):
+        raise ZipSuspeito(f"arquivo fora da pasta de destino: {relativo[:120]!r}")
+    return destino
+
+
 def importar(zip_caminho: Path, biblioteca: Path, banco: Banco, ao_avancar=None) -> int:
     """Extrai as fotos de um ZIP para a biblioteca. Devolve quantos arquivos
     novos foram gravados. `ao_avancar()` é chamado a cada arquivo lido."""
@@ -59,7 +72,11 @@ def importar(zip_caminho: Path, biblioteca: Path, banco: Banco, ao_avancar=None)
     novos = 0
     privada_usada = False
     with zipfile.ZipFile(zip_caminho) as arquivo_zip:
-        for info, relativo in membros_de_fotos(arquivo_zip):
+        membros = membros_de_fotos(arquivo_zip)
+        for _info, relativo in membros:   # tudo conferido antes de gravar o primeiro
+            _dentro(destino_base, relativo)
+            _dentro(biblioteca / estrutura.PASTA_PRIVADA, relativo.partition("/")[2])
+        for info, relativo in membros:
             primeira, _, resto = relativo.partition("/")
             tipo = estrutura.destino_takeout(primeira)
             if tipo == "lixeira" or not resto and tipo != "normal":
@@ -67,10 +84,10 @@ def importar(zip_caminho: Path, biblioteca: Path, banco: Banco, ao_avancar=None)
                     ao_avancar()
                 continue   # fotos já apagadas no Google Fotos
             if tipo == "privado":
-                destino = biblioteca / estrutura.PASTA_PRIVADA / resto
+                destino = _dentro(biblioteca / estrutura.PASTA_PRIVADA, resto)
                 privada_usada = True
             else:
-                destino = destino_base / relativo
+                destino = _dentro(destino_base, relativo)
             if destino.exists() and destino.stat().st_size == info.file_size:
                 if ao_avancar:
                     ao_avancar()

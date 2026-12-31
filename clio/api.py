@@ -21,6 +21,7 @@ from clio.banco import Banco
 from clio import categorias
 from clio.categorias import POR_ID, catalogo_publico
 from clio.config import CAMINHO_BANCO, NOME_PASTA_SAIDA, PASTA_DADOS, PASTA_WEB
+from clio.guarda_local import GuardaASGI
 from clio.ia import Clip
 from clio.organizar import Organizador
 from clio.seletor import escolher_pasta
@@ -137,6 +138,7 @@ def _validar_pasta(caminho: str) -> Path:
 
 def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
     app = FastAPI(title="CLIO", version=__version__)
+    app.add_middleware(GuardaASGI)   # página de fora não lê nem comanda o servidor local
     banco = Banco(caminho_banco)
     analise = Analise(banco, Clip())
     organizador = Organizador(banco)
@@ -715,6 +717,10 @@ def criar_app(caminho_banco: Path = CAMINHO_BANCO) -> FastAPI:
             log_api.info("%s %s -> %d em %.0f ms", request.method, caminho, resposta.status_code, ms)
         if request.url.path.startswith("/app"):
             resposta.headers["Cache-Control"] = "no-cache"
+            # Título de álbum compartilhado e nome de arquivo vêm de fora: sem isto, HTML num deles viraria
+            # script com acesso à API. `unsafe-eval` é do `evaluate_js` do pywebview.
+            resposta.headers["Content-Security-Policy"] = ("script-src 'self' 'unsafe-eval'; object-src 'none'; "
+                                                           "base-uri 'none'")
         return resposta
 
     app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")

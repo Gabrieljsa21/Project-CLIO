@@ -38,7 +38,7 @@ Clio.googleFotos = {
 
   async carregar(marcarTudo = false) {
     try { this.dados = await Clio.api('/api/google'); } catch (erro) {
-      if (this.aberto()) Clio.$('goo-corpo').innerHTML = `<p class="nuvem-erro">${erro.message}</p>`;
+      if (this.aberto()) Clio.$('goo-corpo').innerHTML = `<p class="nuvem-erro">${Clio.esc(erro.message)}</p>`;
       return;
     }
     this.tarefa = this.dados.tarefa;
@@ -103,7 +103,7 @@ Clio.googleFotos = {
           Fica em <b>${fica}</b>${aviso} <small>${n(itens.length)}</small></label>
         <div class="grade">${itens.map((i) => `
           <div class="miniatura goo-item ${this.marcadas.has(i.media_key) ? 'marcada' : ''}" data-chave="${i.media_key}"
-               title="# ${i.titulo}${i.motivo ? `\n${i.motivo}` : ''}">
+               title="# ${Clio.esc(i.titulo)}${i.motivo ? `\n${Clio.esc(i.motivo)}` : ''}">
             <img src="/api/google/miniatura?caminho=${encodeURIComponent(i.caminho)}" loading="lazy" alt="">
             ${i.situacao === 'falha' ? '<span class="goo-selo falha">Falhou</span>' : ''}
           </div>`).join('')}</div></section>`;
@@ -131,7 +131,7 @@ Clio.googleFotos = {
     // botão Entrar só aparece depois dela (antes, um clique nesse intervalo
     // era recusado sem aviso visível).
     if (t.fase === 'conferindo' || (!t.conta && t.fase === 'parada' && !t.erro)) return '<span class="goo-ext">Conferindo a conta do Google...</span>';
-    if (t.conta && t.conta.logado) return `<span class="goo-ext ok" title="Google conectado\nPelo Chrome próprio da CLIO.">Google: ${t.conta.conta || 'conectado'}</span>`;
+    if (t.conta && t.conta.logado) return `<span class="goo-ext ok" title="Google conectado\nPelo Chrome próprio da CLIO.">Google: ${Clio.esc(t.conta.conta || 'conectado')}</span>`;
     return `<button class="bt" id="goo-entrar">Entrar no Google</button>
       <span class="info" title="# Entrar no Google\nAbre um Chrome só da CLIO. Entre na sua conta e feche a janela; o login fica guardado, e ela passa a apagar em segundo plano.">ⓘ</span>`;
   },
@@ -271,7 +271,7 @@ Clio.googleLado = {
       rodape.innerHTML = `<span class="espaco"></span>${fechar}`;
     } else if (!t.plano) {
       const semLogin = t.erro && /Entre no Google/.test(t.erro);
-      Clio.$('gal-corpo').innerHTML = `<p class="goo-vazio">${t.erro ? (semLogin ? 'Entre no Google para conferir.' : `<span class="nuvem-erro">${t.erro}</span>`) : (t.ultimo && t.ultimo.acao === 'sincronizar' ? 'Sincronizado.' : 'Tudo em dia no Google Fotos.')}</p>`;
+      Clio.$('gal-corpo').innerHTML = `<p class="goo-vazio">${t.erro ? (semLogin ? 'Entre no Google para conferir.' : `<span class="nuvem-erro">${Clio.esc(t.erro)}</span>`) : (t.ultimo && t.ultimo.acao === 'sincronizar' ? 'Sincronizado.' : 'Tudo em dia no Google Fotos.')}</p>`;
       rodape.innerHTML = `${semLogin ? '<button class="bt" id="gal-entrar">Entrar no Google</button>' : ''}<span class="espaco"></span>${fechar}
         <button class="bt principal" id="gal-conferir">Conferir de novo</button>`;
     } else {
@@ -285,8 +285,8 @@ Clio.googleLado = {
     const n = Clio.formatarNumero;
     const p = this.tarefa.plano;
     const linhas = p.albuns.map((a, i) => `
-      <label class="gal-album" title="${a.nome}"><input type="checkbox" data-i="${i}" ${this.marcados.has(a.nome) ? 'checked' : ''}>
-        <span class="gal-nome">${a.nome}</span>${a.existe ? '' : '<span class="gal-novo">novo</span>'}
+      <label class="gal-album" title="${Clio.esc(a.nome)}"><input type="checkbox" data-i="${i}" ${this.marcados.has(a.nome) ? 'checked' : ''}>
+        <span class="gal-nome">${Clio.esc(a.nome)}</span>${a.existe ? '' : '<span class="gal-novo">novo</span>'}
         <small>${a.adicionar ? `+${n(a.adicionar)}` : ''}${a.adicionar && a.sem_google ? ' · ' : ''}${a.sem_google ? `${n(a.sem_google)} fora do Google` : ''}</small></label>`).join('');
     const e = p.enviar;
     const opcao = (chave, rotulo, info) => e[chave].n ? `

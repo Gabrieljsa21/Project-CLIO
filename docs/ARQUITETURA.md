@@ -258,3 +258,7 @@ Da largura de 375 px à janela maximizada, nenhuma tela rola para o lado. O `bod
 ## Pendências
 
 Ver `docs/TODO.md`.
+
+## Segurança (0.52.1)
+
+Escutar em `127.0.0.1` não basta: uma página qualquer aberta no navegador do PC também alcança a porta. O componente `guarda-local` (`clio/guarda_local.py`, fonte na GAIA) confere cada pedido antes da rota: `Host` tem de ser `127.0.0.1`, `localhost` ou `[::1]`; `Origin`, quando vem, tem de ser a própria página; e `Sec-Fetch-Site` de outra origem é recusado. Programa local não manda esses dois últimos e passa. Resposta da recusa: 403 com JSON. Em `takeout.py`, `_dentro` resolve cada caminho do ZIP e o compara com o destino antes de extrair. Na tela, texto que vem de arquivo passa por `Clio.esc` quando entra em `innerHTML`.

@@ -100,7 +100,7 @@ Clio.nuvemSteam = {
       </div>
       <table class="nuvem-tabela">
         <thead><tr><th>Jogo</th><th>Na nuvem</th><th>No HD</th><th>Só na nuvem</th></tr></thead>
-        <tbody>${r.jogos.map((j) => `<tr><td>${j.jogo}</td><td>${n(j.total)}</td><td>${n(this.noHd(j))}</td>
+        <tbody>${r.jogos.map((j) => `<tr><td>${Clio.esc(j.jogo)}</td><td>${n(j.total)}</td><td>${n(this.noHd(j))}</td>
           <td class="${j.nuvem ? 'falta' : ''}">${n(j.nuvem)}</td></tr>`).join('')}</tbody>
       </table>
       <div class="nuvem-rodinha">
@@ -139,7 +139,7 @@ Clio.nuvemSteam = {
       </div>
       <p class="nuvem-aviso">${soDescartadas ? 'Apaga da Steam Cloud as capturas excluídas na CLIO.' : 'Apaga da Steam Cloud todas as capturas que já têm cópia no HD.'} As cópias no HD ficam. Não dá para desfazer.</p>
       <div class="nuvem-jogos">${jogos.map((j) => `
-        <label class="envio-opcao"><input type="checkbox" value="${j.appid}" checked> ${j.jogo}
+        <label class="envio-opcao"><input type="checkbox" value="${j.appid}" checked> ${Clio.esc(j.jogo)}
           ${j.publicas ? `<span class="nuvem-publica" title="Públicas\nVisíveis no seu perfil da Steam.">${n(j.publicas)} públicas</span>` : ''}
           <small>${n(conta(j))}</small></label>`).join('')}</div>`;
     Clio.$('nuvem-corpo').querySelectorAll('input[name="nuvem-modo"]').forEach((opcao) => opcao.addEventListener('change', () =>
