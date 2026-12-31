@@ -77,6 +77,7 @@ foto ampliada das coleções. A correção fica no banco e vale nas próximas an
 - **Neste dia**: primeiro ladrilho de Coleções, com as fotos de hoje em anos anteriores separadas por ano. Só pessoas, momentos e lugares.
 - **Melhores**: em páginas com 40 fotos ou mais, mostra só as 20 melhores (nítidas, olhos abertos, boa luz), espalhadas pelo evento. Clicar de novo volta para todas.
 - Coleção de evento que se repete mostra "Talvez seja ...": dias de outros anos com 3+ pessoas da turma juntas. "É ..." põe o dia inteiro na coleção; "Não é" esconde.
+- **No celular:** peça à GAIA, na Conversa, as mídias de um evento ("me manda as fotos da RDPA 2025"). Ela procura nas coleções e na agenda, com a CLIO aberta ou fechada, e mostra tudo numa pasta só. Coleção oculta não aparece.
 
 ## Aniversários
 

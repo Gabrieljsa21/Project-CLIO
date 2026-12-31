@@ -242,6 +242,16 @@ class Banco:
             self.conexao.commit()
         self.lock = threading.Lock()
 
+    @classmethod
+    def so_leitura(cls, caminho: Path) -> "Banco":
+        """Conexão que não grava nada, nem o esquema: a consulta da GAIA roda noutro
+        processo, com a CLIO aberta ou fechada (`consulta.py`)."""
+        banco = cls.__new__(cls)
+        banco.conexao = sqlite3.connect(f"{caminho.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False, timeout=15)
+        banco.conexao.row_factory = sqlite3.Row
+        banco.lock = threading.Lock()
+        return banco
+
     def _carregar_parecidas(self) -> None:
         """Uma vez: etiqueta as fotos mantidas em todas as revisões de quase
         iguais já feitas, na ordem em que foram decididas (a última manda)."""

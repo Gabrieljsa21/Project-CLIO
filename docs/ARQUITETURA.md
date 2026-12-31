@@ -10,6 +10,7 @@ clio/
   main.py           ponto de entrada (uvicorn)
   registro.py       log no padrão do ecossistema (%LOCALAPPDATA%\Ecossistema\CLIO\Logs)
   api.py            rotas /api/* e a interface em /app/
+  consulta.py       mídias de um evento em JSON, para a GAIA (processo à parte, só leitura)
   config.py         caminhos, porta e limiares de classificação
   categorias.py     catálogo único de grupos e categorias (backend + interface)
   banco.py          SQLite: tabela arquivos (1 linha por arquivo) e operacoes (desfazer)
@@ -246,6 +247,13 @@ A API devolve o número cru e a página o escreve com `Clio.formatarNumero(valor
 ## Tudo cabe na largura (0.51.2, 2026-12-26)
 
 Da largura de 375 px à janela maximizada, nenhuma tela rola para o lado. O `body` quebra palavra comprida (`overflow-wrap: anywhere`), fileira de botões e de fotos usa `flex-wrap`, e nome com reticências leva o texto inteiro no `title`. Abaixo de 720 px, o cabeçalho das janelas põe título e Fechar na primeira linha e o resto na de baixo.
+
+## Consulta de evento pela GAIA (0.52.0)
+
+- **Processo à parte, sem rota.** O servidor da CLIO só existe com a janela aberta, e o pedido vem do celular, quase sempre com ela fechada. `python -m clio.consulta '{"evento", "inicio", "fim"}'` responde em JSON em poucos segundos nos dois casos.
+- **Só leitura.** `Banco.so_leitura` abre o SQLite com `mode=ro`, sem criar tabela nem migrar. O erro sai só com o tipo, porque o texto dele poderia trazer nome ou caminho.
+- A busca vai das coleções (com os nomes que você deu) para a agenda exportada. Dois ou mais que servem voltam em `candidatos`, e quem pergunta é a GAIA. Só com o período, ficam de fora prints, artes, documentos, outros e as categorias criadas por você.
+- `iguais` traz o tamanho e o SHA de todas as cópias da foto, para a GAIA reconhecer a mesma mídia no WhatsApp.
 
 ## Pendências
 

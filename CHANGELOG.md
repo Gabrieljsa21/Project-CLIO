@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-31
+
+### Adicionado
+- **Mídias de um evento para a GAIA:** `python -m clio.consulta` acha a coleção, o evento da agenda ou os dias pedidos e devolve a lista de fotos e vídeos, com a janela da CLIO aberta ou fechada. Só lê o banco. Cópias da mesma foto entram uma vez, e coleção oculta não aparece.
+
 ## [0.51.3] - 2026-12-27
 
 ### Corrigido

@@ -1,3 +1,3 @@
 """CLIO: organizador de fotos pessoal do ecossistema GAIA."""
 
-__version__ = "0.51.3"
+__version__ = "0.52.0"
